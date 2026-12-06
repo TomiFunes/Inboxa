@@ -7,6 +7,9 @@ out/
 build/
 dist/
 
+# Cliente de Prisma generado (se regenera con `prisma generate`)
+src/generated/
+
 # Variables de entorno: NUNCA se suben (solo .env.example)
 .env
 .env.*

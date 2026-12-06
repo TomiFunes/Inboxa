@@ -24,7 +24,13 @@ lee sus mails nuevos, los clasifica en carpetas y genera un resumen.
 - `npm run lint` — ESLint
 - `npm test` — tests con Vitest, una sola corrida (la que usa CI)
 - `npm run test:watch` — tests en modo watch mientras se programa
+- `npm run test:integracion` — tests contra la base real (`*.int.test.ts`, necesitan `.env`)
 - Los tests van junto al código (`archivo.test.tsx` al lado de `archivo.tsx`)
+- `npm run db:migrate -- --name <descripcion>` — crear y aplicar una migración tras cambiar `prisma/schema.prisma`
+- `npm run db:studio` — explorar la base en el navegador
+- Base de datos: PostgreSQL en Neon. La app usa `DATABASE_URL` (pooled); las migraciones usan `DIRECT_URL` (directa)
+- El cliente de la base se obtiene con `obtenerDb()` de `src/lib/db.ts`; nunca crear `PrismaClient` directo en la app
+- Prisma fijado en 7.x (la 8 está en RC); el cliente generado en `src/generated/` no se versiona
 - Next.js 16: antes de escribir código de Next, leer la guía en `node_modules/next/dist/docs/` (ver `AGENTS.md`)
 
 ## Flujo de trabajo

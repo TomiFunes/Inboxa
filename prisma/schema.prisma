@@ -1,0 +1,26 @@
+// Esquema de la base de datos de Inboxa.
+// Después de cambiarlo: `npm run db:migrate -- --name <descripcion>`.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Persona que usa Inboxa. Su correo se procesa antes de su hora de entrada.
+model Usuario {
+  id            String   @id @default(uuid(7))
+  email         String   @unique
+  nombre        String?
+  // Hora local de entrada en formato "HH:mm" (24 h). El resumen se genera antes.
+  horaEntrada   String   @default("09:00") @map("hora_entrada")
+  // Zona horaria IANA, para saber qué hora es "las 9" para cada usuario.
+  zonaHoraria   String   @default("America/Argentina/Buenos_Aires") @map("zona_horaria")
+  creadoEn      DateTime @default(now()) @map("creado_en")
+  actualizadoEn DateTime @updatedAt @map("actualizado_en")
+
+  @@map("usuarios")
+}

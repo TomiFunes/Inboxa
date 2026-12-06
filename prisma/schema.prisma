@@ -11,16 +11,82 @@ datasource db {
 }
 
 // Persona que usa Inboxa. Su correo se procesa antes de su hora de entrada.
+// Better Auth la usa como su tabla de usuarios: el mapeo de campos está en
+// src/lib/auth/auth.ts (por ejemplo, su `name` es nuestro `nombre`).
 model Usuario {
-  id            String   @id @default(uuid(7))
-  email         String   @unique
-  nombre        String?
+  id              String   @id @default(uuid(7))
+  email           String   @unique
+  emailVerificado Boolean  @default(false) @map("email_verificado")
+  nombre          String
+  imagen          String?
   // Hora local de entrada en formato "HH:mm" (24 h). El resumen se genera antes.
-  horaEntrada   String   @default("09:00") @map("hora_entrada")
+  horaEntrada     String   @default("09:00") @map("hora_entrada")
   // Zona horaria IANA, para saber qué hora es "las 9" para cada usuario.
-  zonaHoraria   String   @default("America/Argentina/Buenos_Aires") @map("zona_horaria")
-  creadoEn      DateTime @default(now()) @map("creado_en")
-  actualizadoEn DateTime @updatedAt @map("actualizado_en")
+  zonaHoraria     String   @default("America/Argentina/Buenos_Aires") @map("zona_horaria")
+  creadoEn        DateTime @default(now()) @map("creado_en")
+  actualizadoEn   DateTime @updatedAt @map("actualizado_en")
+
+  sesiones Sesion[]
+  cuentas  Cuenta[]
 
   @@map("usuarios")
+}
+
+// ---------------------------------------------------------------------------
+// Tablas internas de Better Auth. Los campos llevan los nombres que define la
+// librería para no tener que mapearlos a mano en cada actualización.
+// ---------------------------------------------------------------------------
+
+// Sesión iniciada en un navegador. Borrarla cierra esa sesión.
+model Sesion {
+  id        String   @id @default(uuid(7))
+  userId    String   @map("usuario_id")
+  token     String   @unique
+  expiresAt DateTime @map("expira_en")
+  ipAddress String?  @map("ip")
+  userAgent String?  @map("user_agent")
+  createdAt DateTime @default(now()) @map("creado_en")
+  updatedAt DateTime @updatedAt @map("actualizado_en")
+
+  usuario Usuario @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sesiones")
+}
+
+// Vínculo entre un usuario y un proveedor de login (hoy, Google).
+// Guarda los tokens de OAuth del LOGIN; el acceso al correo va por el conector.
+model Cuenta {
+  id                    String    @id @default(uuid(7))
+  userId                String    @map("usuario_id")
+  providerId            String    @map("proveedor")
+  accountId             String    @map("cuenta_proveedor_id")
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expira_en")
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expira_en")
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @map("creado_en")
+  updatedAt             DateTime  @updatedAt @map("actualizado_en")
+
+  usuario Usuario @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("cuentas")
+}
+
+// Valores temporales de Better Auth (por ejemplo, el "state" del flujo OAuth).
+model Verificacion {
+  id         String   @id @default(uuid(7))
+  identifier String   @map("identificador")
+  value      String   @map("valor")
+  expiresAt  DateTime @map("expira_en")
+  createdAt  DateTime @default(now()) @map("creado_en")
+  updatedAt  DateTime @updatedAt @map("actualizado_en")
+
+  @@index([identifier])
+  @@map("verificaciones")
 }

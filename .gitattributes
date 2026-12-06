@@ -1,0 +1,19 @@
+# Normaliza los finales de línea: LF en el repositorio y en la copia de trabajo,
+# para que Windows, Mac, Linux y el CI vean exactamente los mismos archivos.
+* text=auto eol=lf
+
+# Scripts de Windows necesitan CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binarios: nunca convertir
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.pdf binary

@@ -1,0 +1,17 @@
+import { defineConfig } from "vitest/config";
+import react from "@vitejs/plugin-react";
+
+export default defineConfig({
+  // react: compila JSX/TSX para que los componentes se puedan renderizar.
+  plugins: [react()],
+  // Lee los alias de tsconfig.json (como @/*) para que los tests los entiendan
+  // igual que la app. Vite lo hace solo; ya no hace falta un plugin.
+  resolve: {
+    tsconfigPaths: true,
+  },
+  test: {
+    // jsdom simula un navegador (DOM) dentro de Node.
+    environment: "jsdom",
+    setupFiles: ["./vitest.setup.ts"],
+  },
+});

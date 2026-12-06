@@ -13,5 +13,8 @@ export default defineConfig({
     // jsdom simula un navegador (DOM) dentro de Node.
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
+    // Los tests de integración (*.int.test.ts) usan la base real:
+    // se corren aparte con `npm run test:integracion`.
+    exclude: ["**/node_modules/**", "**/*.int.test.ts"],
   },
 });

@@ -16,6 +16,13 @@ lee sus mails nuevos, los clasifica en carpetas y genera un resumen.
   implementaciones `GmailConnector` y `OutlookConnector`.
   El núcleo (IA, scheduler, UI) nunca importa nada específico de Gmail u Outlook.
 - Los secretos solo se leen desde variables de entorno; nunca se escriben en el código.
+- Autenticación con Better Auth, solo login con Google. `src/lib/auth/` es el único lugar que
+  importa `better-auth`; el resto usa `verificarSesion()` / `obtenerSesion()` de `src/lib/auth/sesion.ts`.
+- Toda página, Server Action o Route Handler que lea o cambie datos de un usuario llama antes a
+  `verificarSesion()`. El proxy (`src/proxy.ts`) es solo un chequeo optimista de la cookie.
+- El login con Google pide solo `openid email profile`; el acceso al correo va por el conector, no por el login.
+- `cacheComponents` está activo: lo que lea la sesión o la request va dentro de `<Suspense>`.
+  Las páginas se separan en página (async, lee la sesión) + vista síncrona testeable.
 
 ## Comandos
 - `npm install` — instalar dependencias
@@ -26,7 +33,10 @@ lee sus mails nuevos, los clasifica en carpetas y genera un resumen.
 - `npm run test:watch` — tests en modo watch mientras se programa
 - `npm run test:integracion` — tests contra la base real (`*.int.test.ts`, necesitan `.env`)
 - Los tests van junto al código (`archivo.test.tsx` al lado de `archivo.tsx`)
+- Tests de sesión: instancia de auth de test con el plugin `testUtils` (ver `src/lib/auth/auth.int.test.ts`);
+  nunca agregar `testUtils` a la configuración de producción
 - `npm run db:migrate -- --name <descripcion>` — crear y aplicar una migración tras cambiar `prisma/schema.prisma`
+  (Prisma 7 no regenera el cliente solo; el script corre `prisma generate` después)
 - `npm run db:studio` — explorar la base en el navegador
 - Base de datos: PostgreSQL en Neon. La app usa `DATABASE_URL` (pooled); las migraciones usan `DIRECT_URL` (directa)
 - Región: todo en São Paulo (Neon `aws-sa-east-1`, Vercel `gru1` en `vercel.json`). Servidor y base siempre en la misma región

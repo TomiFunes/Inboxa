@@ -12,7 +12,7 @@ afterAll(async () => {
 
 describe("base de datos (integración)", () => {
   test("crea y lee un usuario con los valores por defecto", async () => {
-    const creado = await db.usuario.create({ data: { email } });
+    const creado = await db.usuario.create({ data: { email, nombre: "Test" } });
 
     const leido = await db.usuario.findUnique({ where: { email } });
 
@@ -22,6 +22,6 @@ describe("base de datos (integración)", () => {
   });
 
   test("no permite dos usuarios con el mismo email", async () => {
-    await expect(db.usuario.create({ data: { email } })).rejects.toThrow();
+    await expect(db.usuario.create({ data: { email, nombre: "Test" } })).rejects.toThrow();
   });
 });

@@ -1,5 +1,6 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import { fileURLToPath } from "node:url";
 
 export default defineConfig({
   // react: compila JSX/TSX para que los componentes se puedan renderizar.
@@ -8,6 +9,11 @@ export default defineConfig({
   // igual que la app. Vite lo hace solo; ya no hace falta un plugin.
   resolve: {
     tsconfigPaths: true,
+    alias: {
+      "server-only": fileURLToPath(
+        new URL("./test/server-only-vacio.ts", import.meta.url),
+      ),
+    },
   },
   test: {
     // jsdom simula un navegador (DOM) dentro de Node.

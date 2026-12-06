@@ -18,7 +18,12 @@ lee sus mails nuevos, los clasifica en carpetas y genera un resumen.
 - Los secretos solo se leen desde variables de entorno; nunca se escriben en el código.
 
 ## Comandos
-(se completan en la Fase 1, al crear el proyecto Next.js)
+- `npm install` — instalar dependencias
+- `npm run dev` — servidor de desarrollo en http://localhost:3000
+- `npm run build` — build de producción (también verifica tipos)
+- `npm run lint` — ESLint
+- Tests: se agregan en el siguiente paso de la Fase 1
+- Next.js 16: antes de escribir código de Next, leer la guía en `node_modules/next/dist/docs/` (ver `AGENTS.md`)
 
 ## Flujo de trabajo
 - Una rama por funcionalidad y un PR hacia `main`; nunca se hace commit directo a `main` desde la Fase 1.

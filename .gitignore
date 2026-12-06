@@ -34,3 +34,7 @@ next-env.d.ts
 
 # Claude Code: la config personal local no se comparte
 .claude/settings.local.json
+
+# Certificados y despliegue en Vercel
+*.pem
+.vercel/

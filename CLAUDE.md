@@ -22,7 +22,9 @@ lee sus mails nuevos, los clasifica en carpetas y genera un resumen.
 - `npm run dev` — servidor de desarrollo en http://localhost:3000
 - `npm run build` — build de producción (también verifica tipos)
 - `npm run lint` — ESLint
-- Tests: se agregan en el siguiente paso de la Fase 1
+- `npm test` — tests con Vitest, una sola corrida (la que usa CI)
+- `npm run test:watch` — tests en modo watch mientras se programa
+- Los tests van junto al código (`archivo.test.tsx` al lado de `archivo.tsx`)
 - Next.js 16: antes de escribir código de Next, leer la guía en `node_modules/next/dist/docs/` (ver `AGENTS.md`)
 
 ## Flujo de trabajo

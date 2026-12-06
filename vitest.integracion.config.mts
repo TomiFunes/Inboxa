@@ -1,9 +1,15 @@
 import { defineConfig } from "vitest/config";
+import { fileURLToPath } from "node:url";
 
 // Tests de integración: hablan con la base de datos real definida en .env.
 export default defineConfig({
   resolve: {
     tsconfigPaths: true,
+    alias: {
+      "server-only": fileURLToPath(
+        new URL("./test/server-only-vacio.ts", import.meta.url),
+      ),
+    },
   },
   test: {
     environment: "node",

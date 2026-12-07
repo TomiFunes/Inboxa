@@ -1,0 +1,39 @@
+import type { Textos } from "./en";
+
+// `satisfies Textos`: si falta o sobra una clave respecto de en.ts, o un texto
+// con datos recibe otros parámetros, TypeScript da error y el build falla.
+export const es = {
+  inicio: {
+    lema: "Tu correo leído, ordenado y resumido antes de que empiece tu día.",
+    entrar: "Entrar",
+  },
+  login: {
+    titulo: "Entrar a Inboxa",
+    subtitulo: "Usá la cuenta de Google de tu trabajo.",
+    errorGoogle: "El inicio de sesión con Google no se completó. Probá de nuevo.",
+    continuarConGoogle: "Continuar con Google",
+    redirigiendo: "Redirigiendo a Google…",
+    noPudimosConectar: "No pudimos conectar con Google. Probá de nuevo.",
+  },
+  panel: {
+    saludo: (nombre: string) => `Hola, ${nombre}`,
+    resumenListo: (hora: string) => `Tu resumen va a estar listo antes de las ${hora}.`,
+    cerrarSesion: "Cerrar sesión",
+    cerrandoSesion: "Cerrando sesión…",
+  },
+  correo: {
+    avisoNuevo: "Conectá tu Gmail para que Inboxa pueda ordenar tu correo cada mañana.",
+    avisoReconectar: "Perdimos el acceso a tu Gmail. Volvé a conectarlo para seguir.",
+    avisoError: "No se completó la conexión con Gmail. Probá de nuevo.",
+    conectarGmail: "Conectar Gmail",
+    reconectarGmail: "Volver a conectar Gmail",
+    permisos: "Inboxa puede leer, etiquetar y mover tus mails. Nunca envía ni borra.",
+    ultimosMails: "Últimos mails",
+    sinMails: "No te llegaron mails en las últimas 24 horas.",
+    remitenteDesconocido: "(remitente desconocido)",
+  },
+  selector: {
+    etiqueta: "Idioma",
+    nombres: { en: "English", es: "Español" },
+  },
+} satisfies Textos;

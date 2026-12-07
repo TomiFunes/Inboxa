@@ -1,0 +1,42 @@
+// Textos en inglés: la FUENTE DE VERDAD. El tipo `Textos` sale de este objeto,
+// así que agregar una clave acá obliga a traducirla en es.ts (si no, el build
+// falla). Los textos con datos son funciones: TypeScript verifica los parámetros.
+
+export const en = {
+  inicio: {
+    lema: "Your email read, sorted and summarized before your day begins.",
+    entrar: "Sign in",
+  },
+  login: {
+    titulo: "Sign in to Inboxa",
+    subtitulo: "Use your work Google account.",
+    errorGoogle: "Signing in with Google didn't finish. Please try again.",
+    continuarConGoogle: "Continue with Google",
+    redirigiendo: "Redirecting to Google…",
+    noPudimosConectar: "We couldn't connect to Google. Please try again.",
+  },
+  panel: {
+    saludo: (nombre: string) => `Hello, ${nombre}`,
+    resumenListo: (hora: string) => `Your summary will be ready before ${hora}.`,
+    cerrarSesion: "Sign out",
+    cerrandoSesion: "Signing out…",
+  },
+  correo: {
+    avisoNuevo: "Connect your Gmail so Inboxa can sort your email every morning.",
+    avisoReconectar: "We lost access to your Gmail. Reconnect it to continue.",
+    avisoError: "The Gmail connection didn't finish. Please try again.",
+    conectarGmail: "Connect Gmail",
+    reconectarGmail: "Reconnect Gmail",
+    permisos: "Inboxa can read, label and move your emails. It never sends or deletes.",
+    ultimosMails: "Latest emails",
+    sinMails: "You didn't get any emails in the last 24 hours.",
+    remitenteDesconocido: "(unknown sender)",
+  },
+  selector: {
+    etiqueta: "Language",
+    // Cada idioma se nombra en su propio idioma: no se traduce.
+    nombres: { en: "English", es: "Español" },
+  },
+};
+
+export type Textos = typeof en;

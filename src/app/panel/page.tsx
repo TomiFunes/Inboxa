@@ -6,8 +6,15 @@ import type { Idioma } from "@/lib/idioma/idiomas";
 import { obtenerIdioma, obtenerTextos } from "@/lib/idioma/servidor";
 import type { Textos } from "@/lib/idioma/textos";
 import { Esqueleto } from "../esqueleto";
+import { procesarAhora } from "./acciones";
+import { BotonProcesar } from "./boton-procesar";
 import { VistaPanel } from "./vista-panel";
 import { ConectarGmail, ListaMails } from "./vista-correo";
+
+// "Procesar ahora" clasifica hasta 200 mails con IA: puede tardar más que el
+// límite por defecto de la plataforma. maxDuration de la página también rige
+// para sus Server Actions (guía de Next: route-segment-config/maxDuration).
+export const maxDuration = 300;
 
 export default function PanelPage({ searchParams }: PageProps<"/panel">) {
   return (
@@ -63,11 +70,19 @@ async function SeccionCorreo({
     return <ConectarGmail motivo="reconectar" textos={textos} />;
   }
   return (
-    <ListaMails
-      mails={resultado.mails}
-      zonaHoraria={zonaHoraria}
-      idioma={idioma}
-      textos={textos.correo}
-    />
+    <>
+      <BotonProcesar
+        accion={procesarAhora}
+        texto={textos.procesar.boton}
+        textoProcesando={textos.procesar.procesando}
+        avisoReconectar={<ConectarGmail motivo="reconectar" textos={textos} />}
+      />
+      <ListaMails
+        mails={resultado.mails}
+        zonaHoraria={zonaHoraria}
+        idioma={idioma}
+        textos={textos.correo}
+      />
+    </>
   );
 }

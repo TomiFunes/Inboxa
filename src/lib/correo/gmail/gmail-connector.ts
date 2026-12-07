@@ -1,0 +1,151 @@
+import {
+  ErrorDeConexionCorreo,
+  type Carpeta,
+  type Mail,
+  type MailConnector,
+  type OpcionesListado,
+} from "../tipos";
+import { aMail, type MensajeGmail } from "./mensaje";
+
+const API = "https://gmail.googleapis.com/gmail/v1/users/me";
+const BANDEJA_DE_ENTRADA = "INBOX";
+/** Máximo que acepta Gmail por página en messages.list. */
+const MAXIMO_POR_PAGINA = 500;
+/** Errores 403 que son "esperá un poco", no "volvé a conectar". */
+const LIMITES_DE_USO = ["rateLimitExceeded", "userRateLimitExceeded"];
+
+export type OpcionesGmail = {
+  /**
+   * Devuelve un access token vigente. El conector no sabe de dónde sale
+   * (OAuth del usuario hoy, cuenta de servicio del dominio mañana).
+   * Se llama en cada pedido: quien lo provee se encarga de renovarlo.
+   */
+  obtenerToken: () => Promise<string>;
+  /** Inyectable para los tests; por defecto, el fetch global. */
+  fetch?: typeof fetch;
+  /** Cuántos mails se piden en paralelo al leer el detalle. */
+  tamanoLote?: number;
+};
+
+type RespuestaListado = {
+  messages?: { id: string }[];
+  nextPageToken?: string;
+};
+
+type EtiquetaGmail = { id: string; name: string };
+
+export class GmailConnector implements MailConnector {
+  private readonly obtenerToken: () => Promise<string>;
+  private readonly fetch: typeof fetch;
+  private readonly tamanoLote: number;
+
+  constructor({ obtenerToken, fetch: f = fetch, tamanoLote = 10 }: OpcionesGmail) {
+    this.obtenerToken = obtenerToken;
+    this.fetch = f;
+    this.tamanoLote = tamanoLote;
+  }
+
+  async listarMailsDesde(desde: Date, { limite }: OpcionesListado = {}): Promise<Mail[]> {
+    // Gmail acepta `after:` con segundos desde 1970.
+    const q = `in:inbox after:${Math.floor(desde.getTime() / 1000)}`;
+    const ids: string[] = [];
+    let pageToken: string | undefined;
+
+    do {
+      const faltan = limite === undefined ? MAXIMO_POR_PAGINA : limite - ids.length;
+      const params = new URLSearchParams({
+        q,
+        maxResults: String(Math.min(MAXIMO_POR_PAGINA, faltan)),
+      });
+      if (pageToken) params.set("pageToken", pageToken);
+
+      const pagina = await this.pedir<RespuestaListado>(`/messages?${params}`);
+      ids.push(...(pagina.messages ?? []).map((m) => m.id));
+      pageToken = pagina.nextPageToken;
+    } while (pageToken && (limite === undefined || ids.length < limite));
+
+    // El listado solo trae IDs: el detalle se pide de a lotes, en paralelo,
+    // para ir rápido sin superar el límite de uso de la API.
+    const mails: Mail[] = [];
+    for (let i = 0; i < ids.length; i += this.tamanoLote) {
+      const lote = ids.slice(i, i + this.tamanoLote);
+      const mensajes = await Promise.all(
+        lote.map((id) =>
+          this.pedir<MensajeGmail>(`/messages/${encodeURIComponent(id)}?format=full`),
+        ),
+      );
+      mails.push(...mensajes.map(aMail));
+    }
+    return mails.sort((a, b) => b.fecha.getTime() - a.fecha.getTime());
+  }
+
+  async moverACarpeta(mailId: string, carpetaId: string): Promise<void> {
+    await this.pedir(`/messages/${encodeURIComponent(mailId)}/modify`, {
+      method: "POST",
+      body: JSON.stringify({
+        addLabelIds: [carpetaId],
+        removeLabelIds: [BANDEJA_DE_ENTRADA],
+      }),
+    });
+  }
+
+  async crearCarpeta(nombre: string): Promise<Carpeta> {
+    // En Gmail las "carpetas" son etiquetas, y sus nombres no distinguen
+    // mayúsculas: crear "facturas" si existe "Facturas" da error.
+    const { labels = [] } = await this.pedir<{ labels?: EtiquetaGmail[] }>("/labels");
+    const existente = labels.find(
+      (e) => e.name.toLocaleLowerCase() === nombre.toLocaleLowerCase(),
+    );
+    if (existente) return { id: existente.id, nombre: existente.name };
+
+    const creada = await this.pedir<EtiquetaGmail>("/labels", {
+      method: "POST",
+      body: JSON.stringify({
+        name: nombre,
+        labelListVisibility: "labelShow",
+        messageListVisibility: "show",
+      }),
+    });
+    return { id: creada.id, nombre: creada.name };
+  }
+
+  /** Hace un pedido autenticado a la API y traduce los errores. */
+  private async pedir<T>(ruta: string, init: RequestInit = {}): Promise<T> {
+    const token = await this.obtenerToken();
+    const respuesta = await this.fetch(`${API}${ruta}`, {
+      ...init,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+    });
+
+    if (respuesta.ok) {
+      const texto = await respuesta.text();
+      return (texto ? JSON.parse(texto) : {}) as T;
+    }
+
+    const motivo = await motivoDelError(respuesta);
+    if (
+      respuesta.status === 401 ||
+      (respuesta.status === 403 && !LIMITES_DE_USO.includes(motivo))
+    ) {
+      throw new ErrorDeConexionCorreo(
+        `Gmail rechazó el acceso (${respuesta.status} ${motivo}). Hay que volver a conectar el correo.`,
+      );
+    }
+    throw new Error(`Gmail respondió ${respuesta.status} (${motivo}) en ${ruta}`);
+  }
+}
+
+/** Lee el motivo que Google pone en el cuerpo de un error, si lo hay. */
+async function motivoDelError(respuesta: Response): Promise<string> {
+  try {
+    const cuerpo = (await respuesta.json()) as {
+      error?: { errors?: { reason?: string }[]; status?: string };
+    };
+    return cuerpo.error?.errors?.[0]?.reason ?? cuerpo.error?.status ?? "desconocido";
+  } catch {
+    return "desconocido";
+  }
+}

@@ -1,0 +1,188 @@
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { ErrorDeConexionCorreo } from "../tipos";
+import { GmailConnector } from "./gmail-connector";
+
+const API = "https://gmail.googleapis.com/gmail/v1/users/me";
+
+const json = (cuerpo: unknown, status = 200) =>
+  new Response(JSON.stringify(cuerpo), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+
+/** Mensaje mínimo de la API, con fecha en segundos para leerlo fácil. */
+const mensaje = (id: string, segundos: number) => ({
+  id,
+  threadId: `h-${id}`,
+  labelIds: ["INBOX"],
+  snippet: `snippet ${id}`,
+  internalDate: String(segundos * 1000),
+  payload: { headers: [{ name: "Subject", value: `Asunto ${id}` }] },
+});
+
+let fetchFalso: ReturnType<typeof vi.fn<typeof fetch>>;
+let obtenerToken: ReturnType<typeof vi.fn<() => Promise<string>>>;
+let conector: GmailConnector;
+
+beforeEach(() => {
+  fetchFalso = vi.fn<typeof fetch>();
+  obtenerToken = vi.fn(async () => "token-de-prueba");
+  conector = new GmailConnector({ obtenerToken, fetch: fetchFalso });
+});
+
+/** URL y opciones del pedido número `n` (desde 0). */
+function pedido(n: number) {
+  const [url, init] = fetchFalso.mock.calls[n];
+  return { url: new URL(String(url)), init: init ?? {} };
+}
+
+describe("listarMailsDesde", () => {
+  test("busca en la bandeja desde la fecha y trae el detalle de cada mail", async () => {
+    fetchFalso
+      .mockResolvedValueOnce(json({ messages: [{ id: "a" }, { id: "b" }] }))
+      .mockResolvedValueOnce(json(mensaje("a", 100)))
+      .mockResolvedValueOnce(json(mensaje("b", 200)));
+
+    const mails = await conector.listarMailsDesde(new Date(50_500));
+
+    const listado = pedido(0).url;
+    expect(listado.pathname).toBe("/gmail/v1/users/me/messages");
+    // 50.500 ms → 50 segundos (Gmail usa segundos).
+    expect(listado.searchParams.get("q")).toBe("in:inbox after:50");
+    expect(pedido(1).url.href).toBe(`${API}/messages/a?format=full`);
+    // Más recientes primero.
+    expect(mails.map((m) => m.id)).toEqual(["b", "a"]);
+    expect(mails[0].asunto).toBe("Asunto b");
+  });
+
+  test("sigue las páginas hasta el final", async () => {
+    fetchFalso
+      .mockResolvedValueOnce(json({ messages: [{ id: "a" }], nextPageToken: "p2" }))
+      .mockResolvedValueOnce(json({ messages: [{ id: "b" }] }))
+      .mockResolvedValueOnce(json(mensaje("a", 1)))
+      .mockResolvedValueOnce(json(mensaje("b", 2)));
+
+    const mails = await conector.listarMailsDesde(new Date(0));
+
+    expect(pedido(1).url.searchParams.get("pageToken")).toBe("p2");
+    expect(mails).toHaveLength(2);
+  });
+
+  test("respeta el límite: no pide más páginas ni más detalles", async () => {
+    fetchFalso
+      .mockResolvedValueOnce(json({ messages: [{ id: "a" }, { id: "b" }], nextPageToken: "p2" }))
+      .mockResolvedValueOnce(json(mensaje("a", 1)))
+      .mockResolvedValueOnce(json(mensaje("b", 2)));
+
+    const mails = await conector.listarMailsDesde(new Date(0), { limite: 2 });
+
+    expect(pedido(0).url.searchParams.get("maxResults")).toBe("2");
+    expect(fetchFalso).toHaveBeenCalledTimes(3);
+    expect(mails).toHaveLength(2);
+  });
+
+  test("sin mails nuevos devuelve una lista vacía", async () => {
+    fetchFalso.mockResolvedValueOnce(json({ resultSizeEstimate: 0 }));
+    expect(await conector.listarMailsDesde(new Date())).toEqual([]);
+  });
+
+  test("manda el token en cada pedido", async () => {
+    fetchFalso
+      .mockResolvedValueOnce(json({ messages: [{ id: "a" }] }))
+      .mockResolvedValueOnce(json(mensaje("a", 1)));
+
+    await conector.listarMailsDesde(new Date(0));
+
+    // Se pide al proveedor en cada llamada: así un token renovado se usa al toque.
+    expect(obtenerToken).toHaveBeenCalledTimes(2);
+    expect(new Headers(pedido(0).init.headers).get("Authorization")).toBe(
+      "Bearer token-de-prueba",
+    );
+  });
+});
+
+describe("moverACarpeta", () => {
+  test("agrega la etiqueta y saca el mail de la bandeja de entrada", async () => {
+    fetchFalso.mockResolvedValueOnce(json({ id: "m1" }));
+
+    await conector.moverACarpeta("m1", "Label_7");
+
+    const { url, init } = pedido(0);
+    expect(url.href).toBe(`${API}/messages/m1/modify`);
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(String(init.body))).toEqual({
+      addLabelIds: ["Label_7"],
+      removeLabelIds: ["INBOX"],
+    });
+  });
+});
+
+describe("crearCarpeta", () => {
+  test("si ya existe (sin importar mayúsculas), la devuelve sin crear otra", async () => {
+    fetchFalso.mockResolvedValueOnce(
+      json({ labels: [{ id: "Label_1", name: "Facturas" }] }),
+    );
+
+    expect(await conector.crearCarpeta("facturas")).toEqual({
+      id: "Label_1",
+      nombre: "Facturas",
+    });
+    expect(fetchFalso).toHaveBeenCalledTimes(1);
+  });
+
+  test("si no existe, la crea visible", async () => {
+    fetchFalso
+      .mockResolvedValueOnce(json({ labels: [{ id: "INBOX", name: "INBOX" }] }))
+      .mockResolvedValueOnce(json({ id: "Label_9", name: "Clientes" }));
+
+    expect(await conector.crearCarpeta("Clientes")).toEqual({
+      id: "Label_9",
+      nombre: "Clientes",
+    });
+    const { url, init } = pedido(1);
+    expect(url.href).toBe(`${API}/labels`);
+    expect(JSON.parse(String(init.body))).toMatchObject({
+      name: "Clientes",
+      labelListVisibility: "labelShow",
+    });
+  });
+});
+
+describe("errores", () => {
+  const errorGoogle = (status: number, reason: string) =>
+    json({ error: { code: status, errors: [{ reason }] } }, status);
+
+  test("401 → hay que volver a conectar", async () => {
+    fetchFalso.mockResolvedValueOnce(errorGoogle(401, "authError"));
+    await expect(conector.crearCarpeta("X")).rejects.toBeInstanceOf(
+      ErrorDeConexionCorreo,
+    );
+  });
+
+  test("403 por permiso faltante → hay que volver a conectar", async () => {
+    fetchFalso.mockResolvedValueOnce(errorGoogle(403, "insufficientPermissions"));
+    await expect(conector.crearCarpeta("X")).rejects.toBeInstanceOf(
+      ErrorDeConexionCorreo,
+    );
+  });
+
+  test("403 por API deshabilitada → error común: es configuración nuestra, reconectar no sirve", async () => {
+    fetchFalso.mockResolvedValueOnce(errorGoogle(403, "accessNotConfigured"));
+    const error = await conector.crearCarpeta("X").catch((e: unknown) => e);
+    expect(error).not.toBeInstanceOf(ErrorDeConexionCorreo);
+    expect(String(error)).toMatch(/accessNotConfigured/);
+  });
+
+  test("403 por límite de uso → error común (reintentar más tarde sirve)", async () => {
+    fetchFalso.mockResolvedValueOnce(errorGoogle(403, "userRateLimitExceeded"));
+    const error = await conector.crearCarpeta("X").catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(Error);
+    expect(error).not.toBeInstanceOf(ErrorDeConexionCorreo);
+    expect(String(error)).toMatch(/userRateLimitExceeded/);
+  });
+
+  test("500 → error común con el código", async () => {
+    fetchFalso.mockResolvedValueOnce(new Response("caído", { status: 500 }));
+    await expect(conector.crearCarpeta("X")).rejects.toThrow(/500/);
+  });
+});

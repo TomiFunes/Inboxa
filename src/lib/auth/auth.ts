@@ -51,17 +51,26 @@ export function configuracionAuth() {
       },
     },
     session: { modelName: "sesion" },
-    account: { modelName: "cuenta" },
+    account: {
+      modelName: "cuenta",
+      // Los tokens de Google (con acceso al correo) se guardan cifrados con
+      // BETTER_AUTH_SECRET: si alguien lee la base, no puede usarlos.
+      encryptOAuthTokens: true,
+    },
     verification: { modelName: "verificacion" },
 
-    // Solo "Continuar con Google". Pide los scopes básicos (openid, email,
-    // profile): el acceso al correo NO va acá sino en el conector de Gmail.
+    // Solo "Continuar con Google". El login pide los scopes básicos (openid,
+    // email, profile). El permiso de Gmail se pide aparte, con el botón
+    // "Conectar Gmail" (ver tokens-correo.ts).
     socialProviders: {
       google: {
         clientId: process.env.GOOGLE_CLIENT_ID ?? "",
         clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
         // Siempre muestra el selector de cuentas: útil si tenés varias.
         prompt: "select_account",
+        // "offline" hace que Google entregue un refresh token: con él, el
+        // proceso de las 08:59 renueva el acceso sin que el usuario esté.
+        accessType: "offline",
       },
     },
   } satisfies BetterAuthOptions;

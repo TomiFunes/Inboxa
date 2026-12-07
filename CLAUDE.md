@@ -21,6 +21,12 @@ lee sus mails nuevos, los clasifica en carpetas y genera un resumen.
 - Toda página, Server Action o Route Handler que lea o cambie datos de un usuario llama antes a
   `verificarSesion()`. El proxy (`src/proxy.ts`) es solo un chequeo optimista de la cookie.
 - El login con Google pide solo `openid email profile`; el acceso al correo va por el conector, no por el login.
+- Correo en `src/lib/correo/`: `tipos.ts` (contrato `MailConnector`, `Mail`, `ErrorDeConexionCorreo`),
+  `conector.ts` (`obtenerConectorDeCorreo(usuarioId)`, único lugar que elige proveedor) y `gmail/`.
+  Gmail se pide aparte con `linkSocial` y el permiso `gmail.modify` (`src/lib/auth/permisos.ts`);
+  los tokens se guardan cifrados (`encryptOAuthTokens`) y el conector recibe solo `obtenerToken()`.
+- En Gmail, carpeta = etiqueta; `moverACarpeta` agrega la etiqueta y quita `INBOX`; `crearCarpeta` es idempotente.
+- Estas reglas las verifica ESLint (`no-restricted-imports` en `eslint.config.mjs`): no desactivarlas.
 - `cacheComponents` está activo: lo que lea la sesión o la request va dentro de `<Suspense>`.
   Las páginas se separan en página (async, lee la sesión) + vista síncrona testeable.
 
@@ -35,6 +41,8 @@ lee sus mails nuevos, los clasifica en carpetas y genera un resumen.
 - Los tests van junto al código (`archivo.test.tsx` al lado de `archivo.tsx`)
 - Tests de sesión: instancia de auth de test con el plugin `testUtils` (ver `src/lib/auth/auth.int.test.ts`);
   nunca agregar `testUtils` a la configuración de producción
+- Tests del núcleo que usan correo: `ConectorEnMemoria` (`src/lib/correo/en-memoria.ts`), nunca Gmail real.
+  El `GmailConnector` se testea con `fetch` falso inyectado
 - `npm run db:migrate -- --name <descripcion>` — crear y aplicar una migración tras cambiar `prisma/schema.prisma`
   (Prisma 7 no regenera el cliente solo; el script corre `prisma generate` después)
 - `npm run db:studio` — explorar la base en el navegador

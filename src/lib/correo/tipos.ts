@@ -33,10 +33,23 @@ export type OpcionesListado = {
 export interface MailConnector {
   /** Mails de la bandeja de entrada recibidos desde `desde`, más recientes primero. */
   listarMailsDesde(desde: Date, opciones?: OpcionesListado): Promise<Mail[]>;
-  /** Saca el mail de la bandeja de entrada y lo deja en la carpeta. */
-  moverACarpeta(mailId: string, carpetaId: string): Promise<void>;
-  /** Crea la carpeta; si ya existe una con ese nombre, devuelve esa. */
-  crearCarpeta(nombre: string): Promise<Carpeta>;
+  /**
+   * Pone la carpeta a TODOS los mensajes de la conversación y los saca de la
+   * bandeja de entrada. Se trabaja por conversación porque así lo muestra el
+   * proveedor: mover un solo mensaje dejaría el resto del hilo en la bandeja.
+   */
+  moverConversacionACarpeta(hiloId: string, carpetaId: string): Promise<void>;
+  /** Pone la carpeta a la conversación sin sacarla de la bandeja de entrada. */
+  marcarConversacionConCarpeta(hiloId: string, carpetaId: string): Promise<void>;
+  /**
+   * Garantiza que exista la carpeta y que se llame `nombre`:
+   * 1. Si `id` existe en el proveedor, la renombra si hace falta (los mails
+   *    que ya tenía siguen en ella) y la devuelve.
+   * 2. Si no (`id` null o la carpeta fue borrada), devuelve la que tenga ese
+   *    nombre, sin distinguir mayúsculas.
+   * 3. Si tampoco existe, la crea.
+   */
+  asegurarCarpeta(carpeta: { id: string | null; nombre: string }): Promise<Carpeta>;
 }
 
 /**

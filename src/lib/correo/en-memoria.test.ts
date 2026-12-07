@@ -36,23 +36,88 @@ describe("ConectorEnMemoria", () => {
     expect(mails.map((m) => m.id)).toEqual(["b"]);
   });
 
-  test("crearCarpeta es idempotente y mover saca el mail de la bandeja", async () => {
+  test("moverConversacionACarpeta mueve todos los mensajes del hilo", async () => {
+    const conector = new ConectorEnMemoria([
+      { ...mail("a", "2026-12-07T08:00:00Z"), hiloId: "h1" },
+      { ...mail("b", "2026-12-07T09:00:00Z"), hiloId: "h1" },
+      { ...mail("c", "2026-12-07T10:00:00Z"), hiloId: "h2" },
+    ]);
+    const carpeta = await conector.asegurarCarpeta({ id: null, nombre: "Facturas" });
+
+    await conector.moverConversacionACarpeta("h1", carpeta.id);
+
+    expect(conector.carpetasDe("a")).toEqual([carpeta.id]);
+    expect(conector.carpetasDe("b")).toEqual([carpeta.id]);
+    expect(conector.carpetasDe("c")).toEqual(["INBOX"]);
+  });
+
+  test("marcarConversacionConCarpeta deja el hilo en la bandeja", async () => {
     const conector = new ConectorEnMemoria([mail("a", "2026-12-07T08:00:00Z")]);
+    const carpeta = await conector.asegurarCarpeta({ id: null, nombre: "Urgente" });
 
-    const facturas = await conector.crearCarpeta("Facturas");
-    expect(await conector.crearCarpeta("Facturas")).toEqual(facturas);
+    await conector.marcarConversacionConCarpeta("h-a", carpeta.id);
+    await conector.marcarConversacionConCarpeta("h-a", carpeta.id);
 
-    await conector.moverACarpeta("a", facturas.id);
+    expect(conector.carpetasDe("a")).toEqual(["INBOX", carpeta.id]);
+  });
 
-    expect(conector.carpetasDe("a")).toEqual([facturas.id]);
-    expect(await conector.listarMailsDesde(new Date(0))).toEqual([]);
+  test("falla con un hilo inexistente", async () => {
+    const conector = new ConectorEnMemoria([mail("a", "2026-12-07T08:00:00Z")]);
+    const carpeta = await conector.asegurarCarpeta({ id: null, nombre: "X" });
+    await expect(
+      conector.moverConversacionACarpeta("inventado", carpeta.id),
+    ).rejects.toThrow();
+    await expect(
+      conector.marcarConversacionConCarpeta("inventado", carpeta.id),
+    ).rejects.toThrow();
   });
 
   test("no deja mover a una carpeta que no existe", async () => {
     const conector = new ConectorEnMemoria([mail("a", "2026-12-07T08:00:00Z")]);
-    await expect(conector.moverACarpeta("a", "inventada")).rejects.toThrow(
-      /carpeta/,
-    );
+    await expect(
+      conector.moverConversacionACarpeta("h-a", "inventada"),
+    ).rejects.toThrow(/carpeta/);
+  });
+
+  describe("asegurarCarpeta", () => {
+    test("sin id, crea la carpeta", async () => {
+      const conector = new ConectorEnMemoria();
+      const carpeta = await conector.asegurarCarpeta({ id: null, nombre: "Facturas" });
+      expect(carpeta.nombre).toBe("Facturas");
+      expect(conector.carpetas()).toEqual([carpeta]);
+    });
+
+    test("sin id, devuelve la existente con el mismo nombre (sin distinguir mayúsculas)", async () => {
+      const conector = new ConectorEnMemoria();
+      const facturas = await conector.asegurarCarpeta({ id: null, nombre: "Facturas" });
+      expect(
+        await conector.asegurarCarpeta({ id: null, nombre: "facturas" }),
+      ).toEqual(facturas);
+      expect(conector.carpetas()).toHaveLength(1);
+    });
+
+    test("con id y otro nombre, la renombra y conserva el id y los mails", async () => {
+      const conector = new ConectorEnMemoria([mail("a", "2026-12-07T08:00:00Z")]);
+      const vieja = await conector.asegurarCarpeta({ id: null, nombre: "Informativo" });
+      await conector.moverConversacionACarpeta("h-a", vieja.id);
+
+      const nueva = await conector.asegurarCarpeta({ id: vieja.id, nombre: "FYI" });
+
+      expect(nueva).toEqual({ id: vieja.id, nombre: "FYI" });
+      expect(conector.carpetas()).toEqual([nueva]);
+      expect(conector.carpetasDe("a")).toEqual([vieja.id]);
+    });
+
+    test("con un id borrado, la recrea", async () => {
+      const conector = new ConectorEnMemoria();
+      const vieja = await conector.asegurarCarpeta({ id: null, nombre: "Facturas" });
+      conector.borrarCarpeta(vieja.id);
+
+      const nueva = await conector.asegurarCarpeta({ id: vieja.id, nombre: "Facturas" });
+
+      expect(nueva.id).not.toBe(vieja.id);
+      expect(conector.carpetas()).toEqual([nueva]);
+    });
   });
 
   test("lo que devuelve es una copia: modificarlo no cambia el conector", async () => {

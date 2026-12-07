@@ -86,24 +86,45 @@ export class GmailConnector implements MailConnector {
     return mails.sort((a, b) => b.fecha.getTime() - a.fecha.getTime());
   }
 
-  async moverACarpeta(mailId: string, carpetaId: string): Promise<void> {
-    await this.pedir(`/messages/${encodeURIComponent(mailId)}/modify`, {
-      method: "POST",
-      body: JSON.stringify({
-        addLabelIds: [carpetaId],
-        removeLabelIds: [BANDEJA_DE_ENTRADA],
-      }),
+  async moverConversacionACarpeta(hiloId: string, carpetaId: string): Promise<void> {
+    await this.modificarHilo(hiloId, {
+      addLabelIds: [carpetaId],
+      removeLabelIds: [BANDEJA_DE_ENTRADA],
     });
   }
 
-  async crearCarpeta(nombre: string): Promise<Carpeta> {
-    // En Gmail las "carpetas" son etiquetas, y sus nombres no distinguen
-    // mayúsculas: crear "facturas" si existe "Facturas" da error.
+  async marcarConversacionConCarpeta(hiloId: string, carpetaId: string): Promise<void> {
+    await this.modificarHilo(hiloId, { addLabelIds: [carpetaId] });
+  }
+
+  async asegurarCarpeta({
+    id,
+    nombre,
+  }: {
+    id: string | null;
+    nombre: string;
+  }): Promise<Carpeta> {
+    // En Gmail las "carpetas" son etiquetas. Una sola lectura de la lista
+    // alcanza para los tres casos (existe por id, existe por nombre, no existe).
     const { labels = [] } = await this.pedir<{ labels?: EtiquetaGmail[] }>("/labels");
-    const existente = labels.find(
+
+    const porId = id === null ? undefined : labels.find((e) => e.id === id);
+    if (porId) {
+      if (porId.name === nombre) return { id: porId.id, nombre: porId.name };
+      // Renombrar (y no crear otra) conserva los mails que ya tenía la etiqueta.
+      const renombrada = await this.pedir<EtiquetaGmail>(
+        `/labels/${encodeURIComponent(porId.id)}`,
+        { method: "PATCH", body: JSON.stringify({ name: nombre }) },
+      );
+      return { id: renombrada.id, nombre: renombrada.name };
+    }
+
+    // Los nombres de etiqueta no distinguen mayúsculas: crear "facturas" si
+    // existe "Facturas" da error.
+    const porNombre = labels.find(
       (e) => e.name.toLocaleLowerCase() === nombre.toLocaleLowerCase(),
     );
-    if (existente) return { id: existente.id, nombre: existente.name };
+    if (porNombre) return { id: porNombre.id, nombre: porNombre.name };
 
     const creada = await this.pedir<EtiquetaGmail>("/labels", {
       method: "POST",
@@ -114,6 +135,16 @@ export class GmailConnector implements MailConnector {
       }),
     });
     return { id: creada.id, nombre: creada.name };
+  }
+
+  private async modificarHilo(
+    hiloId: string,
+    cambios: { addLabelIds: string[]; removeLabelIds?: string[] },
+  ): Promise<void> {
+    await this.pedir(`/threads/${encodeURIComponent(hiloId)}/modify`, {
+      method: "POST",
+      body: JSON.stringify(cambios),
+    });
   }
 
   /** Hace un pedido autenticado a la API y traduce los errores. */

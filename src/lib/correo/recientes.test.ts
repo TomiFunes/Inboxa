@@ -38,8 +38,9 @@ describe("mailsDeLasUltimas24Horas", () => {
       listarMailsDesde: async () => {
         throw new ErrorDeConexionCorreo("revocado");
       },
-      moverACarpeta: async () => {},
-      crearCarpeta: async () => ({ id: "x", nombre: "x" }),
+      moverConversacionACarpeta: async () => {},
+      marcarConversacionConCarpeta: async () => {},
+      asegurarCarpeta: async () => ({ id: "x", nombre: "x" }),
     };
     expect(await mailsDeLasUltimas24Horas(roto, { ahora })).toEqual({
       estado: "reconectar",
@@ -51,8 +52,9 @@ describe("mailsDeLasUltimas24Horas", () => {
       listarMailsDesde: async () => {
         throw new Error("Gmail respondió 500");
       },
-      moverACarpeta: async () => {},
-      crearCarpeta: async () => ({ id: "x", nombre: "x" }),
+      moverConversacionACarpeta: async () => {},
+      marcarConversacionConCarpeta: async () => {},
+      asegurarCarpeta: async () => ({ id: "x", nombre: "x" }),
     };
     await expect(mailsDeLasUltimas24Horas(caido, { ahora })).rejects.toThrow(/500/);
   });

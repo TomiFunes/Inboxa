@@ -101,49 +101,91 @@ describe("listarMailsDesde", () => {
   });
 });
 
-describe("moverACarpeta", () => {
-  test("agrega la etiqueta y saca el mail de la bandeja de entrada", async () => {
-    fetchFalso.mockResolvedValueOnce(json({ id: "m1" }));
+describe("por conversación", () => {
+  test("moverConversacionACarpeta llama a threads/{id}/modify", async () => {
+    fetchFalso.mockResolvedValueOnce(json({ id: "h/1" }));
 
-    await conector.moverACarpeta("m1", "Label_7");
+    await conector.moverConversacionACarpeta("h/1", "Label_9");
 
     const { url, init } = pedido(0);
-    expect(url.href).toBe(`${API}/messages/m1/modify`);
+    expect(url.href).toBe(`${API}/threads/h%2F1/modify`);
     expect(init.method).toBe("POST");
     expect(JSON.parse(String(init.body))).toEqual({
-      addLabelIds: ["Label_7"],
+      addLabelIds: ["Label_9"],
       removeLabelIds: ["INBOX"],
     });
   });
+
+  test("marcarConversacionConCarpeta no quita INBOX", async () => {
+    fetchFalso.mockResolvedValueOnce(json({ id: "h1" }));
+
+    await conector.marcarConversacionConCarpeta("h1", "Label_9");
+
+    const { url, init } = pedido(0);
+    expect(url.href).toBe(`${API}/threads/h1/modify`);
+    expect(JSON.parse(String(init.body))).toEqual({ addLabelIds: ["Label_9"] });
+  });
 });
 
-describe("crearCarpeta", () => {
-  test("si ya existe (sin importar mayúsculas), la devuelve sin crear otra", async () => {
-    fetchFalso.mockResolvedValueOnce(
-      json({ labels: [{ id: "Label_1", name: "Facturas" }] }),
-    );
+describe("asegurarCarpeta", () => {
+  test("asegurarCarpeta renombra con labels.patch", async () => {
+    fetchFalso
+      .mockResolvedValueOnce(
+        json({ labels: [{ id: "Label_9", name: "Inboxa/Informativo" }] }),
+      )
+      .mockResolvedValueOnce(json({ id: "Label_9", name: "Inboxa/Informational" }));
 
-    expect(await conector.crearCarpeta("facturas")).toEqual({
-      id: "Label_1",
-      nombre: "Facturas",
-    });
-    expect(fetchFalso).toHaveBeenCalledTimes(1);
+    expect(
+      await conector.asegurarCarpeta({ id: "Label_9", nombre: "Inboxa/Informational" }),
+    ).toEqual({ id: "Label_9", nombre: "Inboxa/Informational" });
+
+    expect(fetchFalso).toHaveBeenCalledTimes(2);
+    const { url, init } = pedido(1);
+    expect(url.href).toBe(`${API}/labels/Label_9`);
+    expect(init.method).toBe("PATCH");
+    expect(JSON.parse(String(init.body))).toEqual({ name: "Inboxa/Informational" });
   });
 
-  test("si no existe, la crea visible", async () => {
-    fetchFalso
-      .mockResolvedValueOnce(json({ labels: [{ id: "INBOX", name: "INBOX" }] }))
-      .mockResolvedValueOnce(json({ id: "Label_9", name: "Clientes" }));
+  test("asegurarCarpeta con el mismo nombre no escribe nada", async () => {
+    fetchFalso.mockResolvedValueOnce(
+      json({ labels: [{ id: "Label_9", name: "Inboxa/FYI" }] }),
+    );
 
-    expect(await conector.crearCarpeta("Clientes")).toEqual({
-      id: "Label_9",
-      nombre: "Clientes",
+    expect(
+      await conector.asegurarCarpeta({ id: "Label_9", nombre: "Inboxa/FYI" }),
+    ).toEqual({ id: "Label_9", nombre: "Inboxa/FYI" });
+    expect(fetchFalso).toHaveBeenCalledTimes(1);
+    expect(pedido(0).init.method ?? "GET").toBe("GET");
+  });
+
+  describe("asegurarCarpeta con id inexistente busca por nombre o crea", () => {
+    test("si ya existe por nombre (sin importar mayúsculas), la devuelve sin crear otra", async () => {
+      fetchFalso.mockResolvedValueOnce(
+        json({ labels: [{ id: "Label_1", name: "Facturas" }] }),
+      );
+
+      expect(
+        await conector.asegurarCarpeta({ id: "Label_borrada", nombre: "facturas" }),
+      ).toEqual({ id: "Label_1", nombre: "Facturas" });
+      expect(fetchFalso).toHaveBeenCalledTimes(1);
     });
-    const { url, init } = pedido(1);
-    expect(url.href).toBe(`${API}/labels`);
-    expect(JSON.parse(String(init.body))).toMatchObject({
-      name: "Clientes",
-      labelListVisibility: "labelShow",
+
+    test("si no existe, la crea visible", async () => {
+      fetchFalso
+        .mockResolvedValueOnce(json({ labels: [{ id: "INBOX", name: "INBOX" }] }))
+        .mockResolvedValueOnce(json({ id: "Label_9", name: "Clientes" }));
+
+      expect(await conector.asegurarCarpeta({ id: null, nombre: "Clientes" })).toEqual({
+        id: "Label_9",
+        nombre: "Clientes",
+      });
+      const { url, init } = pedido(1);
+      expect(url.href).toBe(`${API}/labels`);
+      expect(init.method).toBe("POST");
+      expect(JSON.parse(String(init.body))).toMatchObject({
+        name: "Clientes",
+        labelListVisibility: "labelShow",
+      });
     });
   });
 });
@@ -154,28 +196,28 @@ describe("errores", () => {
 
   test("401 → hay que volver a conectar", async () => {
     fetchFalso.mockResolvedValueOnce(errorGoogle(401, "authError"));
-    await expect(conector.crearCarpeta("X")).rejects.toBeInstanceOf(
+    await expect(conector.asegurarCarpeta({ id: null, nombre: "X" })).rejects.toBeInstanceOf(
       ErrorDeConexionCorreo,
     );
   });
 
   test("403 por permiso faltante → hay que volver a conectar", async () => {
     fetchFalso.mockResolvedValueOnce(errorGoogle(403, "insufficientPermissions"));
-    await expect(conector.crearCarpeta("X")).rejects.toBeInstanceOf(
+    await expect(conector.asegurarCarpeta({ id: null, nombre: "X" })).rejects.toBeInstanceOf(
       ErrorDeConexionCorreo,
     );
   });
 
   test("403 por API deshabilitada → error común: es configuración nuestra, reconectar no sirve", async () => {
     fetchFalso.mockResolvedValueOnce(errorGoogle(403, "accessNotConfigured"));
-    const error = await conector.crearCarpeta("X").catch((e: unknown) => e);
+    const error = await conector.asegurarCarpeta({ id: null, nombre: "X" }).catch((e: unknown) => e);
     expect(error).not.toBeInstanceOf(ErrorDeConexionCorreo);
     expect(String(error)).toMatch(/accessNotConfigured/);
   });
 
   test("403 por límite de uso → error común (reintentar más tarde sirve)", async () => {
     fetchFalso.mockResolvedValueOnce(errorGoogle(403, "userRateLimitExceeded"));
-    const error = await conector.crearCarpeta("X").catch((e: unknown) => e);
+    const error = await conector.asegurarCarpeta({ id: null, nombre: "X" }).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(Error);
     expect(error).not.toBeInstanceOf(ErrorDeConexionCorreo);
     expect(String(error)).toMatch(/userRateLimitExceeded/);
@@ -183,6 +225,6 @@ describe("errores", () => {
 
   test("500 → error común con el código", async () => {
     fetchFalso.mockResolvedValueOnce(new Response("caído", { status: 500 }));
-    await expect(conector.crearCarpeta("X")).rejects.toThrow(/500/);
+    await expect(conector.asegurarCarpeta({ id: null, nombre: "X" })).rejects.toThrow(/500/);
   });
 });

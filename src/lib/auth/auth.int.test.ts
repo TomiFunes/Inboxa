@@ -51,6 +51,37 @@ describe("autenticación (integración)", () => {
     expect(sesion?.user.horaEntrada).toBe("09:00");
   });
 
+  test("la sesión expone el idioma del perfil", async () => {
+    const { headers } = await iniciarSesion();
+
+    const sesion = await obtenerAuth().api.getSession({ headers });
+
+    expect(sesion?.user.idioma).toBe("en");
+  });
+
+  test("al crear una sesión, el hook copia la cookie de idioma al perfil", async () => {
+    // testUtils crea sesiones sin una request real (el hook recibe contexto
+    // null), así que se llama al hook con un contexto que trae la cookie.
+    const despues = configuracionAuth().databaseHooks.session.create.after;
+    const contexto = { getCookie: (nombre: string) => (nombre === "inboxa-idioma" ? "es" : null) };
+
+    await despues(
+      { userId: usuarioId } as Parameters<typeof despues>[0],
+      contexto as unknown as Parameters<typeof despues>[1],
+    );
+
+    const fila = await db.usuario.findUniqueOrThrow({ where: { id: usuarioId } });
+    expect(fila.idioma).toBe("es");
+    await db.usuario.update({ where: { id: usuarioId }, data: { idioma: "en" } });
+  });
+
+  test("el hook sin contexto no falla ni cambia nada", async () => {
+    const despues = configuracionAuth().databaseHooks.session.create.after;
+    await expect(
+      despues({ userId: usuarioId } as Parameters<typeof despues>[0], null),
+    ).resolves.toBeUndefined();
+  });
+
   test("una sesión vencida no sirve", async () => {
     const { headers, token } = await iniciarSesion();
     await db.sesion.update({

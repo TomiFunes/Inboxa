@@ -3,6 +3,8 @@ import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { obtenerDb } from "@/lib/db";
+import { COOKIE_IDIOMA, IDIOMA_POR_DEFECTO } from "@/lib/idioma/idiomas";
+import { sincronizarIdiomaDelPerfil } from "@/lib/idioma/perfil";
 
 // src/lib/auth/ es el único lugar de la app que conoce a Better Auth.
 // El resto usa verificarSesion() / obtenerSesion() de ./sesion.ts.
@@ -47,6 +49,31 @@ export function configuracionAuth() {
           required: true,
           defaultValue: "America/Argentina/Buenos_Aires",
           input: false,
+        },
+        // Se cambia con el selector de idioma (ver src/lib/idioma/acciones.ts).
+        idioma: {
+          type: "string",
+          required: true,
+          defaultValue: IDIOMA_POR_DEFECTO,
+          input: false,
+        },
+      },
+    },
+    databaseHooks: {
+      session: {
+        create: {
+          // Al iniciar sesión, el idioma elegido en este navegador (cookie)
+          // pasa al perfil. Si algo falla, solo se avisa: nunca corta el login.
+          after: async (sesion, contexto) => {
+            try {
+              await sincronizarIdiomaDelPerfil(
+                sesion.userId,
+                contexto?.getCookie(COOKIE_IDIOMA),
+              );
+            } catch (error) {
+              console.warn("[idioma] no se pudo sincronizar al iniciar sesión:", error);
+            }
+          },
         },
       },
     },

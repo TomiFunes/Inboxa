@@ -33,7 +33,7 @@ lee sus mails nuevos, los clasifica en carpetas y genera un resumen.
 ## Idiomas (inglés por defecto, español opcional)
 - Todo texto visible sale de `src/lib/idioma/textos/`: `en.ts` es la fuente de verdad y `es.ts`
   usa `satisfies Textos` (si falta una clave, el build falla). ESLint (`react/jsx-no-literals`)
-  prohíbe textos escritos directo en el JSX de `src/app`.
+  prohíbe texto suelto en el JSX de `src/app` (no ve strings entre llaves ni atributos: revisarlos a mano).
 - Los textos con datos son funciones (`saludo: (nombre) => ...`). Las fechas usan `localeDeFechas(idioma)`.
 - Idioma de la interfaz: cookie `inboxa-idioma` → `Usuario.idioma` → `en` (`obtenerIdioma()` /
   `obtenerTextos()` de `src/lib/idioma/servidor.ts`). Al iniciar sesión, la cookie se copia al perfil.

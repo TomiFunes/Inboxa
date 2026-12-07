@@ -23,8 +23,15 @@ export async function cambiarIdioma(valor: string): Promise<void> {
     path: "/",
   });
 
-  const sesion = await obtenerSesion();
-  if (sesion) {
-    await guardarIdiomaDelUsuario(sesion.user.id, idioma);
+  // Si falla guardar el perfil, la interfaz igual cambia (ya está en la
+  // cookie) y el perfil se corrige en el próximo inicio de sesión: no vale
+  // la pena romper la página por esto.
+  try {
+    const sesion = await obtenerSesion();
+    if (sesion) {
+      await guardarIdiomaDelUsuario(sesion.user.id, idioma);
+    }
+  } catch (error) {
+    console.warn("[idioma] no se pudo guardar en el perfil:", error);
   }
 }

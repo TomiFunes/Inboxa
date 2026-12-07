@@ -39,6 +39,18 @@ describe("cambiarIdioma", () => {
     expect(perfil.guardarIdiomaDelUsuario).not.toHaveBeenCalled();
   });
 
+  it("si falla guardar el perfil, igual queda la cookie y no rompe la página", async () => {
+    sesion.obtenerSesion.mockResolvedValue({ user: { id: "u1" } });
+    perfil.guardarIdiomaDelUsuario.mockRejectedValue(new Error("base caída"));
+    const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    await expect(cambiarIdioma("es")).resolves.toBeUndefined();
+
+    expect(cookiesFalsas.set).toHaveBeenCalledOnce();
+    expect(aviso).toHaveBeenCalled();
+    aviso.mockRestore();
+  });
+
   it("un idioma inválido no escribe nada y no falla", async () => {
     sesion.obtenerSesion.mockResolvedValue({ user: { id: "u1" } });
 

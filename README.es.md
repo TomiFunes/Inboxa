@@ -6,8 +6,8 @@
 
 Inboxa es un asistente de correo con IA para empresas. Antes de la hora de entrada de cada
 persona, lee sus mails nuevos, los ordena en carpetas y escribe un resumen corto de lo que
-necesita atención hoy. Solo mueve los mails que clasificó con confianza alta; lo dudoso queda
-en la bandeja de entrada.
+necesita atención hoy. Diseño previsto (Fase 3): solo mueve los mails que clasificó con confianza
+alta; lo dudoso queda en la bandeja de entrada.
 
 > En construcción. Es un proyecto de portfolio hecho paso a paso, con un pull request por
 > funcionalidad.
@@ -67,7 +67,7 @@ de `src/lib/auth/`, hace fallar el lint.
 - **Servidor y base en la misma región** (São Paulo), para bajar la latencia.
 - **Traducciones verificadas por TypeScript.** `en.ts` es la fuente de verdad y `es.ts` tiene
   que cumplir su tipo: si falta una traducción, el build falla. Una regla de ESLint
-  (`react/jsx-no-literals`) bloquea los textos escritos directo en la interfaz.
+  (`react/jsx-no-literals`) bloquea el texto suelto escrito directo en el JSX.
 - **Tests sin red.** El núcleo se testea con un conector en memoria (`ConectorEnMemoria`); el
   conector de Gmail, con un `fetch` falso inyectado. Los tests de integración corren contra
   una base real.

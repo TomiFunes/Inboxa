@@ -6,8 +6,8 @@ English · [Español](README.es.md)
 
 Inboxa is an AI email assistant for companies. Before each person's start time, it reads
 their new emails, sorts them into folders and writes a short summary of what needs attention
-today. Only emails it classifies with high confidence are moved; anything uncertain stays in the
-inbox.
+today. Planned design (Phase 3): only emails it classifies with high confidence are moved;
+anything uncertain stays in the inbox.
 
 > Work in progress. This is a portfolio project built step by step, one pull request per
 > feature.
@@ -66,7 +66,7 @@ outside `src/lib/auth/`, fails the lint.
 - **Server and database in the same region** (São Paulo) to keep latency low.
 - **Translations checked by TypeScript.** `en.ts` is the source of truth and `es.ts` must
   satisfy its type, so a missing translation fails the build. An ESLint rule
-  (`react/jsx-no-literals`) blocks text written directly into the UI.
+  (`react/jsx-no-literals`) blocks bare text written directly into the JSX.
 - **Tests without network.** The core is tested with an in-memory connector
   (`ConectorEnMemoria`); the Gmail connector with an injected fake `fetch`. Integration
   tests run against a real database.

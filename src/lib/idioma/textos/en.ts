@@ -2,6 +2,8 @@
 // así que agregar una clave acá obliga a traducirla en es.ts (si no, el build
 // falla). Los textos con datos son funciones: TypeScript verifica los parámetros.
 
+import type { ClaveCarpeta } from "@/lib/procesamiento/carpetas";
+
 export const en = {
   inicio: {
     lema: "Your email read, sorted and summarized before your day begins.",
@@ -32,6 +34,15 @@ export const en = {
     sinMails: "You didn't get any emails in the last 24 hours.",
     remitenteDesconocido: "(unknown sender)",
   },
+  // Nombres de las carpetas (y de las etiquetas "Inboxa/…" en Gmail).
+  carpetas: {
+    requiere_accion: "Action required",
+    por_responder: "To reply",
+    informativo: "FYI",
+    administracion: "Admin",
+    notificaciones: "Notifications",
+    newsletters: "Newsletters & promotions",
+  } satisfies Record<ClaveCarpeta, string>,
   selector: {
     etiqueta: "Language",
     // Cada idioma se nombra en su propio idioma: no se traduce.

@@ -32,6 +32,14 @@ export const es = {
     sinMails: "No te llegaron mails en las últimas 24 horas.",
     remitenteDesconocido: "(remitente desconocido)",
   },
+  carpetas: {
+    requiere_accion: "Requiere acción",
+    por_responder: "Por responder",
+    informativo: "Informativo",
+    administracion: "Administración",
+    notificaciones: "Notificaciones",
+    newsletters: "Newsletters y promociones",
+  },
   selector: {
     etiqueta: "Idioma",
     nombres: { en: "English", es: "Español" },

@@ -14,6 +14,10 @@ const soloBetterAuthEnAuth = {
   message:
     "Better Auth solo se importa en src/lib/auth/. Usá verificarSesion() / obtenerSesion() de @/lib/auth/sesion.",
 };
+const soloAnthropicEnIA = {
+  group: ["@anthropic-ai/sdk", "@anthropic-ai/sdk/*"],
+  message: "El SDK de Anthropic solo se importa en src/lib/ia/. Usá un Clasificador.",
+};
 const prohibir = (...patterns) => ({
   "no-restricted-imports": ["error", { patterns }],
 });
@@ -25,16 +29,20 @@ const eslintConfig = defineConfig([
   // por eso cada carpeta tiene su propio bloque con lo que le corresponde.
   {
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/lib/correo/**", "src/lib/auth/**"],
-    rules: prohibir(soloGmailEnCorreo, soloBetterAuthEnAuth),
+    ignores: ["src/lib/correo/**", "src/lib/auth/**", "src/lib/ia/**"],
+    rules: prohibir(soloGmailEnCorreo, soloBetterAuthEnAuth, soloAnthropicEnIA),
   },
   {
     files: ["src/lib/correo/**/*.{ts,tsx}"],
-    rules: prohibir(soloBetterAuthEnAuth),
+    rules: prohibir(soloBetterAuthEnAuth, soloAnthropicEnIA),
   },
   {
     files: ["src/lib/auth/**/*.{ts,tsx}"],
-    rules: prohibir(soloGmailEnCorreo),
+    rules: prohibir(soloGmailEnCorreo, soloAnthropicEnIA),
+  },
+  {
+    files: ["src/lib/ia/**/*.{ts,tsx}"],
+    rules: prohibir(soloGmailEnCorreo, soloBetterAuthEnAuth),
   },
   // Todo texto visible sale de los diccionarios (src/lib/idioma/textos): un
   // texto escrito directo en el JSX quedaría sin traducir. Bloque propio: no

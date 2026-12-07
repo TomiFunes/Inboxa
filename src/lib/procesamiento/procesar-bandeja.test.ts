@@ -100,6 +100,21 @@ describe("procesarBandeja", () => {
     expect(conector.carpetasDe("news1")).toEqual([idNews]);
   });
 
+  test("si el nombre nuevo ya lo tiene otra etiqueta, la corrida sigue y la adopta", async () => {
+    const { conector, almacen, deps } = preparar([]);
+    await procesarBandeja(USUARIO, "es", deps);
+    // Quedó una etiqueta en inglés de antes (por ejemplo, la base se reinició).
+    const vieja = await conector.asegurarCarpeta({ id: null, nombre: "Inboxa/FYI" });
+
+    const resultado = await procesarBandeja(USUARIO, "en", deps);
+
+    expect(resultado.fallidos).toBe(0);
+    const informativo = (await almacen.asegurarCarpetas(USUARIO)).find(
+      (c) => c.clave === "informativo",
+    );
+    expect(informativo?.idEnProveedor).toBe(vieja.id);
+  });
+
   test("el clasificador recibe el idioma del perfil", async () => {
     const { clasificador, deps } = preparar([mail("a")]);
     await procesarBandeja(USUARIO, "es", deps);

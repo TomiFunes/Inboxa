@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { verificarSesion } from "@/lib/auth/sesion";
 import { ErrorDeConexionCorreo } from "@/lib/correo/tipos";
 import { ErrorDeConfiguracionIA } from "@/lib/ia/clasificador";
@@ -27,6 +28,8 @@ export async function procesarAhora(): Promise<EstadoProcesamiento> {
   try {
     const resultado = await procesarBandejaDe(user.id, idiomaDelPerfil);
     if (!resultado) return { estado: "reconectar" };
+    // Vuelve a renderizar el panel: la lista no debe mostrar lo que se movió.
+    refresh();
     return { estado: "ok", mensaje: mensajeDeResultado(resultado, idiomaDeLaInterfaz) };
   } catch (error) {
     if (error instanceof ErrorDeConexionCorreo) return { estado: "reconectar" };

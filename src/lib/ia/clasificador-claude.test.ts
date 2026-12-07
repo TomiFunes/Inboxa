@@ -73,6 +73,13 @@ describe("ClasificadorClaude", () => {
     expect(() => new ClasificadorClaude({ cliente })).toThrow(/CLAUDE_MODELO_CLASIFICACION/);
   });
 
+  test("el error por falta de modelo remite a .env.example, sin IDs de modelo", () => {
+    vi.stubEnv("CLAUDE_MODELO_CLASIFICACION", "");
+    const { cliente } = clienteFalso(() => respuesta(VALIDA));
+    expect(() => new ClasificadorClaude({ cliente })).toThrow(/.env.example/);
+    expect(() => new ClasificadorClaude({ cliente })).not.toThrow(/claude-/);
+  });
+
   test("pide effort low y no manda thinking ni temperature", async () => {
     const { cliente, pedidos } = clienteFalso(() => respuesta(VALIDA));
     await new ClasificadorClaude({ cliente }).clasificar(mail("Factura"), carpetas, "es");

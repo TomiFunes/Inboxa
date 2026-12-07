@@ -158,6 +158,36 @@ describe("asegurarCarpeta", () => {
     expect(pedido(0).init.method ?? "GET").toBe("GET");
   });
 
+  test("si otra etiqueta ya tiene el nombre nuevo, adopta esa en vez de renombrar", async () => {
+    fetchFalso.mockResolvedValueOnce(
+      json({
+        labels: [
+          { id: "Label_9", name: "Inboxa/Informativo" },
+          { id: "Label_3", name: "inboxa/fyi" },
+        ],
+      }),
+    );
+
+    expect(
+      await conector.asegurarCarpeta({ id: "Label_9", nombre: "Inboxa/FYI" }),
+    ).toEqual({ id: "Label_3", nombre: "inboxa/fyi" });
+    expect(fetchFalso).toHaveBeenCalledTimes(1);
+  });
+
+  test("si crear choca con otra corrida (409), relee y devuelve la existente", async () => {
+    fetchFalso
+      .mockResolvedValueOnce(json({ labels: [] }))
+      .mockResolvedValueOnce(
+        json({ error: { status: "ALREADY_EXISTS", errors: [{ reason: "duplicate" }] } }, 409),
+      )
+      .mockResolvedValueOnce(json({ labels: [{ id: "Label_4", name: "Clientes" }] }));
+
+    expect(await conector.asegurarCarpeta({ id: null, nombre: "Clientes" })).toEqual({
+      id: "Label_4",
+      nombre: "Clientes",
+    });
+  });
+
   describe("asegurarCarpeta con id inexistente busca por nombre o crea", () => {
     test("si ya existe por nombre (sin importar mayúsculas), la devuelve sin crear otra", async () => {
       fetchFalso.mockResolvedValueOnce(

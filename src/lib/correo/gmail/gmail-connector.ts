@@ -108,9 +108,16 @@ export class GmailConnector implements MailConnector {
     // alcanza para los tres casos (existe por id, existe por nombre, no existe).
     const { labels = [] } = await this.pedir<{ labels?: EtiquetaGmail[] }>("/labels");
 
+    const mismoNombre = (e: EtiquetaGmail) =>
+      e.name.toLocaleLowerCase() === nombre.toLocaleLowerCase();
+
     const porId = id === null ? undefined : labels.find((e) => e.id === id);
     if (porId) {
       if (porId.name === nombre) return { id: porId.id, nombre: porId.name };
+      // Si OTRA etiqueta ya usa el nombre nuevo, Gmail rechazaría el cambio de
+      // nombre (409) en cada corrida. Se adopta esa: los mails nuevos van ahí.
+      const otra = labels.find((e) => e.id !== porId.id && mismoNombre(e));
+      if (otra) return { id: otra.id, nombre: otra.name };
       // Renombrar (y no crear otra) conserva los mails que ya tenía la etiqueta.
       const renombrada = await this.pedir<EtiquetaGmail>(
         `/labels/${encodeURIComponent(porId.id)}`,
@@ -121,20 +128,29 @@ export class GmailConnector implements MailConnector {
 
     // Los nombres de etiqueta no distinguen mayúsculas: crear "facturas" si
     // existe "Facturas" da error.
-    const porNombre = labels.find(
-      (e) => e.name.toLocaleLowerCase() === nombre.toLocaleLowerCase(),
-    );
+    const porNombre = labels.find(mismoNombre);
     if (porNombre) return { id: porNombre.id, nombre: porNombre.name };
 
-    const creada = await this.pedir<EtiquetaGmail>("/labels", {
-      method: "POST",
-      body: JSON.stringify({
-        name: nombre,
-        labelListVisibility: "labelShow",
-        messageListVisibility: "show",
-      }),
-    });
-    return { id: creada.id, nombre: creada.name };
+    try {
+      const creada = await this.pedir<EtiquetaGmail>("/labels", {
+        method: "POST",
+        body: JSON.stringify({
+          name: nombre,
+          labelListVisibility: "labelShow",
+          messageListVisibility: "show",
+        }),
+      });
+      return { id: creada.id, nombre: creada.name };
+    } catch (error) {
+      // 409: otra corrida la creó entre la lectura y el POST. Se usa esa.
+      if (!(error instanceof ErrorRespuestaGmail && error.status === 409)) throw error;
+      const { labels: actuales = [] } = await this.pedir<{ labels?: EtiquetaGmail[] }>(
+        "/labels",
+      );
+      const creadaPorOtra = actuales.find(mismoNombre);
+      if (!creadaPorOtra) throw error;
+      return { id: creadaPorOtra.id, nombre: creadaPorOtra.name };
+    }
   }
 
   private async modificarHilo(
@@ -172,7 +188,21 @@ export class GmailConnector implements MailConnector {
         `Gmail rechazó el acceso (${respuesta.status} ${motivo}). Hay que volver a conectar el correo.`,
       );
     }
-    throw new Error(`Gmail respondió ${respuesta.status} (${motivo}) en ${ruta}`);
+    throw new ErrorRespuestaGmail(
+      respuesta.status,
+      `Gmail respondió ${respuesta.status} (${motivo}) en ${ruta}`,
+    );
+  }
+}
+
+/** Error HTTP de Gmail que no se arregla reconectando; guarda el código. */
+class ErrorRespuestaGmail extends Error {
+  constructor(
+    readonly status: number,
+    mensaje: string,
+  ) {
+    super(mensaje);
+    this.name = "ErrorRespuestaGmail";
   }
 }
 

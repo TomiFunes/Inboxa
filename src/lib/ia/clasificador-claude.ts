@@ -27,7 +27,7 @@ export class ClasificadorClaude implements Clasificador {
     const elegido = modelo ?? process.env.CLAUDE_MODELO_CLASIFICACION;
     if (!elegido) {
       throw new ErrorDeConfiguracionIA(
-        "Falta la variable de entorno CLAUDE_MODELO_CLASIFICACION (por ejemplo, claude-opus-5-5).",
+        "Falta la variable de entorno CLAUDE_MODELO_CLASIFICACION (ver .env.example).",
       );
     }
     this.modelo = elegido;

@@ -45,13 +45,16 @@ export class ConectorEnMemoria implements MailConnector {
 
   async asegurarCarpeta({ id, nombre }: { id: string | null; nombre: string }) {
     const porId = id === null ? undefined : this.listaCarpetas.find((c) => c.id === id);
+    const mismoNombre = (c: Carpeta) =>
+      c.nombre.toLocaleLowerCase() === nombre.toLocaleLowerCase();
     if (porId) {
+      // Igual que Gmail: no puede haber dos carpetas con el mismo nombre.
+      const otra = this.listaCarpetas.find((c) => c.id !== porId.id && mismoNombre(c));
+      if (otra) return { ...otra };
       porId.nombre = nombre;
       return { ...porId };
     }
-    const porNombre = this.listaCarpetas.find(
-      (c) => c.nombre.toLocaleLowerCase() === nombre.toLocaleLowerCase(),
-    );
+    const porNombre = this.listaCarpetas.find(mismoNombre);
     if (porNombre) return { ...porNombre };
     const carpeta = { id: `carpeta-${this.proximoId++}`, nombre };
     this.listaCarpetas.push(carpeta);

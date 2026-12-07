@@ -44,7 +44,8 @@ export interface MailConnector {
   /**
    * Garantiza que exista la carpeta y que se llame `nombre`:
    * 1. Si `id` existe en el proveedor, la renombra si hace falta (los mails
-   *    que ya tenía siguen en ella) y la devuelve.
+   *    que ya tenía siguen en ella) y la devuelve. Si otra carpeta ya usa ese
+   *    nombre, devuelve esa otra en vez de renombrar (no puede haber dos).
    * 2. Si no (`id` null o la carpeta fue borrada), devuelve la que tenga ese
    *    nombre, sin distinguir mayúsculas.
    * 3. Si tampoco existe, la crea.

@@ -108,6 +108,15 @@ describe("ConectorEnMemoria", () => {
       expect(conector.carpetasDe("a")).toEqual([vieja.id]);
     });
 
+    test("con id y un nombre que ya usa otra carpeta, devuelve esa otra", async () => {
+      const conector = new ConectorEnMemoria();
+      const vieja = await conector.asegurarCarpeta({ id: null, nombre: "Informativo" });
+      const otra = await conector.asegurarCarpeta({ id: null, nombre: "FYI" });
+
+      expect(await conector.asegurarCarpeta({ id: vieja.id, nombre: "fyi" })).toEqual(otra);
+      expect(conector.carpetas()).toEqual([vieja, otra]);
+    });
+
     test("con un id borrado, la recrea", async () => {
       const conector = new ConectorEnMemoria();
       const vieja = await conector.asegurarCarpeta({ id: null, nombre: "Facturas" });

@@ -2,9 +2,40 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
+// Reglas de arquitectura del CLAUDE.md, verificadas por el lint en vez de
+// depender de que alguien se acuerde.
+const soloGmailEnCorreo = {
+  group: ["@/lib/correo/gmail/*", "**/correo/gmail/*"],
+  message:
+    "El código de Gmail solo se usa dentro de src/lib/correo/. Pedí un MailConnector con obtenerConectorDeCorreo().",
+};
+const soloBetterAuthEnAuth = {
+  group: ["better-auth", "better-auth/*"],
+  message:
+    "Better Auth solo se importa en src/lib/auth/. Usá verificarSesion() / obtenerSesion() de @/lib/auth/sesion.",
+};
+const prohibir = (...patterns) => ({
+  "no-restricted-imports": ["error", { patterns }],
+});
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  // Una regla repetida en otro bloque REEMPLAZA a la anterior (no se suman),
+  // por eso cada carpeta tiene su propio bloque con lo que le corresponde.
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/lib/correo/**", "src/lib/auth/**"],
+    rules: prohibir(soloGmailEnCorreo, soloBetterAuthEnAuth),
+  },
+  {
+    files: ["src/lib/correo/**/*.{ts,tsx}"],
+    rules: prohibir(soloBetterAuthEnAuth),
+  },
+  {
+    files: ["src/lib/auth/**/*.{ts,tsx}"],
+    rules: prohibir(soloGmailEnCorreo),
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

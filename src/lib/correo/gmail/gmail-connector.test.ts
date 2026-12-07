@@ -166,6 +166,13 @@ describe("errores", () => {
     );
   });
 
+  test("403 por API deshabilitada → error común: es configuración nuestra, reconectar no sirve", async () => {
+    fetchFalso.mockResolvedValueOnce(errorGoogle(403, "accessNotConfigured"));
+    const error = await conector.crearCarpeta("X").catch((e: unknown) => e);
+    expect(error).not.toBeInstanceOf(ErrorDeConexionCorreo);
+    expect(String(error)).toMatch(/accessNotConfigured/);
+  });
+
   test("403 por límite de uso → error común (reintentar más tarde sirve)", async () => {
     fetchFalso.mockResolvedValueOnce(errorGoogle(403, "userRateLimitExceeded"));
     const error = await conector.crearCarpeta("X").catch((e: unknown) => e);

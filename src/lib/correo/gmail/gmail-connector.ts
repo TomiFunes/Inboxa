@@ -11,8 +11,15 @@ const API = "https://gmail.googleapis.com/gmail/v1/users/me";
 const BANDEJA_DE_ENTRADA = "INBOX";
 /** Máximo que acepta Gmail por página en messages.list. */
 const MAXIMO_POR_PAGINA = 500;
-/** Errores 403 que son "esperá un poco", no "volvé a conectar". */
-const LIMITES_DE_USO = ["rateLimitExceeded", "userRateLimitExceeded"];
+/**
+ * Errores 403 que NO se arreglan reconectando: límites de uso (esperar) y la
+ * API deshabilitada en Google Cloud (configuración nuestra, no del usuario).
+ */
+const NO_SE_ARREGLA_RECONECTANDO = [
+  "rateLimitExceeded",
+  "userRateLimitExceeded",
+  "accessNotConfigured",
+];
 
 export type OpcionesGmail = {
   /**
@@ -128,7 +135,7 @@ export class GmailConnector implements MailConnector {
     const motivo = await motivoDelError(respuesta);
     if (
       respuesta.status === 401 ||
-      (respuesta.status === 403 && !LIMITES_DE_USO.includes(motivo))
+      (respuesta.status === 403 && !NO_SE_ARREGLA_RECONECTANDO.includes(motivo))
     ) {
       throw new ErrorDeConexionCorreo(
         `Gmail rechazó el acceso (${respuesta.status} ${motivo}). Hay que volver a conectar el correo.`,

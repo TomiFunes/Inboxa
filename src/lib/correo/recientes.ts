@@ -16,7 +16,12 @@ export async function mailsDeLasUltimas24Horas(
     const desde = new Date(ahora.getTime() - UN_DIA_MS);
     return { estado: "ok", mails: await conector.listarMailsDesde(desde, { limite }) };
   } catch (error) {
-    if (error instanceof ErrorDeConexionCorreo) return { estado: "reconectar" };
+    if (error instanceof ErrorDeConexionCorreo) {
+      // El usuario solo ve "volvé a conectar"; el motivo real queda en el log
+      // del servidor para poder diagnosticarlo.
+      console.warn("[correo] acceso rechazado:", error.message, error.cause ?? "");
+      return { estado: "reconectar" };
+    }
     throw error;
   }
 }

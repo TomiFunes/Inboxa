@@ -32,6 +32,28 @@ export const es = {
     sinMails: "No te llegaron mails en las últimas 24 horas.",
     remitenteDesconocido: "(remitente desconocido)",
   },
+  procesar: {
+    boton: "Procesar ahora",
+    procesando: "Procesando…",
+    sinNovedades: "No había mails nuevos para ordenar.",
+    ordene: (n: number) => (n === 1 ? "Ordené 1 mail" : `Ordené ${n} mails`),
+    dudosos: (n: number) =>
+      n === 1 ? "1 dudoso (quedó en tu bandeja)" : `${n} dudosos (quedaron en tu bandeja)`,
+    fallidos: (n: number) =>
+      n === 1
+        ? "1 no se pudo procesar; se reintenta en la próxima corrida."
+        : `${n} no se pudieron procesar; se reintentan en la próxima corrida.`,
+    errorConfiguracion: "La IA no está configurada. Revisá la configuración del servidor.",
+    errorGenerico: "No se pudo procesar. Probá de nuevo en unos minutos.",
+  },
+  carpetas: {
+    requiere_accion: "Requiere acción",
+    por_responder: "Por responder",
+    informativo: "Informativo",
+    administracion: "Administración",
+    notificaciones: "Notificaciones",
+    newsletters: "Newsletters y promociones",
+  },
   selector: {
     etiqueta: "Idioma",
     nombres: { en: "English", es: "Español" },

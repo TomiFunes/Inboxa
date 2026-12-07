@@ -2,6 +2,8 @@
 // así que agregar una clave acá obliga a traducirla en es.ts (si no, el build
 // falla). Los textos con datos son funciones: TypeScript verifica los parámetros.
 
+import type { ClaveCarpeta } from "@/lib/procesamiento/carpetas";
+
 export const en = {
   inicio: {
     lema: "Your email read, sorted and summarized before your day begins.",
@@ -32,6 +34,29 @@ export const en = {
     sinMails: "You didn't get any emails in the last 24 hours.",
     remitenteDesconocido: "(unknown sender)",
   },
+  // Botón "Procesar ahora" del panel y su resultado.
+  procesar: {
+    boton: "Process now",
+    procesando: "Processing…",
+    sinNovedades: "There were no new emails to sort.",
+    ordene: (n: number) => (n === 1 ? "Sorted 1 email" : `Sorted ${n} emails`),
+    dudosos: (n: number) => `${n} uncertain (left in your inbox)`,
+    fallidos: (n: number) =>
+      n === 1
+        ? "1 couldn't be processed; it'll be retried next run."
+        : `${n} couldn't be processed; they'll be retried next run.`,
+    errorConfiguracion: "The AI isn't configured. Check the server settings.",
+    errorGenerico: "Couldn't process right now. Try again in a few minutes.",
+  },
+  // Nombres de las carpetas (y de las etiquetas "Inboxa/…" en Gmail).
+  carpetas: {
+    requiere_accion: "Action required",
+    por_responder: "To reply",
+    informativo: "FYI",
+    administracion: "Admin",
+    notificaciones: "Notifications",
+    newsletters: "Newsletters & promotions",
+  } satisfies Record<ClaveCarpeta, string>,
   selector: {
     etiqueta: "Language",
     // Cada idioma se nombra en su propio idioma: no se traduce.

@@ -1,0 +1,52 @@
+# Privacidad: qué hace Inboxa con tu correo
+
+Este documento responde las preguntas típicas de un cliente antes de conectar el
+correo de su equipo. Describe lo que hace el código hoy (Fase 3a: clasificar y
+ordenar).
+
+## Qué permisos pide
+
+- El login con Google pide solo `openid email profile`.
+- El acceso al correo se pide aparte, con el permiso `gmail.modify`: leer, etiquetar
+  y mover. **Inboxa nunca envía ni borra mails.**
+- Los tokens de acceso se guardan cifrados en la base.
+
+## Qué se manda a la IA
+
+Para clasificar cada conversación se manda a la API de Claude (Anthropic) **solo**
+lo mínimo del mensaje más nuevo:
+
+- Remitente, asunto y fecha.
+- El texto del cuerpo, **limpio**: sin las respuestas anteriores citadas
+  ("El lunes, Ana escribió:…", líneas con `>`) y sin la firma.
+- Con un tope de **4000 caracteres**; si es más largo, se recorta.
+
+**No** se mandan adjuntos, imágenes, el resto de los destinatarios ni los mensajes
+anteriores de la conversación. El código que arma lo que se manda está en
+`src/lib/ia/preparar-mail.ts`.
+
+## Qué se guarda en la base
+
+Por cada mail clasificado (tabla `mails_procesados`):
+
+- IDs del mensaje y de la conversación en Gmail.
+- Remitente, asunto y fecha de recepción.
+- La carpeta, la confianza, si se movió, y lo que la IA resumió que pide el mail
+  ("Aprobar el presupuesto") con su plazo, si lo menciona.
+
+**Nunca se guarda el cuerpo del mail.** Si un cliente deja Inboxa, borrar su usuario
+borra en cascada sus carpetas y estos registros.
+
+## Qué cambia en Gmail
+
+- Crea etiquetas bajo `Inboxa/` (por ejemplo `Inboxa/Admin`), en el idioma del perfil.
+- Solo saca de la bandeja de entrada lo que clasificó con **confianza alta**. Lo dudoso
+  queda en la bandeja, con la etiqueta como sugerencia.
+- Lo que "requiere acción" nunca sale de la bandeja de entrada.
+
+## Dónde corre
+
+- Aplicación (Vercel) y base de datos (Neon, PostgreSQL): región São Paulo, Brasil.
+- Clasificación: API de Claude, de Anthropic, que procesa los datos en su propia
+  infraestructura. Antes de un contrato con un cliente, revisar las condiciones
+  vigentes de Anthropic sobre uso y retención de datos de la API.

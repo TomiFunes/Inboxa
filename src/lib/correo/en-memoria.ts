@@ -9,7 +9,7 @@ const BANDEJA_DE_ENTRADA = "INBOX";
  */
 export class ConectorEnMemoria implements MailConnector {
   private mails: Mail[];
-  private carpetas: Carpeta[] = [];
+  private listaCarpetas: Carpeta[] = [];
   private proximoId = 1;
 
   constructor(mails: Mail[] = []) {
@@ -28,28 +28,63 @@ export class ConectorEnMemoria implements MailConnector {
     );
   }
 
-  async moverACarpeta(mailId: string, carpetaId: string) {
-    const mail = this.mails.find((m) => m.id === mailId);
-    if (!mail) throw new Error(`No existe el mail ${mailId}`);
-    if (!this.carpetas.some((c) => c.id === carpetaId)) {
-      throw new Error(`No existe la carpeta ${carpetaId}`);
+  async moverConversacionACarpeta(hiloId: string, carpetaId: string) {
+    for (const mail of this.mailsDelHilo(hiloId, carpetaId)) {
+      mail.carpetas = [
+        ...mail.carpetas.filter((c) => c !== BANDEJA_DE_ENTRADA && c !== carpetaId),
+        carpetaId,
+      ];
     }
-    mail.carpetas = [
-      ...mail.carpetas.filter((c) => c !== BANDEJA_DE_ENTRADA && c !== carpetaId),
-      carpetaId,
-    ];
   }
 
-  async crearCarpeta(nombre: string) {
-    const existente = this.carpetas.find((c) => c.nombre === nombre);
-    if (existente) return { ...existente };
+  async marcarConversacionConCarpeta(hiloId: string, carpetaId: string) {
+    for (const mail of this.mailsDelHilo(hiloId, carpetaId)) {
+      if (!mail.carpetas.includes(carpetaId)) mail.carpetas.push(carpetaId);
+    }
+  }
+
+  async asegurarCarpeta({ id, nombre }: { id: string | null; nombre: string }) {
+    const porId = id === null ? undefined : this.listaCarpetas.find((c) => c.id === id);
+    const mismoNombre = (c: Carpeta) =>
+      c.nombre.toLocaleLowerCase() === nombre.toLocaleLowerCase();
+    if (porId) {
+      // Igual que Gmail: no puede haber dos carpetas con el mismo nombre.
+      const otra = this.listaCarpetas.find((c) => c.id !== porId.id && mismoNombre(c));
+      if (otra) return { ...otra };
+      porId.nombre = nombre;
+      return { ...porId };
+    }
+    const porNombre = this.listaCarpetas.find(mismoNombre);
+    if (porNombre) return { ...porNombre };
     const carpeta = { id: `carpeta-${this.proximoId++}`, nombre };
-    this.carpetas.push(carpeta);
+    this.listaCarpetas.push(carpeta);
     return { ...carpeta };
   }
 
   /** Solo para tests: ver el estado interno. */
   carpetasDe(mailId: string): string[] {
     return [...(this.mails.find((m) => m.id === mailId)?.carpetas ?? [])];
+  }
+
+  /** Solo para tests: las carpetas que existen. */
+  carpetas(): Carpeta[] {
+    return this.listaCarpetas.map((c) => ({ ...c }));
+  }
+
+  /** Solo para tests: simula que el usuario borró la carpeta a mano. */
+  borrarCarpeta(id: string) {
+    this.listaCarpetas = this.listaCarpetas.filter((c) => c.id !== id);
+    for (const mail of this.mails) {
+      mail.carpetas = mail.carpetas.filter((c) => c !== id);
+    }
+  }
+
+  private mailsDelHilo(hiloId: string, carpetaId: string): Mail[] {
+    if (!this.listaCarpetas.some((c) => c.id === carpetaId)) {
+      throw new Error(`No existe la carpeta ${carpetaId}`);
+    }
+    const mails = this.mails.filter((m) => m.hiloId === hiloId);
+    if (mails.length === 0) throw new Error(`No existe la conversación ${hiloId}`);
+    return mails;
   }
 }

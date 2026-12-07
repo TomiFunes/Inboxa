@@ -12,7 +12,8 @@ lee sus mails nuevos, los clasifica en carpetas y genera un resumen.
 
 ## Arquitectura (reglas obligatorias)
 - Toda lógica de proveedor de correo va dentro de un conector.
-  Interfaz común `MailConnector` (listarMailsDesde, moverACarpeta, crearCarpeta);
+  Interfaz común `MailConnector` (listarMailsDesde, moverConversacionACarpeta,
+  marcarConversacionConCarpeta, asegurarCarpeta: crea, recrea o renombra);
   implementaciones `GmailConnector` y `OutlookConnector`.
   El núcleo (IA, scheduler, UI) nunca importa nada específico de Gmail u Outlook.
 - Los secretos solo se leen desde variables de entorno; nunca se escriben en el código.
@@ -25,7 +26,16 @@ lee sus mails nuevos, los clasifica en carpetas y genera un resumen.
   `conector.ts` (`obtenerConectorDeCorreo(usuarioId)`, único lugar que elige proveedor) y `gmail/`.
   Gmail se pide aparte con `linkSocial` y el permiso `gmail.modify` (`src/lib/auth/permisos.ts`);
   los tokens se guardan cifrados (`encryptOAuthTokens`) y el conector recibe solo `obtenerToken()`.
-- En Gmail, carpeta = etiqueta; `moverACarpeta` agrega la etiqueta y quita `INBOX`; `crearCarpeta` es idempotente.
+- En Gmail, carpeta = etiqueta; mover = `threads/{id}/modify` agregando la etiqueta y quitando `INBOX`
+  (se trabaja por conversación, nunca por mensaje suelto).
+- Las etiquetas son `Inboxa/<nombre>` en el idioma del PERFIL (`Usuario.idioma`); `Carpeta` no guarda
+  el nombre (sale de `textos.carpetas`) y cada corrida las renombra si el idioma cambió.
+- IA en `src/lib/ia/`: único lugar que importa `@anthropic-ai/sdk` (lo verifica ESLint). El modelo sale de
+  `CLAUDE_MODELO_CLASIFICACION` (nunca un ID de modelo en el código); `ANTHROPIC_API_KEY` la lee el SDK.
+  Las instrucciones fijas van en `system` con caché: no meterles datos del mail.
+- `src/lib/procesamiento/`: `procesarBandeja(usuarioId, idioma, deps)` orquesta todo con dependencias
+  inyectadas; `crear.ts` arma las reales. En la base nunca se guarda el cuerpo de un mail
+  (ver `docs/privacidad.md`).
 - Estas reglas las verifica ESLint (`no-restricted-imports` en `eslint.config.mjs`): no desactivarlas.
 - `cacheComponents` está activo: lo que lea la sesión o la request va dentro de `<Suspense>`.
   Las páginas se separan en página (async, lee la sesión) + vista síncrona testeable.
@@ -55,6 +65,8 @@ lee sus mails nuevos, los clasifica en carpetas y genera un resumen.
 - Tests de sesión: instancia de auth de test con el plugin `testUtils` (ver `src/lib/auth/auth.int.test.ts`);
   nunca agregar `testUtils` a la configuración de producción
 - Tests del núcleo que usan correo: `ConectorEnMemoria` (`src/lib/correo/en-memoria.ts`), nunca Gmail real.
+  Para la IA, `ClasificadorFalso` (`src/lib/ia/clasificador.ts`), nunca la API real; para la base,
+  `AlmacenEnMemoria`, que cumple la misma batería que `AlmacenPrisma` (`contrato-almacen.ts`)
   El `GmailConnector` se testea con `fetch` falso inyectado
 - `npm run db:migrate -- --name <descripcion>` — crear y aplicar una migración tras cambiar `prisma/schema.prisma`
   (Prisma 7 no regenera el cliente solo; el script corre `prisma generate` después)

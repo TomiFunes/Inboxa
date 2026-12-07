@@ -2,18 +2,16 @@ import { Suspense } from "react";
 import { verificarSesion } from "@/lib/auth/sesion";
 import { obtenerConectorDeCorreo } from "@/lib/correo/conector";
 import { mailsDeLasUltimas24Horas } from "@/lib/correo/recientes";
+import type { Idioma } from "@/lib/idioma/idiomas";
+import { obtenerIdioma, obtenerTextos } from "@/lib/idioma/servidor";
+import type { Textos } from "@/lib/idioma/textos";
+import { Esqueleto } from "../esqueleto";
 import { VistaPanel } from "./vista-panel";
 import { ConectarGmail, ListaMails } from "./vista-correo";
 
 export default function PanelPage({ searchParams }: PageProps<"/panel">) {
   return (
-    <Suspense
-      fallback={
-        <main className="flex flex-1 items-center justify-center text-zinc-500">
-          Cargando…
-        </main>
-      }
-    >
+    <Suspense fallback={<Esqueleto />}>
       <Panel searchParams={searchParams} />
     </Suspense>
   );
@@ -22,15 +20,21 @@ export default function PanelPage({ searchParams }: PageProps<"/panel">) {
 async function Panel({ searchParams }: Pick<PageProps<"/panel">, "searchParams">) {
   // Verificación real contra la base: si no hay sesión válida, redirige.
   const { user } = await verificarSesion();
-  const { error } = await searchParams;
+  const [{ error }, idioma, textos] = await Promise.all([
+    searchParams,
+    obtenerIdioma(),
+    obtenerTextos(),
+  ]);
   return (
-    <VistaPanel nombre={user.name} horaEntrada={user.horaEntrada}>
+    <VistaPanel nombre={user.name} horaEntrada={user.horaEntrada} textos={textos.panel}>
       {/* Gmail puede tardar: el saludo se muestra ya y los mails llegan después. */}
-      <Suspense fallback={<p className="text-zinc-500">Buscando tus mails…</p>}>
+      <Suspense fallback={<Esqueleto variante="bloque" />}>
         <SeccionCorreo
           usuarioId={user.id}
           zonaHoraria={user.zonaHoraria}
           volvioConError={error === "gmail"}
+          idioma={idioma}
+          textos={textos}
         />
       </Suspense>
     </VistaPanel>
@@ -41,18 +45,29 @@ async function SeccionCorreo({
   usuarioId,
   zonaHoraria,
   volvioConError,
+  idioma,
+  textos,
 }: {
   usuarioId: string;
   zonaHoraria: string;
   volvioConError: boolean;
+  idioma: Idioma;
+  textos: Textos;
 }) {
   const conector = await obtenerConectorDeCorreo(usuarioId);
   if (!conector) {
-    return <ConectarGmail motivo={volvioConError ? "error" : "nuevo"} />;
+    return <ConectarGmail motivo={volvioConError ? "error" : "nuevo"} textos={textos} />;
   }
   const resultado = await mailsDeLasUltimas24Horas(conector);
   if (resultado.estado === "reconectar") {
-    return <ConectarGmail motivo="reconectar" />;
+    return <ConectarGmail motivo="reconectar" textos={textos} />;
   }
-  return <ListaMails mails={resultado.mails} zonaHoraria={zonaHoraria} />;
+  return (
+    <ListaMails
+      mails={resultado.mails}
+      zonaHoraria={zonaHoraria}
+      idioma={idioma}
+      textos={textos.correo}
+    />
+  );
 }

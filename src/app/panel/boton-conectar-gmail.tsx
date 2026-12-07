@@ -4,7 +4,15 @@ import { useState } from "react";
 import { authCliente } from "@/lib/auth/cliente";
 import { PERMISO_GMAIL } from "@/lib/auth/permisos";
 
-export function BotonConectarGmail({ texto = "Conectar Gmail" }: { texto?: string }) {
+export function BotonConectarGmail({
+  texto,
+  redirigiendo,
+  noPudimosConectar,
+}: {
+  texto: string;
+  redirigiendo: string;
+  noPudimosConectar: string;
+}) {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -20,7 +28,7 @@ export function BotonConectarGmail({ texto = "Conectar Gmail" }: { texto?: strin
       errorCallbackURL: "/panel?error=gmail",
     });
     if (error) {
-      setError("No pudimos conectar con Google. Probá de nuevo.");
+      setError(noPudimosConectar);
       setCargando(false);
     }
   }
@@ -33,7 +41,7 @@ export function BotonConectarGmail({ texto = "Conectar Gmail" }: { texto?: strin
         disabled={cargando}
         className="rounded-full bg-black px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-800 disabled:opacity-60 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
       >
-        {cargando ? "Redirigiendo a Google…" : texto}
+        {cargando ? redirigiendo : texto}
       </button>
       {error && (
         <p role="alert" className="text-sm text-red-600">

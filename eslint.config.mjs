@@ -36,6 +36,19 @@ const eslintConfig = defineConfig([
     files: ["src/lib/auth/**/*.{ts,tsx}"],
     rules: prohibir(soloGmailEnCorreo),
   },
+  // Todo texto visible sale de los diccionarios (src/lib/idioma/textos): un
+  // texto escrito directo en el JSX quedaría sin traducir. Bloque propio: no
+  // repite no-restricted-imports, así no reemplaza las reglas de arriba.
+  {
+    files: ["src/app/**/*.tsx"],
+    ignores: ["**/*.test.tsx"],
+    rules: {
+      "react/jsx-no-literals": [
+        "error",
+        { allowedStrings: ["·", "—", "…", "|"], ignoreProps: true },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

@@ -30,8 +30,10 @@ model Usuario {
   creadoEn        DateTime @default(now()) @map("creado_en")
   actualizadoEn   DateTime @updatedAt @map("actualizado_en")
 
-  sesiones Sesion[]
-  cuentas  Cuenta[]
+  sesiones        Sesion[]
+  cuentas         Cuenta[]
+  carpetas        Carpeta[]
+  mailsProcesados MailProcesado[]
 
   @@map("usuarios")
 }
@@ -93,4 +95,61 @@ model Verificacion {
 
   @@index([identifier])
   @@map("verificaciones")
+}
+
+// ---------------------------------------------------------------------------
+// Clasificación (Fase 3)
+// ---------------------------------------------------------------------------
+
+// Carpeta en la que Inboxa ordena los mails de un usuario. En Gmail es una
+// etiqueta "Inboxa/<nombre>". El nombre visible NO se guarda: sale de los
+// diccionarios (src/lib/idioma/textos/) según Usuario.idioma, así cambiar de
+// idioma solo renombra la etiqueta en Gmail. La `clave` es estable.
+model Carpeta {
+  id             String   @id @default(uuid(7))
+  usuarioId      String   @map("usuario_id")
+  // "requiere_accion", "informativo"... (ver src/lib/procesamiento/carpetas.ts)
+  clave          String
+  activa         Boolean  @default(true)
+  // Si es true, la conversación se etiqueta pero no sale de la bandeja de entrada.
+  quedaEnBandeja Boolean  @default(false) @map("queda_en_bandeja")
+  orden          Int
+  // Id de la etiqueta en el proveedor de correo; null hasta la primera corrida.
+  idEnProveedor  String?  @map("id_en_proveedor")
+  creadoEn       DateTime @default(now()) @map("creado_en")
+
+  usuario Usuario         @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  mails   MailProcesado[]
+
+  @@unique([usuarioId, clave])
+  @@map("carpetas")
+}
+
+// Registro de cada mail que Inboxa ya clasificó: evita reclasificarlo y es la
+// base del resumen (Fase 3b). A propósito NO se guarda el cuerpo del mail: solo
+// los datos mínimos para mostrarlo y lo que respondió la IA.
+model MailProcesado {
+  id          String   @id @default(uuid(7))
+  usuarioId   String   @map("usuario_id")
+  // Id del mensaje y de la conversación en el proveedor de correo.
+  mailId      String   @map("mail_id")
+  hiloId      String   @map("hilo_id")
+  carpetaId   String?  @map("carpeta_id")
+  // "alta" | "baja": solo con "alta" se mueve la conversación.
+  confianza   String
+  // Una línea de la IA con lo que pide el mail (vacía si no pide nada).
+  quePide     String   @map("que_pide")
+  plazo       String?
+  movido      Boolean
+  remitente   String
+  asunto      String
+  recibidoEn  DateTime @map("recibido_en")
+  procesadoEn DateTime @default(now()) @map("procesado_en")
+
+  usuario Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  carpeta Carpeta? @relation(fields: [carpetaId], references: [id], onDelete: SetNull)
+
+  @@unique([usuarioId, mailId])
+  @@index([usuarioId, hiloId])
+  @@map("mails_procesados")
 }

@@ -71,6 +71,10 @@ mail concreto. Así no inventa, se testea sin gastar en la API y no necesita una
 Se crean la primera vez que se procesa la bandeja (función idempotente `asegurarCarpetas`), no en
 el login: así no se toca la configuración de Better Auth.
 
+Los nombres visibles de abajo son los de español. El nombre depende del idioma del perfil
+(`Usuario.idioma`) y sale de los diccionarios; ver `2026-12-07-idiomas-design.md`, sección
+"Impacto en la Fase 3".
+
 | Clave estable | Nombre visible | Etiqueta en Gmail | ¿Sale de la bandeja de entrada? |
 |---|---|---|---|
 | `requiere_accion` | Requiere acción | `Inboxa/Requiere acción` | **No, nunca** |
@@ -80,12 +84,15 @@ el login: así no se toca la configuración de Better Auth.
 | `notificaciones` | Notificaciones | `Inboxa/Notificaciones` | Sí, si la confianza es alta |
 | `newsletters` | Newsletters y promociones | `Inboxa/Newsletters y promociones` | Sí, si la confianza es alta |
 
-- Campos: `usuarioId`, `clave`, `nombre`, `activa` (para la Fase 5), `quedaEnBandeja`, `orden` e
+- Campos: `usuarioId`, `clave`, `activa` (para la Fase 5), `quedaEnBandeja`, `orden` e
   `idEnProveedor` (el ID de la etiqueta en Gmail; nullable hasta crearla). `@@unique([usuarioId, clave])`.
+  **Sin `nombre`**: se calcula con la clave y el idioma del perfil.
 - *Decisión mía:* el ID de la etiqueta se guarda en `idEnProveedor` en vez de buscarse por nombre en cada
   corrida. Así, cuando en la Fase 5 se renombre una carpeta, se renombra la etiqueta en lugar de crear
   otra. El nombre del campo es genérico, no dice "Gmail", para no romper la regla de que el núcleo no
-  sabe del proveedor. `asegurarCarpetas` llama a `crearCarpeta` solo si `idEnProveedor` está vacío.
+  sabe del proveedor. En cada
+  corrida llama a `asegurarCarpeta({ id: idEnProveedor, nombre })` y actualiza `idEnProveedor`;
+  así se recrea una etiqueta borrada a mano y se renombra si cambió el idioma.
 - La IA recibe y devuelve la **clave**, no el nombre. Así, si en la Fase 5 el usuario renombra una
   carpeta, la clasificación no se rompe.
 - El prefijo `Inboxa/` agrupa todo bajo una etiqueta padre en Gmail y evita chocar con etiquetas
@@ -160,7 +167,7 @@ sigue apareciendo. Por eso:
 
 ### Orquestador `procesarBandeja(usuarioId, dependencias)` (`src/lib/procesamiento/`)
 
-1. `asegurarCarpetas` en la base y `crearCarpeta` en el proveedor, para cada carpeta activa.
+1. `asegurarCarpetas` en la base y `asegurarCarpeta` en el proveedor, para cada carpeta activa.
 2. Lista los mails de la bandeja de entrada de las **últimas 72 h**, con un tope de **200 por
    corrida**. *Decisión mía:* es una ventana fija, sin "cursor" de última corrida. Si una corrida
    falla a la mitad o llega al tope, lo que quedó sin procesar sigue en la bandeja de entrada y la

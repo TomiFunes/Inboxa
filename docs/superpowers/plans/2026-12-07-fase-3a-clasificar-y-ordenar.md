@@ -39,13 +39,22 @@ la parte **PR 3a**; el resumen, los enlaces y la evaluación son el PR 3b.
 - En la base **no** se guarda el cuerpo del mail.
 - Ventana de **72 h**, tope de **200** mails por corrida. El primer mail se clasifica solo; el
   resto, de a **5** en paralelo.
-- Etiquetas en Gmail: `Inboxa/<nombre visible>`.
+- Etiquetas en Gmail: `Inboxa/<nombre visible>`. El nombre visible sale de
+  `textosDe(idioma).carpetas[clave]`, en el **idioma del perfil** (`Usuario.idioma`), no en el de
+  la cookie. Las etiquetas viven en Gmail aunque el usuario no esté. `Carpeta` **no** guarda el
+  nombre (spec de idiomas, sección "Impacto en la Fase 3").
+- Si el idioma del perfil cambió, la corrida siguiente **renombra** las etiquetas existentes
+  (por `idEnProveedor`) en lugar de crear otras.
+- "Qué pide" y el plazo los escribe la IA en el idioma del perfil.
+- Todo texto visible sale de `src/lib/idioma/textos/`: `en.ts` es la fuente de verdad y `es.ts`
+  usa `satisfies`. ESLint `react/jsx-no-literals` lo verifica. Las vistas reciben `textos`, y
+  sus tests usan `textosDe("en")` y al menos uno con `"es"`.
 - El núcleo (`src/lib/ia`, `src/lib/procesamiento`, `src/app`) no importa nada de
   `@/lib/correo/gmail/*` ni de `better-auth`. `@anthropic-ai/sdk` solo se importa en
   `src/lib/ia/**`, y lo verifica ESLint.
 - Antes de escribir código de Next (Server Action, `maxDuration`), leer la guía en
   `node_modules/next/dist/docs/`.
-- Los comentarios y textos de UI van en español.
+- Los comentarios, logs y errores internos van en español.
 
 ## Review Focus
 
@@ -57,10 +66,15 @@ la parte **PR 3a**; el resumen, los enlaces y la evaluación son el PR 3b.
    la corrida siguiente lo reintenta (test en la Tarea 6).
 4. **Mail sin texto útil** (vacío, solo una cita o solo la firma): igual se clasifica, con el
    cuerpo `(sin texto)` (test en la Tarea 3).
-5. **El usuario borró a mano una etiqueta `Inboxa/…` en Gmail:** la corrida siguiente la
-   recrea, en lugar de fallar en cada mail (test en la Tarea 6). Para eso, `crearCarpeta`
-   (idempotente) se llama en **cada** corrida y se actualiza `idEnProveedor`. Es un ajuste al
-   spec, que decía "solo si está vacío"; el spec ya se actualizó en la Tarea 1.
+5. **La etiqueta `Inboxa/…` en Gmail ya no coincide con la base:**
+   - El usuario la borró a mano: la corrida siguiente la recrea, en lugar de fallar en cada
+     mail.
+   - El usuario la renombró, o cambió el idioma del perfil: la corrida la renombra a su nombre
+     correcto y conserva los mails etiquetados.
+
+   Para eso, `asegurarCarpeta` (Tarea 2) se llama en **cada** corrida y se actualiza
+   `idEnProveedor` (tests en las Tareas 2 y 6). Es un ajuste al spec, que decía "solo si está
+   vacío"; el spec se actualiza en la Tarea 1.
 
 ---
 
@@ -70,13 +84,16 @@ la parte **PR 3a**; el resumen, los enlaces y la evaluación son el PR 3b.
 - Modify: `prisma/schema.prisma` (agregar los modelos y las relaciones en `Usuario`)
 - Create: migración con `npm run db:migrate -- --name clasificacion`
 - Modify: `docs/superpowers/specs/2026-12-07-clasificacion-y-resumen-design.md`. Cambiar la línea
-  "`asegurarCarpetas` llama a `crearCarpeta` solo si `idEnProveedor` está vacío" por "llama a
-  `crearCarpeta` (idempotente) en cada corrida y actualiza `idEnProveedor`; así se recrea una
-  etiqueta borrada a mano".
+  "`asegurarCarpetas` llama a `crearCarpeta` solo si `idEnProveedor` está vacío" por "en cada
+  corrida llama a `asegurarCarpeta({ id: idEnProveedor, nombre })` y actualiza `idEnProveedor`;
+  así se recrea una etiqueta borrada a mano y se renombra si cambió el idioma". En la tabla de
+  carpetas del spec, anotar que el nombre depende del idioma del perfil y que `Carpeta` no guarda
+  `nombre` (remitir al spec de idiomas).
 
 **Interfaces:**
 - Produces:
-  - `Carpeta { id uuid(7), usuarioId, clave, nombre, activa @default(true), quedaEnBandeja @default(false), orden Int, idEnProveedor String?, creadoEn }`,
+  - `Carpeta { id uuid(7), usuarioId, clave, activa @default(true), quedaEnBandeja @default(false), orden Int, idEnProveedor String?, creadoEn }`,
+    **sin `nombre`**: sale de los diccionarios según el idioma,
     con `@@unique([usuarioId, clave])` y `@@map("carpetas")`.
   - `MailProcesado { id uuid(7), usuarioId, mailId, hiloId, carpetaId String? (relación con Carpeta, onDelete SetNull), confianza String, quePide String, plazo String?, movido Boolean, remitente String, asunto String, recibidoEn DateTime, procesadoEn @default(now()) }`,
     con `@@unique([usuarioId, mailId])`, `@@index([usuarioId, hiloId])` y
@@ -106,8 +123,18 @@ la parte **PR 3a**; el resumen, los enlaces y la evaluación son el PR 3b.
     carpeta y quita la bandeja de entrada a **todos** los mensajes de la conversación.
   - `marcarConversacionConCarpeta(hiloId: string, carpetaId: string): Promise<void>`: agrega la
     carpeta y no toca la bandeja de entrada.
-- `ConectorEnMemoria` aplica las dos operaciones a todos los mails con ese `hiloId` y lanza un
-  error si el hilo o la carpeta no existen. `carpetasDe(mailId)` sigue igual.
+- Produces, en `MailConnector`, en lugar de `crearCarpeta`:
+  `asegurarCarpeta({ id, nombre }: { id: string | null; nombre: string }): Promise<Carpeta>`.
+  1. Si `id` existe en el proveedor: si el nombre difiere, la renombra. Devuelve esa carpeta.
+  2. Si no (`id` null o borrada): busca por nombre, sin distinguir mayúsculas, y devuelve esa.
+  3. Si tampoco existe, la crea.
+  - En Gmail: `labels.list`, `labels.patch` (`{ name }`) y `labels.create`.
+- `ConectorEnMemoria` aplica las operaciones a todos los mails con ese `hiloId`, y lanza un
+  error si el hilo o la carpeta no existen. Agrega dos ayudas solo para tests:
+  - `borrarCarpeta(id)`.
+  - `carpetas()`, que lista `{id, nombre}`.
+
+  `carpetasDe(mailId)` sigue igual.
 
 - [ ] **Step 1: Tests de `en-memoria` que fallan**
   - Reemplazar los tests de `moverACarpeta`.
@@ -117,7 +144,19 @@ la parte **PR 3a**; el resumen, los enlaces y la evaluación son el PR 3b.
   - `"marcarConversacionConCarpeta deja el hilo en la bandeja"`: `carpetasDe` contiene `"INBOX"`
     y `carpeta.id`, sin duplicados si se marca dos veces.
   - `"falla con un hilo inexistente"`: `rejects.toThrow()`.
+  - Reemplazar los tests de `crearCarpeta` por los de `asegurarCarpeta`:
+    - `"sin id, crea la carpeta"`.
+    - `"sin id, devuelve la existente con el mismo nombre (sin distinguir mayúsculas)"`.
+    - `"con id y otro nombre, la renombra y conserva el id y los mails"`.
+    - `"con un id borrado, la recrea"`.
 - [ ] **Step 2: Tests de Gmail que fallan**, con el `fetch` falso que ya usan los tests:
+  - `"asegurarCarpeta renombra con labels.patch"`:
+    - `labels.list` devuelve `{ id: "Label_9", name: "Inboxa/Informativo" }`.
+    - Se llama con `{ id: "Label_9", nombre: "Inboxa/Informational" }`.
+    - Resultado esperado: un PATCH a `…/labels/Label_9` con `{ name: "Inboxa/Informational" }`.
+  - `"asegurarCarpeta con el mismo nombre no escribe nada"`: solo hay un GET.
+  - `"asegurarCarpeta con id inexistente busca por nombre o crea"`: reutilizar los tests
+    actuales de `crearCarpeta`.
   - `"moverConversacionACarpeta llama a threads/{id}/modify"`: un POST a
     `…/users/me/threads/h%2F1/modify` (el ID va codificado) con
     `{ addLabelIds: ["Label_9"], removeLabelIds: ["INBOX"] }`.
@@ -130,7 +169,7 @@ la parte **PR 3a**; el resumen, los enlaces y la evaluación son el PR 3b.
 - [ ] **Step 4:** Implementar en `tipos.ts` (contrato y JSDoc), `en-memoria.ts` y
   `gmail-connector.ts`. En Gmail, el endpoint es `/threads/{id}/modify`.
 - [ ] **Step 5:** Correr `npm test` y `npm run lint`. Esperado: todo en verde, sin referencias a
-  `moverACarpeta`.
+  `moverACarpeta` ni a `crearCarpeta`.
 - [ ] **Step 6:** Commit: `feat: operar el correo por conversación en MailConnector`.
 
 ### Task 3: Preparar el mail para la IA
@@ -170,6 +209,11 @@ la parte **PR 3a**; el resumen, los enlaces y la evaluación son el PR 3b.
 - Create: `src/lib/ia/clasificador.ts` (tipos, interfaz y `ClasificadorFalso`),
   `src/lib/ia/clasificador-claude.ts`, `src/lib/ia/instrucciones.ts` (prompt de sistema)
 - Create: `src/lib/procesamiento/carpetas.ts` (va acá porque el prompt y el almacén la usan)
+- Modify: `src/lib/idioma/textos/en.ts` y `es.ts`: grupo nuevo
+  `carpetas: Record<ClaveCarpeta, string>`.
+  - En español, los nombres de la tabla del spec.
+  - En inglés: "Action required", "To reply", "FYI", "Admin", "Notifications",
+    "Newsletters & promotions".
 - Test: `src/lib/ia/clasificador-claude.test.ts`, `src/lib/procesamiento/carpetas.test.ts`
 
 **Interfaces:**
@@ -177,9 +221,10 @@ la parte **PR 3a**; el resumen, los enlaces y la evaluación son el PR 3b.
   - En `carpetas.ts`:
     ```ts
     type ClaveCarpeta = "requiere_accion" | "por_responder" | "informativo" | "administracion" | "notificaciones" | "newsletters";
-    type DefinicionCarpeta = { clave: ClaveCarpeta; nombre: string; descripcion: string; quedaEnBandeja: boolean; orden: number };
-    const CARPETAS_POR_DEFECTO: readonly DefinicionCarpeta[]; // los nombres, en este orden, salen de la tabla del spec
-    function nombreDeEtiqueta(nombre: string): string; // "Inboxa/" + nombre
+    type DefinicionCarpeta = { clave: ClaveCarpeta; descripcion: string; quedaEnBandeja: boolean; orden: number }; // sin nombre
+    const CARPETAS_POR_DEFECTO: readonly DefinicionCarpeta[]; // en el orden de la tabla del spec
+    function nombreDeCarpeta(clave: ClaveCarpeta, idioma: Idioma): string; // textosDe(idioma).carpetas[clave]
+    function nombreDeEtiqueta(clave: ClaveCarpeta, idioma: Idioma): string; // "Inboxa/" + nombreDeCarpeta
     ```
     `descripcion` es el criterio que lee la IA (por ejemplo, Administración: "facturas, pagos,
     RR. HH."; Notificaciones: "avisos automáticos de sistemas y alertas"). Solo
@@ -188,8 +233,8 @@ la parte **PR 3a**; el resumen, los enlaces y la evaluación son el PR 3b.
     ```ts
     type Confianza = "alta" | "media" | "baja";
     type Clasificacion = { carpeta: string | null; confianza: Confianza; quePide: string; plazo: string | null };
-    type CarpetaParaIA = { clave: string; nombre: string; descripcion: string };
-    interface Clasificador { clasificar(mail: MailParaIA, carpetas: CarpetaParaIA[]): Promise<Clasificacion> }
+    type CarpetaParaIA = { clave: string; descripcion: string };
+    interface Clasificador { clasificar(mail: MailParaIA, carpetas: CarpetaParaIA[], idioma: Idioma): Promise<Clasificacion> } // idioma de quePide y plazo
     class ErrorDeConfiguracionIA extends Error {} // falta el modelo, o la API key es inválida o no tiene permiso
     class ClasificadorFalso implements Clasificador {
       constructor(responder: (mail: MailParaIA) => Clasificacion | Promise<Clasificacion>)
@@ -214,8 +259,11 @@ la parte **PR 3a**; el resumen, los enlaces y la evaluación son el PR 3b.
     - `system[0].text` contiene las claves y descripciones de las carpetas.
     - El contenido del mensaje del usuario contiene el asunto y el cuerpo, y **no** está en
       `system`.
-  - `"el system no cambia entre mails"`: dos llamadas con mails distintos dan un `system`
-    idéntico (`toEqual`). Si no, el caché no funciona.
+  - `"el system no cambia entre mails"`: dos llamadas con mails distintos y el mismo idioma dan
+    un `system` idéntico (`toEqual`). Si no, el caché no funciona.
+  - `"pide quePide y plazo en el idioma del usuario"`:
+    - Con `"en"`, `system[0].text` contiene `"in English"`.
+    - Con `"es"`, contiene `"en español"`.
   - `"devuelve la clasificación parseada"`: `parsed_output` con
     `{ carpeta: "administracion", confianza: "alta", quePide: "Pagar la factura", plazo: "15/12" }`
     devuelve ese objeto.
@@ -229,7 +277,8 @@ la parte **PR 3a**; el resumen, los enlaces y la evaluación son el PR 3b.
   - En `carpetas.test.ts`:
     - Hay 6 carpetas con claves únicas.
     - Solo `requiere_accion` tiene `quedaEnBandeja`.
-    - `nombreDeEtiqueta("Informativo") === "Inboxa/Informativo"`.
+    - `nombreDeEtiqueta("informativo", "es") === "Inboxa/Informativo"`.
+    - `nombreDeEtiqueta("informativo", "en") === "Inboxa/FYI"`.
 - [ ] **Step 2:** Correr
   `npx vitest run src/lib/ia/clasificador-claude.test.ts src/lib/procesamiento/carpetas.test.ts`.
   Esperado: FAIL.
@@ -237,11 +286,16 @@ la parte **PR 3a**; el resumen, los enlaces y la evaluación son el PR 3b.
   - El esquema de zod se arma por llamada:
     `z.object({ carpeta: z.enum(claves), confianza: z.enum(["alta","media","baja"]), quePide: z.string(), plazo: z.string().nullable() })`.
   - Pedido: `messages.parse({ model, max_tokens: 2000, system: [{ type: "text", text: instrucciones(carpetas), cache_control: { type: "ephemeral" } }], messages: [{ role: "user", content: mailComoTexto }], output_config: { effort: "low", format: zodOutputFormat(esquema) } })`.
-  - `instrucciones(carpetas)` (en `instrucciones.ts`) explica:
+  - `instrucciones(carpetas, idioma)` (en `instrucciones.ts`) explica:
     - Qué es Inboxa.
     - La regla de confianza: "alta solo si un humano no dudaría".
     - Que `requiere_accion` es para lo que pide hacer algo hoy o tiene un plazo cercano.
-    - Que `quePide` es una línea en español, vacía si no pide nada.
+    - Que `quePide` es una línea, vacía si no pide nada.
+    - En qué idioma escribir `quePide` y `plazo`: la frase sale de un mapa interno de
+      `instrucciones.ts` (`{ en: "Write quePide and plazo in English.", es: "Escribí quePide y
+      plazo en español." }`). No sale de los diccionarios de la interfaz, porque no es texto
+      visible.
+    - El resto del prompt va en español.
     - Que `plazo` va solo si el mail lo menciona.
     - Unos 4–6 ejemplos cortos.
     - Tiene que superar los 512 tokens: verificarlo con `client.messages.countTokens` una vez a
@@ -266,7 +320,7 @@ la parte **PR 3a**; el resumen, los enlaces y la evaluación son el PR 3b.
 - Consumes: `CARPETAS_POR_DEFECTO` (Tarea 4) y los modelos de la Tarea 1.
 - Produces:
   ```ts
-  type CarpetaGuardada = { id: string; clave: string; nombre: string; descripcion: string; quedaEnBandeja: boolean; idEnProveedor: string | null };
+  type CarpetaGuardada = { id: string; clave: ClaveCarpeta; descripcion: string; quedaEnBandeja: boolean; idEnProveedor: string | null };
   type RegistroProcesado = { mailId: string; hiloId: string; carpetaId: string | null; confianza: Confianza; quePide: string; plazo: string | null; movido: boolean; remitente: string; asunto: string; recibidoEn: Date };
   interface AlmacenProcesamiento {
     asegurarCarpetas(usuarioId: string): Promise<CarpetaGuardada[]>; // crea las que faltan; devuelve las activas, por orden
@@ -313,14 +367,15 @@ la parte **PR 3a**; el resumen, los enlaces y la evaluación son el PR 3b.
 - Produces:
   ```ts
   type DependenciasProcesamiento = { conector: MailConnector; clasificador: Clasificador; almacen: AlmacenProcesamiento; ahora?: () => Date };
-  type ResultadoProcesamiento = { procesados: number; movidos: number; dudosos: number; fallidos: number; porCarpeta: Record<string, number> }; // porCarpeta: nombre visible → cantidad
-  function procesarBandeja(usuarioId: string, deps: DependenciasProcesamiento): Promise<ResultadoProcesamiento>;
+  type ResultadoProcesamiento = { procesados: number; movidos: number; dudosos: number; fallidos: number; porCarpeta: Partial<Record<ClaveCarpeta, number>> }; // por clave: la interfaz la traduce
+  function procesarBandeja(usuarioId: string, idioma: Idioma, deps: DependenciasProcesamiento): Promise<ResultadoProcesamiento>; // idioma del PERFIL
   function enParalelo<T, R>(items: T[], limite: number, fn: (item: T) => Promise<R>): Promise<PromiseSettledResult<R>[]>; // respeta el orden de items
   const VENTANA_HORAS = 72, TOPE_POR_CORRIDA = 200, EN_PARALELO = 5;
   ```
 - **Algoritmo** (el del spec, con estos detalles):
-  1. `asegurarCarpetas`. Para cada carpeta: `crearCarpeta(nombreDeEtiqueta(nombre))`, y si el
-     `id` difiere de `idEnProveedor`, `guardarIdEnProveedor`.
+  1. `asegurarCarpetas`. Para cada carpeta:
+     `asegurarCarpeta({ id: idEnProveedor, nombre: nombreDeEtiqueta(clave, idioma) })`, y si
+     el `id` devuelto difiere de `idEnProveedor`, `guardarIdEnProveedor`.
   2. `listarMailsDesde(ahora − 72 h, { limite: 200 })`.
   3. Quedarse con el más nuevo por `hiloId` y descartar los de `mailsYaProcesados`.
   4. `hilosConRequiereAccion` de esos hilos.
@@ -343,7 +398,15 @@ la parte **PR 3a**; el resumen, los enlaces y la evaluación son el PR 3b.
   - `"devuelve los resultados en orden, con los rechazos incluidos"`.
 - [ ] **Step 2: Tests de `procesarBandeja` que fallan.** Usan `ConectorEnMemoria`,
   `ClasificadorFalso`, `AlmacenEnMemoria` y `ahora = () => new Date("2026-12-08T11:59:00Z")`.
-  - `"crea las etiquetas Inboxa/… en el proveedor"`: el conector tiene las 6 carpetas `Inboxa/…`.
+  - `"crea las etiquetas Inboxa/… en el idioma del perfil"`:
+    - Con `"es"`, el conector tiene las 6 carpetas `Inboxa/…` en español.
+    - Con `"en"`, las tiene en inglés.
+  - `"si cambia el idioma, renombra las etiquetas y los mails siguen etiquetados"`: corrida en
+    `"es"` y después en `"en"` con el mismo conector:
+    - Siguen siendo 6 carpetas, con los mismos `id`.
+    - Ahora tienen nombres en inglés.
+    - Un mail movido en la primera corrida conserva su carpeta.
+  - `"el clasificador recibe el idioma del perfil"`.
   - `"mueve lo clasificado con confianza alta"`: una newsletter con confianza alta pasa a
     `carpetasDe` igual a `[idNewsletters]`.
   - `"requiere acción nunca sale de la bandeja, aunque la confianza sea alta"`.
@@ -366,7 +429,7 @@ la parte **PR 3a**; el resumen, los enlaces y la evaluación son el PR 3b.
     `idEnProveedor` nuevo.
   - `"el primer mail se clasifica antes que el resto"`: el `ClasificadorFalso` anota el momento
     de inicio y fin de cada llamada, y la primera termina antes de que empiece cualquier otra.
-  - `"porCarpeta cuenta por nombre visible"`: da `{ "Newsletters y promociones": 1, … }`.
+  - `"porCarpeta cuenta por clave"`: da `{ newsletters: 1, … }`.
 - [ ] **Step 3:** Correr `npx vitest run src/lib/procesamiento/`. Esperado: FAIL.
 - [ ] **Step 4:** Implementar `enParalelo` y `procesarBandeja` en funciones chicas:
   `asegurarEtiquetas`, `pendientesDeClasificar`, `decidirAccion` y `aplicarYGuardar`.
@@ -378,41 +441,60 @@ la parte **PR 3a**; el resumen, los enlaces y la evaluación son el PR 3b.
 **Files:**
 - Create: `src/app/panel/acciones.ts` (`"use server"`), `src/app/panel/boton-procesar.tsx`
   (`"use client"`), `src/lib/procesamiento/crear.ts` (`server-only`), `docs/privacidad.md`
-- Modify: `src/app/panel/page.tsx` (mostrar el botón cuando hay conector), `CLAUDE.md`
+- Modify: `src/app/panel/page.tsx` (mostrar el botón cuando hay conector), `CLAUDE.md`,
+  `src/lib/idioma/textos/en.ts` y `es.ts` (grupo `procesar`)
 - Test: `src/app/panel/boton-procesar.test.tsx`, `src/lib/procesamiento/mensaje-resultado.test.ts`
 
 **Interfaces:**
 - Consumes: `procesarBandeja` y `ResultadoProcesamiento` (Tarea 6), `obtenerConectorDeCorreo`,
-  `verificarSesion`.
+  `verificarSesion`, `obtenerTextos`, `textosDe`, `nombreDeCarpeta`.
 - Produces:
   - En `crear.ts`:
-    `procesarBandejaDe(usuarioId: string): Promise<ResultadoProcesamiento | null>`. Arma las
-    dependencias reales y devuelve `null` si no hay conector.
+    `procesarBandejaDe(usuarioId: string, idioma: Idioma): Promise<ResultadoProcesamiento | null>`.
+    Arma las dependencias reales y devuelve `null` si no hay conector.
   - En `acciones.ts`, la acción:
     `procesarAhora(): Promise<EstadoProcesamiento>`, con
     `type EstadoProcesamiento = { estado: "ok"; mensaje: string } | { estado: "reconectar" } | { estado: "error"; mensaje: string }`.
     - Llama a `verificarSesion()`.
+    - Procesa con `user.idioma`, el del **perfil**, porque las etiquetas siguen al perfil.
+    - Arma los mensajes con `obtenerTextos()`, en el idioma de la interfaz.
     - Atrapa `ErrorDeConexionCorreo` → `reconectar`.
-    - Atrapa `ErrorDeConfiguracionIA` → `error` con su mensaje.
-    - Cualquier otro error → `error` con "No se pudo procesar. Probá de nuevo en unos minutos."
+    - Atrapa `ErrorDeConfiguracionIA` → `error` con `textos.procesar.errorConfiguracion`. El
+      mensaje interno va solo al log.
+    - Cualquier otro error → `error` con `textos.procesar.errorGenerico`.
   - En `src/lib/procesamiento/mensaje-resultado.ts`:
-    `mensajeDeResultado(r: ResultadoProcesamiento): string`, una función pura.
-- **Textos fijos de `mensajeDeResultado`:**
-  - Sin mails procesados: `"No había mails nuevos para ordenar."`
-  - Si no: `"Ordené N mails: "` más las cantidades por carpeta separadas por coma, más
-    `", D dudosos (quedaron en tu bandeja)"` si `D > 0`, más
-    `". F no se pudieron procesar; se reintentan en la próxima corrida."` si `F > 0`.
-  - Ajustar singular y plural (`1 mail`).
+    `mensajeDeResultado(r: ResultadoProcesamiento, idioma: Idioma): string`, una función pura.
+    Usa `textosDe(idioma).procesar` y `nombreDeCarpeta(clave, idioma)`.
+- **Grupo `procesar` en los diccionarios.** Las funciones resuelven el plural:
+  - `boton`: "Process now" / "Procesar ahora".
+  - `procesando`: "Processing…" / "Procesando…".
+  - `sinNovedades`: "There were no new emails to sort." / "No había mails nuevos para ordenar."
+  - `ordene(n)`: "Sorted 1 email" / "Sorted N emails"; "Ordené 1 mail" / "Ordené N mails".
+  - `dudosos(n)`: "N uncertain (left in your inbox)" / "N dudosos (quedaron en tu bandeja)".
+  - `fallidos(n)`: "N couldn't be processed; they'll be retried next run." /
+    "N no se pudieron procesar; se reintentan en la próxima corrida."
+  - `errorConfiguracion`: "The AI isn't configured. Check the server settings." /
+    "La IA no está configurada. Revisá la configuración del servidor."
+  - `errorGenerico`: "Couldn't process right now. Try again in a few minutes." /
+    "No se pudo procesar. Probá de nuevo en unos minutos."
+- **Formato de `mensajeDeResultado`:**
+  - Sin mails procesados: `sinNovedades`.
+  - Si no: `ordene(N) + ": "` más `"<cantidad> <nombre de carpeta>"` separados por coma, en el
+    orden de `CARPETAS_POR_DEFECTO`.
+  - Después, `", " + dudosos(D)` si `D > 0`, y `". " + fallidos(F)` si `F > 0`.
 
 - [ ] **Step 1: Tests que fallan**:
-  - `mensajeDeResultado`: los textos de arriba, en los casos 0, 1 y N, con y sin dudosos, y con
-    fallidos.
-  - `BotonProcesar` (Testing Library), recibiendo la acción por prop:
-    - Muestra "Procesar ahora".
-    - Mientras corre: el botón queda deshabilitado con el texto "Procesando…".
+  - `mensajeDeResultado`: los casos 0, 1 y N, con y sin dudosos, y con fallidos, en `"en"`. Al
+    menos un caso en `"es"`:
+    `"Ordené 3 mails: 2 Newsletters y promociones, 1 Administración"`.
+  - `BotonProcesar` (Testing Library), recibiendo por props la acción y sus strings, sin el
+    diccionario entero:
+    - Muestra el texto de `boton`.
+    - Mientras corre: el botón queda deshabilitado con el texto de `procesando`.
     - Con `ok`: muestra el mensaje.
     - Con `error`: muestra el texto con `role="alert"`.
-    - Con `reconectar`: muestra el aviso de reconexión que ya existe (`ConectarGmail motivo="reconectar"`).
+    - Con `reconectar`: muestra el aviso de reconexión que ya existe
+      (`ConectarGmail motivo="reconectar"`), al que la página le pasa `textos`.
 - [ ] **Step 2:** Correr
   `npx vitest run src/app/panel/boton-procesar.test.tsx src/lib/procesamiento/mensaje-resultado.test.ts`.
   Esperado: FAIL.
@@ -431,7 +513,8 @@ la parte **PR 3a**; el resumen, los enlaces y la evaluación son el PR 3b.
   - Dónde corre: Anthropic y Neon en São Paulo.
 - [ ] **Step 5:** Actualizar `CLAUDE.md`:
   - En `MailConnector`: `listarMailsDesde`, `moverConversacionACarpeta`,
-    `marcarConversacionConCarpeta` y `crearCarpeta`.
+    `marcarConversacionConCarpeta` y `asegurarCarpeta` (crea, recrea o renombra).
+  - Las etiquetas `Inboxa/…` van en el idioma del perfil y se renombran si cambia.
   - En Gmail: "carpeta = etiqueta; mover = `threads.modify` quitando `INBOX`".
   - Nueva sección "IA en `src/lib/ia/`": único lugar con `@anthropic-ai/sdk`, modelo por
     `CLAUDE_MODELO_CLASIFICACION`, tests con `ClasificadorFalso`.
@@ -453,6 +536,9 @@ la parte **PR 3a**; el resumen, los enlaces y la evaluación son el PR 3b.
   - Lo que requiere acción sigue en la bandeja, con su etiqueta.
 - [ ] **Step 3:** En la terminal, las líneas `[ia] caché:` muestran `cache_read_input_tokens > 0`
   desde el segundo mail. Si dan 0, las instrucciones no llegan a los 512 tokens.
-- [ ] **Step 4:** Apretar de nuevo. Esperado: "No había mails nuevos para ordenar."
+- [ ] **Step 4:** Apretar de nuevo. Esperado: el mensaje de "no había mails nuevos", en el
+  idioma de la interfaz.
+- [ ] **Step 4b:** Cambiar el idioma con el selector y procesar de nuevo. Esperado: en Gmail,
+  las etiquetas `Inboxa/…` cambian de nombre y los mails siguen en ellas.
 - [ ] **Step 5:** En `db:studio`, `mails_procesados` tiene filas sin ningún cuerpo de mail.
 - [ ] **Step 6:** Push y PR hacia `main`.

@@ -30,6 +30,19 @@ lee sus mails nuevos, los clasifica en carpetas y genera un resumen.
 - `cacheComponents` está activo: lo que lea la sesión o la request va dentro de `<Suspense>`.
   Las páginas se separan en página (async, lee la sesión) + vista síncrona testeable.
 
+## Idiomas (inglés por defecto, español opcional)
+- Todo texto visible sale de `src/lib/idioma/textos/`: `en.ts` es la fuente de verdad y `es.ts`
+  usa `satisfies Textos` (si falta una clave, el build falla). ESLint (`react/jsx-no-literals`)
+  prohíbe textos escritos directo en el JSX de `src/app`.
+- Los textos con datos son funciones (`saludo: (nombre) => ...`). Las fechas usan `localeDeFechas(idioma)`.
+- Idioma de la interfaz: cookie `inboxa-idioma` → `Usuario.idioma` → `en` (`obtenerIdioma()` /
+  `obtenerTextos()` de `src/lib/idioma/servidor.ts`). Al iniciar sesión, la cookie se copia al perfil.
+- `Usuario.idioma` es el idioma de lo que Inboxa escribe en el Gmail del usuario (etiquetas, resumen).
+- Las vistas reciben `textos` por props; sus tests usan `textosDe("en")` (y al menos uno con `"es"`).
+  Los botones de cliente reciben solo sus strings, no el diccionario entero.
+- Los `fallback` de `<Suspense>` no llevan palabras (`<Esqueleto />`): se pre-generan sin saber el idioma.
+- Código, comentarios, logs, errores internos y commits siguen en español. README en inglés + `README.es.md`.
+
 ## Comandos
 - `npm install` — instalar dependencias
 - `npm run dev` — servidor de desarrollo en http://localhost:3000

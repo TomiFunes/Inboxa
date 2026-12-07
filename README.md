@@ -1,0 +1,99 @@
+English · [Español](README.es.md)
+
+# Inboxa
+
+**Your email read, sorted and summarized before your day begins.**
+
+Inboxa is an AI email assistant for companies. Before each person's start time, it reads
+their new emails, sorts them into folders and writes a short summary of what needs attention
+today. Only emails it classifies with high confidence are moved; anything uncertain stays in the
+inbox.
+
+> Work in progress. This is a portfolio project built step by step, one pull request per
+> feature.
+
+## Status
+
+| Phase | What | State |
+|---|---|---|
+| 0 | Project setup (Next.js, TypeScript, Tailwind, tests, lint rules) | ✅ |
+| 1 | Database (PostgreSQL on Neon) and Google sign-in | ✅ |
+| 2 | Gmail connector: read, label and move emails | ✅ |
+| — | English / Spanish interface | ✅ |
+| 3 | AI classification and morning summary with the Claude API | 🚧 next |
+| 4 | Scheduled processing before each user's start time | ⏳ |
+| 5 | Dashboard: history, folder settings | ⏳ |
+| 6 | Multi-company, Outlook, billing | ⏳ |
+
+## Architecture
+
+The core of the app never talks to Gmail directly. Every email provider sits behind one
+interface, `MailConnector`, so Outlook can be added later without touching the core.
+
+```
+src/
+├── app/                 Pages (Next.js App Router): async page + synchronous, testable view
+├── lib/
+│   ├── auth/            The only place that imports Better Auth (sign-in, sessions, tokens)
+│   ├── correo/          MailConnector contract, in-memory fake, and the Gmail implementation
+│   │   └── gmail/       Gmail REST API via fetch (injected in tests)
+│   ├── idioma/          Typed English/Spanish dictionaries and the language selector
+│   └── db.ts            Prisma client
+└── proxy.ts             Optimistic session-cookie check
+```
+
+These boundaries are not just conventions: **ESLint enforces them** (`no-restricted-imports`
+in `eslint.config.mjs`). Importing Gmail code outside `src/lib/correo/`, or Better Auth
+outside `src/lib/auth/`, fails the lint.
+
+## Tech stack
+
+- **Next.js 16** (App Router, Cache Components, Server Actions) + **TypeScript** (strict)
+- **Tailwind CSS 4**
+- **PostgreSQL** on Neon + **Prisma 7**
+- **Better Auth**: Google sign-in only
+- **Gmail REST API**: called with `fetch`, no SDK
+- **Claude API** for classification and summaries (Phase 3)
+- **Vitest** + Testing Library
+
+## Notable decisions
+
+- **Gmail access is separate from sign-in.** Signing in asks only for `openid email profile`.
+  Mail access (`gmail.modify`) is requested later with its own button. `gmail.modify` can
+  read, label and move emails, but cannot permanently delete them.
+- **OAuth tokens are encrypted** in the database (`encryptOAuthTokens`), so database access
+  alone does not give access to anyone's email.
+- **Server and database in the same region** (São Paulo) to keep latency low.
+- **Translations checked by TypeScript.** `en.ts` is the source of truth and `es.ts` must
+  satisfy its type, so a missing translation fails the build. An ESLint rule
+  (`react/jsx-no-literals`) blocks text written directly into the UI.
+- **Tests without network.** The core is tested with an in-memory connector
+  (`ConectorEnMemoria`); the Gmail connector with an injected fake `fetch`. Integration
+  tests run against a real database.
+
+## Getting started
+
+Requirements: Node.js 20.9+ (required by Next.js 16), a PostgreSQL database (e.g. a free Neon project) and a Google
+Cloud OAuth client.
+
+```bash
+npm install
+cp .env.example .env      # fill in the values; .env is never committed
+npm run db:migrate        # create the tables
+npm run dev               # http://localhost:3000
+```
+
+## Testing
+
+```bash
+npm test                  # unit and component tests
+npm run test:integracion  # against the real database (needs .env)
+npm run lint              # includes the architecture rules
+npm run build             # production build + type check
+```
+
+## A note on language
+
+The interface is available in English and Spanish. The source code, comments and commit
+messages are in Spanish on purpose: it is the author's native language, and the project is
+also a learning journey.

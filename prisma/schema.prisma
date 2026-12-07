@@ -23,6 +23,10 @@ model Usuario {
   horaEntrada     String   @default("09:00") @map("hora_entrada")
   // Zona horaria IANA, para saber qué hora es "las 9" para cada usuario.
   zonaHoraria     String   @default("America/Argentina/Buenos_Aires") @map("zona_horaria")
+  // Idioma elegido ("en" | "es"). La interfaz usa la cookie; este campo es para
+  // lo que Inboxa escribe en el Gmail del usuario cuando él no está (etiquetas,
+  // resumen). Se sincroniza con la cookie al iniciar sesión.
+  idioma          String   @default("en")
   creadoEn        DateTime @default(now()) @map("creado_en")
   actualizadoEn   DateTime @updatedAt @map("actualizado_en")
 

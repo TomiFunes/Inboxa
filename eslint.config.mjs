@@ -28,7 +28,8 @@ const eslintConfig = defineConfig([
   // Una regla repetida en otro bloque REEMPLAZA a la anterior (no se suman),
   // por eso cada carpeta tiene su propio bloque con lo que le corresponde.
   {
-    files: ["src/**/*.{ts,tsx}"],
+    // scripts/ también: las herramientas de evaluación respetan las mismas reglas.
+    files: ["src/**/*.{ts,tsx}", "scripts/**/*.ts"],
     ignores: ["src/lib/correo/**", "src/lib/auth/**", "src/lib/ia/**"],
     rules: prohibir(soloGmailEnCorreo, soloBetterAuthEnAuth, soloAnthropicEnIA),
   },

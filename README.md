@@ -20,7 +20,7 @@ anything uncertain stays in the inbox.
 | 1 | Database (PostgreSQL on Neon) and Google sign-in | ✅ |
 | 2 | Gmail connector: read, label and move emails | ✅ |
 | — | English / Spanish interface | ✅ |
-| 3 | AI classification and morning summary with the Claude API | 🚧 next |
+| 3 | AI classification, morning summary and model evaluation with the Claude API | ✅ |
 | 4 | Scheduled processing before each user's start time | ⏳ |
 | 5 | Dashboard: history, folder settings | ⏳ |
 | 6 | Multi-company, Outlook, billing | ⏳ |
@@ -91,6 +91,22 @@ npm run test:integracion  # against the real database (needs .env)
 npm run lint              # includes the architecture rules
 npm run build             # production build + type check
 ```
+
+## Evaluating the classifier
+
+Before Inboxa runs unattended every morning, the model is chosen with data, not by feel.
+
+```bash
+npm run eval:exportar -- --email you@gmail.com      # your recent emails → evals/clasificacion/mails.local.json
+# label each one by hand: set "carpetaEsperada" to the right folder
+npm run eval:clasificacion -- --modelo <model-id> --precio-entrada <usd/MTok> --precio-salida <usd/MTok>
+```
+
+- The exported file holds real emails, so it is git-ignored and never leaves your machine.
+- It starts **unlabeled** on purpose: pre-filling the AI's answer would anchor the labeler and inflate accuracy.
+- The report shows **wrongly moved** (needed action but left the inbox with high confidence — the target is 0),
+  precision of what would be moved, accuracy overall and per folder, the share of uncertain emails, tokens and cost.
+- It calls the real API and costs a few cents per run, so it is run by hand, never in CI.
 
 ## A note on language
 

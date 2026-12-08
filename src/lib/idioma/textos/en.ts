@@ -57,6 +57,23 @@ export const en = {
     notificaciones: "Notifications",
     newsletters: "Newsletters & promotions",
   } satisfies Record<ClaveCarpeta, string>,
+  // El resumen que Inboxa deja en la bandeja (idioma del perfil) y su historial en el panel.
+  resumen: {
+    etiqueta: "Summaries",
+    asunto: (n: number, fecha: string) => `Inboxa — ${n} to act on today · ${fecha}`,
+    asuntoSinUrgentes: (fecha: string) => `Inboxa — nothing urgent · ${fecha}`,
+    requiereAccion: "Requires action today",
+    porResponder: "To reply (no rush)",
+    ordenados: "Sorted automatically",
+    dudosos: "Not sure (left in your inbox)",
+    nadaUrgente: "Nothing urgent today.",
+    abrir: "open",
+    ultimo: "Latest summary",
+    historial: "Previous summaries",
+    sinResumenes: "No summaries yet. Process your inbox to get the first one.",
+    resumenCorto: (n: number) => (n === 0 ? "nothing urgent" : `${n} to act on`),
+    noSePudoEntregar: "I sorted your inbox, but couldn't leave the summary.",
+  },
   selector: {
     etiqueta: "Language",
     // Cada idioma se nombra en su propio idioma: no se traduce.

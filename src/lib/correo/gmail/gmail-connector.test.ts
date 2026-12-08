@@ -303,7 +303,8 @@ describe("insertarEnBandeja", () => {
 
     expect(id).toBe("insertado-1");
     const { url, init } = pedido(0);
-    expect(url.href).toBe(`${API}/messages/insert`);
+    // messages.insert es POST a /messages (no hay /insert en la URL).
+    expect(url.href).toBe(`${API}/messages`);
     expect(init.method).toBe("POST");
     const cuerpo = JSON.parse(String(init.body));
     expect(cuerpo.labelIds).toEqual(["INBOX", "UNREAD", "Label_9"]);

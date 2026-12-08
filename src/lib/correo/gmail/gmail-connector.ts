@@ -174,7 +174,9 @@ export class GmailConnector implements MailConnector {
     const mime = armarMime({ de: email, para: email, asunto, texto, html, fecha: new Date() });
     // messages/insert lo deja en el buzón como si hubiera llegado: no pasa por
     // un servidor de salida ni le llega a nadie más (send sería otra cosa).
-    const insertado = await this.pedir<{ id: string }>("/messages/insert", {
+    // messages.insert es POST a /messages: el nombre del método no va en la URL
+    // (a diferencia de /messages/send y /messages/import).
+    const insertado = await this.pedir<{ id: string }>("/messages", {
       method: "POST",
       body: JSON.stringify({
         raw: Buffer.from(mime, "utf8").toString("base64url"),

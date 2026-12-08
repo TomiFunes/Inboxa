@@ -11,6 +11,14 @@ import {
 import { instrucciones, mailComoTexto } from "./instrucciones";
 import type { MailParaIA } from "./preparar-mail";
 
+/** Tokens usados, separados por cómo se cobran. */
+export type ConsumoTokens = {
+  entrada: number;
+  cacheLeida: number;
+  cacheEscrita: number;
+  salida: number;
+};
+
 const DUDOSO: Clasificacion = { carpeta: null, confianza: "baja", quePide: "", plazo: null };
 
 /**
@@ -20,6 +28,8 @@ const DUDOSO: Clasificacion = { carpeta: null, confianza: "baja", quePide: "", p
 export class ClasificadorClaude implements Clasificador {
   private readonly modelo: string;
   private readonly cliente: Anthropic;
+  /** Suma de todas las llamadas de esta instancia (para medir el costo). */
+  readonly consumo: ConsumoTokens = { entrada: 0, cacheLeida: 0, cacheEscrita: 0, salida: 0 };
 
   constructor({ modelo, cliente }: { modelo?: string; cliente?: Anthropic } = {}) {
     // El modelo se elige por entorno (no hay ningún ID de modelo en el código)
@@ -83,6 +93,10 @@ export class ClasificadorClaude implements Clasificador {
     }
 
     const { usage } = respuesta;
+    this.consumo.entrada += usage.input_tokens;
+    this.consumo.cacheLeida += usage.cache_read_input_tokens ?? 0;
+    this.consumo.cacheEscrita += usage.cache_creation_input_tokens ?? 0;
+    this.consumo.salida += usage.output_tokens;
     console.info(
       "[ia] caché:",
       usage.cache_read_input_tokens ?? 0,

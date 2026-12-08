@@ -41,3 +41,6 @@ next-env.d.ts
 # Certificados y despliegue en Vercel
 *.pem
 .vercel/
+
+# Evaluación del clasificador: tienen mails reales, nunca se suben
+evals/**/*.local.json

@@ -20,7 +20,7 @@ alta; lo dudoso queda en la bandeja de entrada.
 | 1 | Base de datos (PostgreSQL en Neon) e inicio de sesión con Google | ✅ |
 | 2 | Conector de Gmail: leer, etiquetar y mover mails | ✅ |
 | — | Interfaz en inglés y español | ✅ |
-| 3 | Clasificación con IA y resumen de la mañana con la API de Claude | 🚧 próxima |
+| 3 | Clasificación con IA, resumen de la mañana y evaluación de modelos con la API de Claude | ✅ |
 | 4 | Proceso programado antes de la hora de entrada | ⏳ |
 | 5 | Panel: historial y configuración de carpetas | ⏳ |
 | 6 | Varias empresas, Outlook y facturación | ⏳ |
@@ -92,6 +92,23 @@ npm run test:integracion  # contra la base real (necesita .env)
 npm run lint              # incluye las reglas de arquitectura
 npm run build             # build de producción + verificación de tipos
 ```
+
+## Evaluación del clasificador
+
+Antes de que Inboxa corra solo cada mañana, el modelo se elige con datos y no a ojo.
+
+```bash
+npm run eval:exportar -- --email vos@gmail.com      # tus mails recientes → evals/clasificacion/mails.local.json
+# etiquetá cada uno a mano: poné en "carpetaEsperada" la carpeta correcta
+npm run eval:clasificacion -- --modelo <id-del-modelo> --precio-entrada <usd/MTok> --precio-cache-leida <usd/MTok> --precio-salida <usd/MTok>
+```
+
+- El archivo exportado tiene mails reales: está en el `.gitignore` y nunca sale de tu máquina.
+- Empieza **sin etiquetar** a propósito: si trajera la respuesta de la IA, el que etiqueta se anclaría en ella y los
+  aciertos saldrían inflados.
+- El reporte muestra los **movidos por error** (pedían acción y salieron de la bandeja con confianza alta; el objetivo
+  es 0), la precisión de lo que se movería, los aciertos en total y por carpeta, los dudosos, los tokens y el costo.
+- Llama a la API real y cuesta unos centavos por corrida: se corre a mano, nunca en CI.
 
 ## Sobre el idioma
 

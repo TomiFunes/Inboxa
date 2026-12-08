@@ -155,3 +155,18 @@ describe("ConectorEnMemoria: enlaces e inserción", () => {
     expect(conector.insertados()).toEqual([{ ...datos, id }]);
   });
 });
+
+describe("ConectorEnMemoria: archivados", () => {
+  test("con incluirArchivados lista también lo que no está en la bandeja", async () => {
+    const conector = new ConectorEnMemoria([
+      mail("bandeja", "2026-12-07T08:00:00Z"),
+      mail("archivado", "2026-12-07T09:00:00Z", ["Label_1"]),
+    ]);
+
+    const todos = await conector.listarMailsDesde(new Date(0), { incluirArchivados: true });
+    const bandeja = await conector.listarMailsDesde(new Date(0));
+
+    expect(todos.map((m) => m.id)).toEqual(["archivado", "bandeja"]);
+    expect(bandeja.map((m) => m.id)).toEqual(["bandeja"]);
+  });
+});

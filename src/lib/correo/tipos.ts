@@ -39,6 +39,11 @@ export type Carpeta = {
 export type OpcionesListado = {
   /** Máximo de mails a devolver (los más recientes primero). */
   limite?: number;
+  /**
+   * También los que ya no están en la bandeja de entrada (archivados o
+   * movidos a una carpeta). Nunca los enviados, borradores, spam ni papelera.
+   */
+  incluirArchivados?: boolean;
 };
 
 export interface MailConnector {

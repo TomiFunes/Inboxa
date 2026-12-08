@@ -77,6 +77,11 @@ lee sus mails nuevos, los clasifica en carpetas y genera un resumen.
 - `npm run db:migrate -- --name <descripcion>` — crear y aplicar una migración tras cambiar `prisma/schema.prisma`
   (Prisma 7 no regenera el cliente solo; el script corre `prisma generate` después)
 - `npm run db:studio` — explorar la base en el navegador
+- `npm run eval:exportar -- --email <email> [--cantidad 50] [--dias 30] [--reemplazar]` — baja mails reales a
+  `evals/clasificacion/mails.local.json` (en el `.gitignore`) para etiquetarlos a mano
+- `npm run eval:clasificacion -- --modelo <id> [--precio-entrada N --precio-cache-leida N --precio-salida N]` — evalúa el clasificador:
+  **gasta plata y lee datos reales**, nunca en tests ni en CI. Los scripts (`scripts/eval/`, con `tsx`) solo
+  unen piezas; la lógica está en `src/lib/evaluacion/`, con tests
 - Base de datos: PostgreSQL en Neon. La app usa `DATABASE_URL` (pooled); las migraciones usan `DIRECT_URL` (directa)
 - Región: todo en São Paulo (Neon `aws-sa-east-1`, Vercel `gru1` en `vercel.json`). Servidor y base siempre en la misma región
 - El cliente de la base se obtiene con `obtenerDb()` de `src/lib/db.ts`; nunca crear `PrismaClient` directo en la app

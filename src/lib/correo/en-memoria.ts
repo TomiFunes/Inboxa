@@ -28,11 +28,12 @@ export class ConectorEnMemoria implements MailConnector {
     }));
   }
 
-  async listarMailsDesde(desde: Date, { limite }: OpcionesListado = {}) {
+  async listarMailsDesde(desde: Date, { limite, incluirArchivados = false }: OpcionesListado = {}) {
     const resultado = this.mails
       .filter(
         (mail) =>
-          mail.fecha >= desde && mail.carpetas.includes(BANDEJA_DE_ENTRADA),
+          mail.fecha >= desde &&
+          (incluirArchivados || mail.carpetas.includes(BANDEJA_DE_ENTRADA)),
       )
       .sort((a, b) => b.fecha.getTime() - a.fecha.getTime());
     return structuredClone(

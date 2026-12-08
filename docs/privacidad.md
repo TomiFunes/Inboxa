@@ -1,14 +1,14 @@
 # Privacidad: qué hace Inboxa con tu correo
 
 Este documento responde las preguntas típicas de un cliente antes de conectar el
-correo de su equipo. Describe lo que hace el código hoy (Fase 3a: clasificar y
-ordenar).
+correo de su equipo. Describe lo que hace el código hoy (Fase 3: clasificar,
+ordenar y dejar un resumen).
 
 ## Qué permisos pide
 
 - El login con Google pide solo `openid email profile`.
 - El acceso al correo se pide aparte, con el permiso `gmail.modify`: leer, etiquetar
-  y mover. **Inboxa nunca envía ni borra mails.**
+  y mover, y dejar el resumen en tu propia bandeja. **Inboxa nunca envía ni borra mails.**
 - Los tokens de acceso se guardan cifrados en la base.
 
 ## Qué se manda a la IA
@@ -34,8 +34,12 @@ Por cada mail clasificado (tabla `mails_procesados`):
 - La carpeta, la confianza, si se movió, y lo que la IA resumió que pide el mail
   ("Aprobar el presupuesto") con su plazo, si lo menciona.
 
+Por cada resumen (tabla `resumenes`): el día, el id del mail del resumen en Gmail,
+la etiqueta usada y sus secciones con, por cada mail, el nombre del remitente, el
+asunto, lo que pide, el plazo y el enlace para abrirlo en Gmail.
+
 **Nunca se guarda el cuerpo del mail.** Si un cliente deja Inboxa, borrar su usuario
-borra en cascada sus carpetas y estos registros.
+borra en cascada sus carpetas, sus resúmenes y estos registros.
 
 ## Qué cambia en Gmail
 
@@ -43,6 +47,12 @@ borra en cascada sus carpetas y estos registros.
 - Solo saca de la bandeja de entrada lo que clasificó con **confianza alta**. Lo dudoso
   queda en la bandeja, con la etiqueta como sugerencia.
 - Lo que "requiere acción" nunca sale de la bandeja de entrada.
+- Después de cada corrida con mails nuevos, deja un mail de resumen en la bandeja del
+  propio usuario, con la etiqueta `Inboxa/Resúmenes` (o `Inboxa/Summaries`). Se
+  **inserta** en su buzón con `messages.insert`: no se envía, no pasa por ningún
+  servidor de salida y nadie más lo recibe.
+- En el resumen, todo lo que viene de los mails se escapa antes de armar el HTML: un
+  remitente malicioso no puede meter enlaces ni código en él.
 
 ## Dónde corre
 

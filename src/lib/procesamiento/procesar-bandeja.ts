@@ -7,6 +7,8 @@ import {
 } from "@/lib/ia/clasificador";
 import { prepararMail } from "@/lib/ia/preparar-mail";
 import type { Idioma } from "@/lib/idioma/idiomas";
+import type { AlmacenRemitentes } from "@/lib/remitentes/almacen";
+import { aplicarRemitentesPersonales } from "@/lib/remitentes/regla";
 import type { AlmacenProcesamiento, CarpetaGuardada } from "./almacen";
 import { nombreDeEtiqueta, type ClaveCarpeta } from "./carpetas";
 import { enParalelo } from "./en-paralelo";
@@ -22,6 +24,8 @@ export type DependenciasProcesamiento = {
   conector: MailConnector;
   clasificador: Clasificador;
   almacen: AlmacenProcesamiento;
+  /** Las direcciones que el usuario marcó como personales. Sin él, no hay ninguna. */
+  remitentes?: Pick<AlmacenRemitentes, "listar">;
   ahora?: () => Date;
 };
 
@@ -63,7 +67,7 @@ type Accion = "mover" | "marcar" | "nada";
 export async function procesarBandeja(
   usuarioId: string,
   idioma: Idioma,
-  { conector, clasificador, almacen, ahora = () => new Date() }: DependenciasProcesamiento,
+  { conector, clasificador, almacen, remitentes, ahora = () => new Date() }: DependenciasProcesamiento,
 ): Promise<ResultadoProcesamiento> {
   const carpetas = await asegurarEtiquetas(usuarioId, idioma, conector, almacen);
   const pendientes = await pendientesDeClasificar(usuarioId, conector, almacen, ahora());
@@ -82,9 +86,17 @@ export async function procesarBandeja(
     pendientes.map((m) => m.hiloId),
   );
   const paraIA = carpetas.map(({ clave, descripcion }) => ({ clave, descripcion }));
+  // Una sola lectura por corrida, no una por mail.
+  const personales = new Set(
+    (await remitentes?.listar(usuarioId))?.map((r) => r.email) ?? [],
+  );
 
   const procesar = async (mail: Mail) => {
-    const clasificacion = await clasificador.clasificar(prepararMail(mail), paraIA, idioma);
+    const clasificacion = aplicarRemitentesPersonales(
+      await clasificador.clasificar(prepararMail(mail), paraIA, idioma),
+      mail.de,
+      personales,
+    );
     const carpeta = carpetas.find((c) => c.clave === clasificacion.carpeta) ?? null;
     const accion = decidirAccion(clasificacion, carpeta, hilosProtegidos.has(mail.hiloId));
     await aplicarYGuardar(usuarioId, mail, clasificacion, carpeta, accion, conector, almacen);

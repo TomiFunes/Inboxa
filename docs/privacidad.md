@@ -38,15 +38,21 @@ Por cada resumen (tabla `resumenes`): el día, el id del mail del resumen en Gma
 la etiqueta usada y sus secciones con, por cada mail, el nombre del remitente, el
 asunto, lo que pide, el plazo y el enlace para abrirlo en Gmail.
 
+Los **remitentes personales** (tabla `remitentes_personales`): solo las direcciones
+que el usuario agregó a mano en el panel, en minúsculas. No se guarda nada de los mails.
+
 **Nunca se guarda el cuerpo del mail.** Si un cliente deja Inboxa, borrar su usuario
-borra en cascada sus carpetas, sus resúmenes y estos registros.
+borra en cascada sus carpetas, sus resúmenes, sus remitentes personales y estos registros.
 
 ## Qué cambia en Gmail
 
 - Crea etiquetas bajo `Inboxa/` (por ejemplo `Inboxa/Admin`), en el idioma del perfil.
 - Solo saca de la bandeja de entrada lo que clasificó con **confianza alta**. Lo dudoso
   queda en la bandeja, con la etiqueta como sugerencia.
-- Lo que "requiere acción" nunca sale de la bandeja de entrada.
+- Lo que "requiere acción" o "personal" nunca sale de la bandeja de entrada, y tampoco
+  una conversación que alguna vez pasó por esas carpetas.
+- Los mails de los remitentes personales van a "personal" aunque la IA dude, salvo que
+  pidan algo para hoy (entonces van a "requiere acción").
 - Después de cada corrida con mails nuevos, deja un mail de resumen en la bandeja del
   propio usuario, con la etiqueta `Inboxa/Resúmenes` (o `Inboxa/Summaries`). Se
   **inserta** en su buzón con `messages.insert`: no se envía, no pasa por ningún

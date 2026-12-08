@@ -176,3 +176,25 @@ describe("ClasificadorClaude", () => {
     ).rejects.toBe(error);
   });
 });
+
+describe("consumo de tokens", () => {
+  test("acumula los tokens de todas las llamadas; null en caché cuenta como 0", async () => {
+    const usos = [
+      { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
+      { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 900, cache_creation_input_tokens: null },
+    ];
+    let llamada = 0;
+    const { cliente } = clienteFalso(() => ({
+      parsed_output: VALIDA,
+      stop_reason: "end_turn",
+      usage: usos[llamada++],
+    }));
+    const clasificador = new ClasificadorClaude({ cliente });
+
+    expect(clasificador.consumo).toEqual({ entrada: 0, cacheLeida: 0, cacheEscrita: 0, salida: 0 });
+    await clasificador.clasificar(mail("Factura"), carpetas, "es");
+    await clasificador.clasificar(mail("Factura 2"), carpetas, "es");
+
+    expect(clasificador.consumo).toEqual({ entrada: 20, cacheLeida: 900, cacheEscrita: 0, salida: 10 });
+  });
+});

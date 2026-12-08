@@ -1,0 +1,70 @@
+import { describe, expect, test } from "vitest";
+import type { Clasificacion, Confianza } from "@/lib/ia/clasificador";
+import type { ClaveCarpeta } from "@/lib/procesamiento/carpetas";
+import { calcularMetricas, costoEnDolares, type ResultadoCaso } from "./metricas";
+
+const resultado = (
+  id: string,
+  esperada: ClaveCarpeta,
+  obtenida: string | null,
+  confianza: Confianza = "alta",
+  falla = false,
+): ResultadoCaso => ({
+  caso: {
+    id,
+    de: "Ana <ana@x.com>",
+    asunto: `Asunto ${id}`,
+    fecha: "2026-12-08T08:00:00.000Z",
+    cuerpo: "Hola",
+    carpetaEsperada: esperada,
+  },
+  obtenido: falla
+    ? null
+    : ({ carpeta: obtenida, confianza, quePide: "", plazo: null } satisfies Clasificacion),
+});
+
+describe("calcularMetricas", () => {
+  const m = calcularMetricas([
+    resultado("acierto", "requiere_accion", "requiere_accion"),
+    resultado("movido", "requiere_accion", "informativo", "alta"),
+    resultado("dudoso", "requiere_accion", "informativo", "media"),
+    resultado("news", "newsletters", "newsletters"),
+    resultado("sin", "notificaciones", null, "baja"),
+    resultado("falla", "administracion", null, "baja", true),
+  ]);
+
+  test("cuenta totales, aciertos, dudosos y fallidos", () => {
+    expect(m).toMatchObject({ total: 5, fallidos: 1, aciertos: 2, dudosos: 2 });
+  });
+
+  test("movido por error: pedía acción y salió con confianza alta a otra carpeta", () => {
+    expect(m.movidosPorError.map((r) => r.caso.id)).toEqual(["movido"]);
+  });
+
+  test("precisión de lo que se movería", () => {
+    expect(m).toMatchObject({ conConfianzaAlta: 3, aciertosConConfianzaAlta: 2 });
+  });
+
+  test("aciertos por carpeta esperada y lista de errores", () => {
+    expect(m.porCarpeta.requiere_accion).toEqual({ total: 3, aciertos: 1 });
+    expect(m.porCarpeta.newsletters).toEqual({ total: 1, aciertos: 1 });
+    expect(m.errores.map((r) => r.caso.id)).toEqual(["movido", "dudoso", "sin"]);
+  });
+});
+
+describe("costoEnDolares", () => {
+  test("cada tipo de token con su precio: caché leída 0,1× y escrita 1,25×", () => {
+    expect(
+      costoEnDolares(
+        { entrada: 1_000_000, cacheLeida: 1_000_000, cacheEscrita: 1_000_000, salida: 1_000_000 },
+        { entrada: 5, salida: 25 },
+      ),
+    ).toBeCloseTo(36.75);
+  });
+
+  test("sin tokens, cero", () => {
+    expect(
+      costoEnDolares({ entrada: 0, cacheLeida: 0, cacheEscrita: 0, salida: 0 }, { entrada: 5, salida: 25 }),
+    ).toBe(0);
+  });
+});

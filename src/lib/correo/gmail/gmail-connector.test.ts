@@ -324,3 +324,15 @@ describe("insertarEnBandeja", () => {
     );
   });
 });
+
+describe("listarMailsDesde con archivados", () => {
+  test("busca en todo el buzón salvo enviados, borradores, spam y papelera", async () => {
+    fetchFalso.mockResolvedValueOnce(json({}));
+
+    await conector.listarMailsDesde(new Date(50_500), { incluirArchivados: true });
+
+    expect(pedido(0).url.searchParams.get("q")).toBe(
+      "-in:sent -in:drafts -in:spam -in:trash after:50",
+    );
+  });
+});

@@ -62,9 +62,13 @@ export class GmailConnector implements MailConnector {
     this.email = email === undefined ? undefined : Promise.resolve(email);
   }
 
-  async listarMailsDesde(desde: Date, { limite }: OpcionesListado = {}): Promise<Mail[]> {
+  async listarMailsDesde(
+    desde: Date,
+    { limite, incluirArchivados = false }: OpcionesListado = {},
+  ): Promise<Mail[]> {
+    const donde = incluirArchivados ? "-in:sent -in:drafts -in:spam -in:trash" : "in:inbox";
     // Gmail acepta `after:` con segundos desde 1970.
-    const q = `in:inbox after:${Math.floor(desde.getTime() / 1000)}`;
+    const q = `${donde} after:${Math.floor(desde.getTime() / 1000)}`;
     const ids: string[] = [];
     let pageToken: string | undefined;
 

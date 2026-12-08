@@ -71,7 +71,7 @@ const esquemaArchivo = z.object({
       id: z.string(),
       de: z.string(),
       asunto: z.string(),
-      fecha: z.string(),
+      fecha: z.string().refine((f) => !Number.isNaN(Date.parse(f)), "no es una fecha válida"),
       cuerpo: z.string(),
       carpetaEsperada: z.string().nullable(),
     }),
@@ -93,11 +93,7 @@ export function leerArchivo(texto: string): { casos: CasoEtiquetado[]; sinEtique
     );
   }
   const leido = esquemaArchivo.safeParse(datos);
-  if (!leido.success) {
-    throw new ErrorArchivoEvaluacion(
-      `El archivo no tiene la forma esperada (una lista "mails" con id, de, asunto, fecha, cuerpo y carpetaEsperada): ${leido.error.message}`,
-    );
-  }
+  if (!leido.success) throw new ErrorArchivoEvaluacion(explicarError(leido.error, datos));
 
   const casos: CasoEtiquetado[] = [];
   let sinEtiqueta = 0;
@@ -114,4 +110,17 @@ export function leerArchivo(texto: string): { casos: CasoEtiquetado[]; sinEtique
     casos.push({ ...mail, carpetaEsperada: mail.carpetaEsperada as ClaveCarpeta });
   }
   return { casos, sinEtiqueta };
+}
+
+/** Traduce el primer problema de zod a algo que se pueda corregir a mano. */
+function explicarError(error: z.ZodError, datos: unknown): string {
+  const [problema] = error.issues;
+  const [lista, indice, campo] = problema.path;
+  if (lista === "mails" && typeof indice === "number") {
+    const mail = (datos as { mails: { id?: unknown }[] }).mails[indice];
+    const id = typeof mail?.id === "string" ? ` (id ${mail.id})` : "";
+    const queCampo = campo === undefined ? "" : `, campo "${String(campo)}"`;
+    return `El mail #${indice + 1}${id}${queCampo}: ${problema.message}.`;
+  }
+  return `El archivo no tiene la forma esperada (una lista "mails" con id, de, asunto, fecha, cuerpo y carpetaEsperada): ${z.prettifyError(error)}`;
 }

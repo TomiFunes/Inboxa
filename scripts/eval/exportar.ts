@@ -6,7 +6,7 @@ import { dirname } from "node:path";
 import { obtenerConectorDeCorreo } from "@/lib/correo/conector";
 import { obtenerDb } from "@/lib/db";
 import { armarArchivo, seleccionarParaEvaluar } from "@/lib/evaluacion/archivo";
-import { leerArgumentos } from "@/lib/evaluacion/argumentos";
+import { ErrorArgumentos, leerArgumentos, numeroPositivo } from "@/lib/evaluacion/argumentos";
 import { AlmacenResumenesPrisma } from "@/lib/resumen/almacen-prisma";
 
 const ARCHIVO = "evals/clasificacion/mails.local.json";
@@ -19,8 +19,8 @@ async function main() {
     );
     process.exit(1);
   }
-  const cantidad = Number(args.cantidad ?? 50);
-  const dias = Number(args.dias ?? 30);
+  const cantidad = numeroPositivo(args, "cantidad", 50);
+  const dias = numeroPositivo(args, "dias", 30);
 
   // Antes de leer Gmail: no pisar un archivo que ya puede estar etiquetado.
   if (existsSync(ARCHIVO) && args.reemplazar !== true) {
@@ -64,6 +64,6 @@ async function main() {
 main()
   .then(() => process.exit(0))
   .catch((error) => {
-    console.error(error);
+    console.error(error instanceof ErrorArgumentos ? error.message : error);
     process.exit(1);
   });

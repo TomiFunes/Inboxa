@@ -3,13 +3,13 @@
 //   npm run eval:clasificacion -- --modelo <id> [--precio-entrada N --precio-salida N] [--idioma es]
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { leerArchivo, ErrorArchivoEvaluacion, type CasoEtiquetado } from "@/lib/evaluacion/archivo";
-import { leerArgumentos } from "@/lib/evaluacion/argumentos";
-import { calcularMetricas, costoEnDolares, type ResultadoCaso } from "@/lib/evaluacion/metricas";
+import { ErrorArgumentos, leerArgumentos, leerPrecios } from "@/lib/evaluacion/argumentos";
+import { ErrorEvaluacionCortada, evaluarCasos } from "@/lib/evaluacion/evaluar";
+import { calcularMetricas, costoEnDolares } from "@/lib/evaluacion/metricas";
 import { formatearReporte } from "@/lib/evaluacion/reporte";
 import { ClasificadorClaude } from "@/lib/ia/clasificador-claude";
 import { idiomaValido } from "@/lib/idioma/idiomas";
 import { CARPETAS_POR_DEFECTO } from "@/lib/procesamiento/carpetas";
-import { enParalelo } from "@/lib/procesamiento/en-paralelo";
 
 const ARCHIVO = "evals/clasificacion/mails.local.json";
 const RESULTADOS = "evals/clasificacion/resultados";
@@ -24,10 +24,8 @@ async function main() {
   }
   const modelo = args.modelo;
   const idioma = idiomaValido(args.idioma ?? "es") ?? "es";
-  const precios =
-    typeof args["precio-entrada"] === "string" && typeof args["precio-salida"] === "string"
-      ? { entrada: Number(args["precio-entrada"]), salida: Number(args["precio-salida"]) }
-      : null;
+  // Antes de gastar: si un precio está mal, que corte ahora y no muestre "$NaN" al final.
+  const precios = leerPrecios(args);
 
   let leido;
   try {
@@ -61,15 +59,13 @@ async function main() {
     );
 
   console.log(`Clasificando ${casos.length} mails con ${modelo}…`);
-  // Como el producto: el primero solo (escribe el caché), el resto de a 5.
-  const [primero, ...resto] = casos;
-  const salidas = [
-    ...(await enParalelo([primero], 1, clasificar)),
-    ...(await enParalelo(resto, 5, clasificar)),
-  ];
-  const resultados: ResultadoCaso[] = salidas.map((s, i) => {
-    if (s.status === "rejected") console.error(`Falló ${casos[i].id}:`, s.reason);
-    return { caso: casos[i], obtenido: s.status === "fulfilled" ? s.value : null };
+  const resultados = await evaluarCasos(casos, async (caso) => {
+    try {
+      return await clasificar(caso);
+    } catch (error) {
+      console.error(`Falló ${caso.id}:`, error instanceof Error ? error.message : error);
+      throw error;
+    }
   });
 
   const metricas = calcularMetricas(resultados);
@@ -83,11 +79,14 @@ async function main() {
   const destino = `${RESULTADOS}/${modelo}-${fecha}.local.json`;
   writeFileSync(destino, `${JSON.stringify({ modelo, metricas, consumo, costo }, null, 2)}\n`);
   console.log(`\nDetalle (con los errores uno por uno) en ${destino}`);
+  // Si no se pudo clasificar ninguno, no es un resultado: que el comando falle.
+  if (metricas.total === 0) process.exit(1);
 }
 
 main()
   .then(() => process.exit(0))
   .catch((error) => {
-    console.error(error);
+    const conocido = error instanceof ErrorArgumentos || error instanceof ErrorEvaluacionCortada;
+    console.error(conocido ? error.message : error);
     process.exit(1);
   });

@@ -1,6 +1,6 @@
 import type { Clasificacion } from "@/lib/ia/clasificador";
 import type { ConsumoTokens } from "@/lib/ia/clasificador-claude";
-import type { ClaveCarpeta } from "@/lib/procesamiento/carpetas";
+import { CARPETAS_POR_DEFECTO, type ClaveCarpeta } from "@/lib/procesamiento/carpetas";
 import type { CasoEtiquetado } from "./archivo";
 
 export type ResultadoCaso = {
@@ -19,7 +19,7 @@ export type Metricas = {
   dudosos: number;
   /** Pedían acción y la IA los mandó a otra carpeta con confianza alta: el peor error. */
   movidosPorError: ResultadoCaso[];
-  /** Con confianza alta: lo que el producto sacaría de la bandeja (salvo requiere_accion). */
+  /** Lo que el producto sacaría de la bandeja: confianza alta en una carpeta que no se queda en ella. */
   conConfianzaAlta: number;
   aciertosConConfianzaAlta: number;
   /** Carpeta distinta de la esperada, para revisar uno por uno. */
@@ -46,6 +46,7 @@ export function calcularMetricas(resultados: ResultadoCaso[]): Metricas {
     const esperada = r.caso.carpetaEsperada;
     const acierto = r.obtenido.carpeta === esperada;
     const alta = r.obtenido.confianza === "alta";
+    const saleDeLaBandeja = alta && seMueve(r.obtenido.carpeta);
     const deLaCarpeta = (m.porCarpeta[esperada] ??= { total: 0, aciertos: 0 });
 
     m.total++;
@@ -56,15 +57,23 @@ export function calcularMetricas(resultados: ResultadoCaso[]): Metricas {
     } else {
       m.errores.push(r);
     }
-    if (alta) {
+    if (!alta) m.dudosos++;
+    if (saleDeLaBandeja) {
       m.conConfianzaAlta++;
       if (acierto) m.aciertosConConfianzaAlta++;
-    } else {
-      m.dudosos++;
     }
-    if (esperada === "requiere_accion" && !acierto && alta) m.movidosPorError.push(r);
+    if (esperada === "requiere_accion" && !acierto && saleDeLaBandeja) m.movidosPorError.push(r);
   }
   return m;
+}
+
+/**
+ * La misma regla que el producto (decidirAccion): solo sale de la bandeja lo
+ * que tiene carpeta y esa carpeta no se queda en la bandeja.
+ */
+function seMueve(carpeta: string | null): boolean {
+  const definicion = CARPETAS_POR_DEFECTO.find((c) => c.clave === carpeta);
+  return definicion !== undefined && !definicion.quedaEnBandeja;
 }
 
 /** Multiplicadores de la API de Claude sobre el precio de entrada. */

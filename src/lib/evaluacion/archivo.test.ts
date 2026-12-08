@@ -110,6 +110,24 @@ describe("leerArchivo", () => {
     expect(() => leerArchivo(JSON.stringify({ carpetas: [] }))).toThrow(ErrorArchivoEvaluacion);
   });
 
+  test("un campo que falta dice en qué mail, con su id", () => {
+    const sinCarpeta: Partial<ReturnType<typeof evaluado>> = evaluado("m4", "newsletters");
+    delete sinCarpeta.carpetaEsperada;
+    const leer = () => leerArchivo(archivo([evaluado("m1", null), sinCarpeta]));
+    expect(leer).toThrow(ErrorArchivoEvaluacion);
+    expect(leer).toThrow(/mail #2/);
+    expect(leer).toThrow(/m4/);
+    expect(leer).toThrow(/carpetaEsperada/);
+  });
+
+  test("una fecha inválida se rechaza al leer, no como falla de la API", () => {
+    const leer = () =>
+      leerArchivo(archivo([{ ...evaluado("m5", "newsletters"), fecha: "ayer" }]));
+    expect(leer).toThrow(ErrorArchivoEvaluacion);
+    expect(leer).toThrow(/m5/);
+    expect(leer).toThrow(/fecha/);
+  });
+
   test("una carpeta inválida dice en qué mail está y cuáles valen", () => {
     const leer = () => leerArchivo(archivo([evaluado("m7", "facturas")]));
     expect(leer).toThrow(ErrorArchivoEvaluacion);

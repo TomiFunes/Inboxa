@@ -41,8 +41,10 @@ describe("calcularMetricas", () => {
     expect(m.movidosPorError.map((r) => r.caso.id)).toEqual(["movido"]);
   });
 
-  test("precisión de lo que se movería", () => {
-    expect(m).toMatchObject({ conConfianzaAlta: 3, aciertosConConfianzaAlta: 2 });
+  test("precisión de lo que se movería: solo lo que de verdad sale de la bandeja", () => {
+    // "acierto" va a requiere_accion, que se queda en la bandeja: no cuenta.
+    // Cuentan "movido" (error) y "news" (acierto).
+    expect(m).toMatchObject({ conConfianzaAlta: 2, aciertosConConfianzaAlta: 1 });
   });
 
   test("aciertos por carpeta esperada y lista de errores", () => {

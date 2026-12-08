@@ -29,7 +29,7 @@ const registro = (
 
 export function contratoDeAlmacen(nombre: string, crear: CrearAlmacen) {
   describe(`contrato de AlmacenProcesamiento: ${nombre}`, () => {
-    test("asegurarCarpetas crea las 6 y es idempotente", async () => {
+    test("asegurarCarpetas crea las 7 y es idempotente", async () => {
       const { almacen, usuarioId } = await crear();
       const primera = await almacen.asegurarCarpetas(usuarioId);
       const segunda = await almacen.asegurarCarpetas(usuarioId);
@@ -41,6 +41,7 @@ export function contratoDeAlmacen(nombre: string, crear: CrearAlmacen) {
         "administracion",
         "notificaciones",
         "newsletters",
+        "personal",
       ]);
       expect(segunda.map((c) => c.id)).toEqual(primera.map((c) => c.id));
       expect(primera[0]).toMatchObject({ quedaEnBandeja: true, idEnProveedor: null });

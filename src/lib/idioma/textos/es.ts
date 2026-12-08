@@ -53,6 +53,7 @@ export const es = {
     administracion: "Administración",
     notificaciones: "Notificaciones",
     newsletters: "Newsletters y promociones",
+    personal: "Personal",
   },
   resumen: {
     etiqueta: "Resúmenes",

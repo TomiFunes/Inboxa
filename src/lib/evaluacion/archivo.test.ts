@@ -56,6 +56,7 @@ describe("armarArchivo", () => {
       "administracion",
       "notificaciones",
       "newsletters",
+      "personal",
     ]);
     expect(archivo.carpetas[3].descripcion).toContain("facturas");
     expect(archivo.mails).toEqual([

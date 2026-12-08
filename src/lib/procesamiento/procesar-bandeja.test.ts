@@ -72,6 +72,7 @@ describe("procesarBandeja", () => {
       "Inboxa/Administración",
       "Inboxa/Notificaciones",
       "Inboxa/Newsletters y promociones",
+      "Inboxa/Personal",
     ]);
 
     const en = preparar([]);
@@ -83,6 +84,7 @@ describe("procesarBandeja", () => {
       "Inboxa/Admin",
       "Inboxa/Notifications",
       "Inboxa/Newsletters & promotions",
+      "Inboxa/Personal",
     ]);
   });
 
@@ -95,7 +97,7 @@ describe("procesarBandeja", () => {
     await procesarBandeja(USUARIO, "en", deps);
 
     const despues = conector.carpetas();
-    expect(despues).toHaveLength(6);
+    expect(despues).toHaveLength(7);
     expect(despues.map((c) => c.id)).toEqual(antes.map((c) => c.id));
     expect(despues.map((c) => c.nombre)).toContain("Inboxa/Newsletters & promotions");
     expect(conector.carpetasDe("news1")).toEqual([idNews]);
@@ -139,6 +141,14 @@ describe("procesarBandeja", () => {
       idDeEtiqueta(conector, "Inboxa/Action required"),
     ]);
     expect(resultado).toMatchObject({ movidos: 0, dudosos: 0 });
+  });
+
+  test("un mail personal se etiqueta y no sale de la bandeja, aunque la confianza sea alta", async () => {
+    const clasificador = clasificadorPorAsunto({ cv: como("personal") });
+    const { conector, deps } = preparar([mail("cv")], clasificador);
+    const resultado = await procesarBandeja(USUARIO, "en", deps);
+    expect(conector.carpetasDe("cv")).toEqual(["INBOX", idDeEtiqueta(conector, "Inboxa/Personal")]);
+    expect(resultado).toMatchObject({ movidos: 0, dudosos: 0, porCarpeta: { personal: 1 } });
   });
 
   test("confianza media queda en la bandeja con la etiqueta", async () => {

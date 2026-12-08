@@ -9,6 +9,8 @@ export type CrearAlmacenResumenes = () => Promise<{
   usuarioId: string;
   /** Registra un MailProcesado del usuario, para poder vincularlo a un resumen. */
   registrarMail: (mailId: string) => Promise<void>;
+  /** Resumen al que quedó vinculado un MailProcesado del usuario (null si ninguno). */
+  resumenDeMail: (mailId: string) => Promise<string | null>;
 }>;
 
 const contenido = (quePide: string): ContenidoResumen => ({
@@ -79,14 +81,31 @@ export function contratoDeAlmacenResumenes(nombre: string, crear: CrearAlmacenRe
       expect(await otro.almacen.ultimos(otro.usuarioId, 10)).toEqual([]);
     });
 
-    test("guardar acepta mailIds de mails registrados", async () => {
-      const { almacen, usuarioId, registrarMail } = await crear();
-      await registrarMail("m1");
-      await registrarMail("m2");
+    test("guardar vincula al resumen solo los mails indicados del usuario", async () => {
+      const uno = await crear();
+      const otro = await crear();
+      for (const id of ["m1", "m2", "m3"]) await uno.registrarMail(id);
+      await otro.registrarMail("m1");
 
-      await expect(
-        almacen.guardar(usuarioId, datos("2026-12-08", "et"), ["m1", "m2"]),
-      ).resolves.toEqual(expect.any(String));
+      const id = await uno.almacen.guardar(uno.usuarioId, datos("2026-12-08", "et"), ["m1", "m2"]);
+
+      expect(await uno.resumenDeMail("m1")).toBe(id);
+      expect(await uno.resumenDeMail("m2")).toBe(id);
+      expect(await uno.resumenDeMail("m3")).toBeNull();
+      // El mismo mailId de otro usuario no se toca.
+      expect(await otro.resumenDeMail("m1")).toBeNull();
+    });
+
+    test("mailsInsertados reconoce los mails de resumen que dejó Inboxa", async () => {
+      const { almacen, usuarioId } = await crear();
+      const otro = await crear();
+      await almacen.guardar(usuarioId, { ...datos("2026-12-08", "et"), mailInsertadoId: "ins-1" }, []);
+
+      expect(await almacen.mailsInsertados(usuarioId, ["ins-1", "real-1"])).toEqual(
+        new Set(["ins-1"]),
+      );
+      expect(await otro.almacen.mailsInsertados(otro.usuarioId, ["ins-1"])).toEqual(new Set());
+      expect(await almacen.mailsInsertados(usuarioId, [])).toEqual(new Set());
     });
   });
 }

@@ -4,6 +4,7 @@ import {
   type DependenciasProcesamiento,
   type ResultadoProcesamiento,
 } from "@/lib/procesamiento/procesar-bandeja";
+import type { AlmacenProcesamiento } from "@/lib/procesamiento/almacen";
 import type { AlmacenResumenes } from "./almacen";
 import { entregarResumen, type UsuarioDelResumen } from "./entregar-resumen";
 
@@ -23,7 +24,10 @@ export async function procesarYResumir(
   idioma: Idioma,
   deps: DependenciasProcesamiento & { almacenResumenes: AlmacenResumenes },
 ): Promise<ResultadoCorrida> {
-  const procesamiento = await procesarBandeja(usuario.id, idioma, deps);
+  const procesamiento = await procesarBandeja(usuario.id, idioma, {
+    ...deps,
+    almacen: sinLosResumenes(deps.almacen, deps.almacenResumenes),
+  });
   if (procesamiento.mails.length === 0) return { procesamiento, resumen: "sin-mails" };
   try {
     await entregarResumen(usuario, idioma, procesamiento.mails, {
@@ -36,4 +40,29 @@ export async function procesarYResumir(
     console.error("[resumen] no se pudo entregar", error);
     return { procesamiento, resumen: "fallo" };
   }
+}
+
+/**
+ * Los resúmenes que dejó Inboxa quedan en la bandeja de entrada: para el
+ * orquestador cuentan como "ya procesados", así no se clasifican (ni se
+ * mueven, ni generan un resumen del resumen).
+ */
+function sinLosResumenes(
+  almacen: AlmacenProcesamiento,
+  resumenes: AlmacenResumenes,
+): AlmacenProcesamiento {
+  return {
+    asegurarCarpetas: (usuarioId) => almacen.asegurarCarpetas(usuarioId),
+    guardarIdEnProveedor: (carpetaId, id) => almacen.guardarIdEnProveedor(carpetaId, id),
+    hilosConRequiereAccion: (usuarioId, hiloIds) =>
+      almacen.hilosConRequiereAccion(usuarioId, hiloIds),
+    guardarProcesado: (usuarioId, registro) => almacen.guardarProcesado(usuarioId, registro),
+    mailsYaProcesados: async (usuarioId, mailIds) => {
+      const [procesados, insertados] = await Promise.all([
+        almacen.mailsYaProcesados(usuarioId, mailIds),
+        resumenes.mailsInsertados(usuarioId, mailIds),
+      ]);
+      return new Set([...procesados, ...insertados]);
+    },
+  };
 }

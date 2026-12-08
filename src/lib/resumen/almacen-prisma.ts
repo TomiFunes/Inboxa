@@ -38,6 +38,15 @@ export class AlmacenResumenesPrisma implements AlmacenResumenes {
     });
   }
 
+  async mailsInsertados(usuarioId: string, mailIds: string[]): Promise<Set<string>> {
+    if (mailIds.length === 0) return new Set();
+    const filas = await this.db.resumen.findMany({
+      where: { usuarioId, mailInsertadoId: { in: mailIds } },
+      select: { mailInsertadoId: true },
+    });
+    return new Set(filas.map((f) => f.mailInsertadoId));
+  }
+
   async ultimos(usuarioId: string, cantidad: number): Promise<ResumenGuardado[]> {
     const filas = await this.db.resumen.findMany({
       where: { usuarioId },

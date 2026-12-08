@@ -53,8 +53,8 @@ describe("entregarResumen", () => {
     ]);
     const [guardado] = await almacen.ultimos(USUARIO.id, 1);
     expect(guardado).toMatchObject({ id, fecha, contenido: contenidoDeResumen(mails) });
-    expect(almacen.vinculados.get("m1")).toBe(id);
-    expect(almacen.vinculados.get("m2")).toBe(id);
+    expect(almacen.resumenDe(USUARIO.id, "m1")).toBe(id);
+    expect(almacen.resumenDe(USUARIO.id, "m2")).toBe(id);
     expect(await almacen.ultimaEtiqueta(USUARIO.id)).toBe(etiqueta.id);
   });
 

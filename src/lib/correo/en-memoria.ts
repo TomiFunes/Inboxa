@@ -76,6 +76,19 @@ export class ConectorEnMemoria implements MailConnector {
   async insertarEnBandeja(mail: MailParaInsertar) {
     const id = `insertado-${this.proximoId++}`;
     this.listaInsertados.push({ ...mail, id });
+    // Como en Gmail: queda en la bandeja de entrada, así que el próximo
+    // listado lo ve. El núcleo tiene que saber no volver a procesarlo.
+    this.mails.push({
+      id,
+      hiloId: `hilo-${id}`,
+      de: "Inboxa <yo@correo.test>",
+      asunto: mail.asunto,
+      fecha: new Date(),
+      extracto: "",
+      cuerpoTexto: mail.texto,
+      carpetas: [BANDEJA_DE_ENTRADA, mail.carpetaId],
+      enlace: `https://correo.test/hilo-${id}`,
+    });
     return id;
   }
 

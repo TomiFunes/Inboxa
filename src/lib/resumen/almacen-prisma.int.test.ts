@@ -41,6 +41,13 @@ contratoDeAlmacenResumenes("Prisma", async () => {
     almacen: new AlmacenResumenesPrisma(db),
     usuarioId,
     registrarMail: registrarMail(usuarioId),
+    resumenDeMail: async (mailId) =>
+      (
+        await db.mailProcesado.findUniqueOrThrow({
+          where: { usuarioId_mailId: { usuarioId, mailId } },
+          select: { resumenId: true },
+        })
+      ).resumenId,
   };
 });
 

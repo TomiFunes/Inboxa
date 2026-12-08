@@ -56,6 +56,23 @@ describe("procesarYResumir", () => {
     expect(conector.insertados()).toHaveLength(1);
   });
 
+  test("el resumen insertado no se vuelve a procesar en la corrida siguiente", async () => {
+    const { conector, deps } = preparar([mail("a")]);
+
+    // El resumen se inserta con la hora real: las corridas van después.
+    await procesarYResumir(USUARIO, "en", { ...deps, ahora: () => new Date(Date.now() + 60_000) });
+    const segunda = await procesarYResumir(USUARIO, "en", {
+      ...deps,
+      ahora: () => new Date(Date.now() + 120_000),
+    });
+
+    expect(segunda.resumen).toBe("sin-mails");
+    expect(segunda.procesamiento.procesados).toBe(0);
+    expect(conector.insertados()).toHaveLength(1);
+    // Y el resumen sigue en la bandeja de entrada.
+    expect(conector.carpetasDe(conector.insertados()[0].id)).toContain("INBOX");
+  });
+
   test("sin mails nuevos, no deja resumen", async () => {
     const { conector, deps } = preparar([]);
 

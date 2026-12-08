@@ -45,14 +45,19 @@ export interface AlmacenResumenes {
   guardar(usuarioId: string, datos: DatosResumen, mailIds: string[]): Promise<string>;
   /** Los últimos `cantidad` resúmenes, el más nuevo primero. */
   ultimos(usuarioId: string, cantidad: number): Promise<ResumenGuardado[]>;
+  /**
+   * De `mailIds`, los que son resúmenes que dejó Inboxa. El resumen queda en la
+   * bandeja de entrada: sin esto, la corrida siguiente lo clasificaría.
+   */
+  mailsInsertados(usuarioId: string, mailIds: string[]): Promise<Set<string>>;
 }
 
 type ResumenEnMemoria = ResumenGuardado & DatosResumen & { usuarioId: string };
 
 /** Almacén de mentira para testear sin base. */
 export class AlmacenResumenesEnMemoria implements AlmacenResumenes {
-  /** mailId → resumenId, para que los tests vean qué mails entraron en cada resumen. */
-  readonly vinculados = new Map<string, string>();
+  /** "usuarioId mailId" → resumenId: qué mails entraron en cada resumen. */
+  private vinculados = new Map<string, string>();
   private resumenes: ResumenEnMemoria[] = [];
   private proximoId = 1;
 
@@ -65,7 +70,7 @@ export class AlmacenResumenesEnMemoria implements AlmacenResumenes {
     // creadoEn creciente aunque se guarden dos en el mismo milisegundo.
     const creadoEn = new Date(Date.now() + this.proximoId);
     this.resumenes.push({ ...datos, id, usuarioId, creadoEn });
-    for (const mailId of mailIds) this.vinculados.set(mailId, id);
+    for (const mailId of mailIds) this.vinculados.set(`${usuarioId} ${mailId}`, id);
     return id;
   }
 
@@ -73,6 +78,16 @@ export class AlmacenResumenesEnMemoria implements AlmacenResumenes {
     return this.delUsuario(usuarioId)
       .slice(0, cantidad)
       .map(({ id, fecha, contenido, creadoEn }) => ({ id, fecha, contenido, creadoEn }));
+  }
+
+  async mailsInsertados(usuarioId: string, mailIds: string[]) {
+    const insertados = new Set(this.delUsuario(usuarioId).map((r) => r.mailInsertadoId));
+    return new Set(mailIds.filter((id) => insertados.has(id)));
+  }
+
+  /** Solo para tests: el resumen al que quedó vinculado un mail. */
+  resumenDe(usuarioId: string, mailId: string): string | null {
+    return this.vinculados.get(`${usuarioId} ${mailId}`) ?? null;
   }
 
   private delUsuario(usuarioId: string) {

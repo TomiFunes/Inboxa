@@ -71,6 +71,18 @@ export const es = {
     resumenCorto: (n: number) => (n === 0 ? "nada urgente" : `${n} para hacer`),
     noSePudoEntregar: "Ordené tu bandeja, pero no pude dejar el resumen.",
   },
+  remitentes: {
+    titulo: "Remitentes personales",
+    explicacion:
+      "Los mails de estas direcciones van siempre a Personal y quedan en tu bandeja, salvo que pidan algo para hoy.",
+    placeholder: "Dirección de correo",
+    agregar: "Agregar",
+    agregando: "Agregando…",
+    quitar: "Quitar",
+    vacio: "Todavía no agregaste a nadie.",
+    emailInvalido: "Eso no parece una dirección de correo.",
+    tope: "Llegaste al límite de 200 direcciones.",
+  },
   selector: {
     etiqueta: "Idioma",
     nombres: { en: "English", es: "Español" },

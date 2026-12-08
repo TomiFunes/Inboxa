@@ -41,6 +41,9 @@ lee sus mails nuevos, los clasifica en carpetas y genera un resumen.
   `entregarResumen`); si falla solo el resumen, la bandeja queda ordenada y se avisa. `armarResumen`
   es puro y escapa con `escaparHtml` todo lo que viene de un mail. `Resumen.contenido` guarda datos,
   no frases: el panel lo muestra en el idioma de la interfaz.
+- `src/lib/remitentes/`: direcciones que el usuario marca como personales. `aplicarRemitentesPersonales`
+  corrige lo que dijo la IA (`requiere_accion` gana; el resto pasa a `personal`, alta); la corrida lee
+  la lista una sola vez. Almacén con contrato (`AlmacenRemitentesEnMemoria` / `AlmacenRemitentesPrisma`).
 - Estas reglas las verifica ESLint (`no-restricted-imports` en `eslint.config.mjs`): no desactivarlas.
 - `cacheComponents` está activo: lo que lea la sesión o la request va dentro de `<Suspense>`.
   Las páginas se separan en página (async, lee la sesión) + vista síncrona testeable.

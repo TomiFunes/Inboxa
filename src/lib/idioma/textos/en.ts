@@ -75,6 +75,19 @@ export const en = {
     resumenCorto: (n: number) => (n === 0 ? "nothing urgent" : `${n} to act on`),
     noSePudoEntregar: "I sorted your inbox, but couldn't leave the summary.",
   },
+  // Direcciones que el usuario marca como personales (sección del panel).
+  remitentes: {
+    titulo: "Personal senders",
+    explicacion:
+      "Emails from these addresses always go to Personal and stay in your inbox, unless they need action today.",
+    placeholder: "Email address",
+    agregar: "Add",
+    agregando: "Adding…",
+    quitar: "Remove",
+    vacio: "You haven't added anyone yet.",
+    emailInvalido: "That doesn't look like an email address.",
+    tope: "You've reached the limit of 200 addresses.",
+  },
   selector: {
     etiqueta: "Language",
     // Cada idioma se nombra en su propio idioma: no se traduce.

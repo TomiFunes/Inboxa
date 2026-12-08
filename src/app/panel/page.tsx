@@ -5,11 +5,14 @@ import { mailsDeLasUltimas24Horas } from "@/lib/correo/recientes";
 import type { Idioma } from "@/lib/idioma/idiomas";
 import { obtenerIdioma, obtenerTextos } from "@/lib/idioma/servidor";
 import type { Textos } from "@/lib/idioma/textos";
+import { AlmacenRemitentesPrisma } from "@/lib/remitentes/almacen-prisma";
 import { ultimosResumenes } from "@/lib/resumen/consultas";
 import { Esqueleto } from "../esqueleto";
 import { procesarAhora } from "./acciones";
+import { agregarRemitente, quitarRemitente } from "./acciones-remitentes";
 import { BotonProcesar } from "./boton-procesar";
 import { VistaPanel } from "./vista-panel";
+import { VistaRemitentes } from "./vista-remitentes";
 import { VistaResumenes } from "./vista-resumenes";
 import { ConectarGmail, ListaMails } from "./vista-correo";
 
@@ -45,6 +48,9 @@ async function Panel({ searchParams }: Pick<PageProps<"/panel">, "searchParams">
           idioma={idioma}
           textos={textos}
         />
+      </Suspense>
+      <Suspense fallback={<Esqueleto variante="bloque" />}>
+        <SeccionRemitentes usuarioId={user.id} textos={textos} />
       </Suspense>
     </VistaPanel>
   );
@@ -103,4 +109,16 @@ async function SeccionResumenes({
 }) {
   const resumenes = await ultimosResumenes(usuarioId);
   return <VistaResumenes resumenes={resumenes} idioma={idioma} textos={textos} />;
+}
+
+async function SeccionRemitentes({ usuarioId, textos }: { usuarioId: string; textos: Textos }) {
+  const remitentes = await new AlmacenRemitentesPrisma().listar(usuarioId);
+  return (
+    <VistaRemitentes
+      remitentes={remitentes}
+      textos={textos.remitentes}
+      agregar={agregarRemitente}
+      quitar={quitarRemitente}
+    />
+  );
 }

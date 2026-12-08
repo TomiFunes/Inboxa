@@ -34,6 +34,7 @@ model Usuario {
   cuentas         Cuenta[]
   carpetas        Carpeta[]
   mailsProcesados MailProcesado[]
+  resumenes       Resumen[]
 
   @@map("usuarios")
 }
@@ -135,7 +136,7 @@ model MailProcesado {
   mailId      String   @map("mail_id")
   hiloId      String   @map("hilo_id")
   carpetaId   String?  @map("carpeta_id")
-  // "alta" | "baja": solo con "alta" se mueve la conversación.
+  // "alta" | "media" | "baja": solo con "alta" se mueve la conversación.
   confianza   String
   // Una línea de la IA con lo que pide el mail (vacía si no pide nada).
   quePide     String   @map("que_pide")
@@ -145,11 +146,36 @@ model MailProcesado {
   asunto      String
   recibidoEn  DateTime @map("recibido_en")
   procesadoEn DateTime @default(now()) @map("procesado_en")
+  // Resumen en el que se incluyó (null si la corrida no pudo dejar resumen).
+  resumenId   String?  @map("resumen_id")
 
   usuario Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
   carpeta Carpeta? @relation(fields: [carpetaId], references: [id], onDelete: SetNull)
+  resumen Resumen? @relation(fields: [resumenId], references: [id], onDelete: SetNull)
 
   @@unique([usuarioId, mailId])
   @@index([usuarioId, hiloId])
   @@map("mails_procesados")
+}
+
+// Un resumen por corrida con mails nuevos, insertado en la bandeja del usuario.
+// `contenido` guarda datos (no frases): así el panel lo muestra en el idioma de
+// la interfaz. Nunca guarda el cuerpo de un mail.
+model Resumen {
+  id              String   @id @default(uuid(7))
+  usuarioId       String   @map("usuario_id")
+  // Día local del usuario ("YYYY-MM-DD"), según su zona horaria.
+  fecha           String
+  contenido       Json
+  // Id del mail insertado en el proveedor.
+  mailInsertadoId String   @map("mail_insertado_id")
+  // Etiqueta "Inboxa/Resúmenes" usada: la próxima corrida la renombra si cambió el idioma.
+  etiquetaId      String   @map("etiqueta_id")
+  creadoEn        DateTime @default(now()) @map("creado_en")
+
+  usuario Usuario         @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  mails   MailProcesado[]
+
+  @@index([usuarioId, creadoEn])
+  @@map("resumenes")
 }

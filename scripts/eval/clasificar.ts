@@ -1,6 +1,6 @@
 // Clasifica los mails etiquetados con un modelo real y reporta cómo le fue.
 // GASTA PLATA (centavos por corrida). Uso:
-//   npm run eval:clasificacion -- --modelo <id> [--precio-entrada N --precio-salida N] [--idioma es]
+//   npm run eval:clasificacion -- --modelo <id> [--precio-entrada N --precio-cache-leida N --precio-salida N] [--idioma es]
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { leerArchivo, ErrorArchivoEvaluacion, type CasoEtiquetado } from "@/lib/evaluacion/archivo";
 import { ErrorArgumentos, leerArgumentos, leerPrecios } from "@/lib/evaluacion/argumentos";
@@ -18,7 +18,7 @@ async function main() {
   const args = leerArgumentos(process.argv.slice(2));
   if (typeof args.modelo !== "string") {
     console.error(
-      "Uso: npm run eval:clasificacion -- --modelo <id> [--precio-entrada N --precio-salida N] [--idioma es]",
+      "Uso: npm run eval:clasificacion -- --modelo <id> [--precio-entrada N --precio-cache-leida N --precio-salida N] [--idioma es]",
     );
     process.exit(1);
   }

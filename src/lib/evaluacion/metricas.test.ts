@@ -55,18 +55,19 @@ describe("calcularMetricas", () => {
 });
 
 describe("costoEnDolares", () => {
-  test("cada tipo de token con su precio: caché leída 0,1× y escrita 1,25×", () => {
+  test("cada tipo de token con su precio; la caché escrita vale 1,25× la entrada", () => {
+    // La caché leída tiene precio propio: cambia según el modelo.
     expect(
       costoEnDolares(
         { entrada: 1_000_000, cacheLeida: 1_000_000, cacheEscrita: 1_000_000, salida: 1_000_000 },
-        { entrada: 5, salida: 25 },
+        { entrada: 4, cacheLeida: 0.2, salida: 20 },
       ),
-    ).toBeCloseTo(36.75);
+    ).toBeCloseTo(4 + 0.2 + 5 + 20);
   });
 
   test("sin tokens, cero", () => {
     expect(
-      costoEnDolares({ entrada: 0, cacheLeida: 0, cacheEscrita: 0, salida: 0 }, { entrada: 5, salida: 25 }),
+      costoEnDolares({ entrada: 0, cacheLeida: 0, cacheEscrita: 0, salida: 0 }, { entrada: 5, cacheLeida: 0.5, salida: 25 }),
     ).toBe(0);
   });
 });

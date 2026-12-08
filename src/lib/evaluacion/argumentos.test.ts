@@ -43,19 +43,22 @@ describe("leerPrecios", () => {
     expect(leerPrecios({})).toBeNull();
   });
 
-  test("con los dos, los devuelve", () => {
-    expect(leerPrecios({ "precio-entrada": "5", "precio-salida": "25" })).toEqual({
-      entrada: 5,
-      salida: 25,
-    });
+  test("con los tres, los devuelve", () => {
+    expect(
+      leerPrecios({ "precio-entrada": "4", "precio-cache-leida": "0.2", "precio-salida": "20" }),
+    ).toEqual({ entrada: 4, cacheLeida: 0.2, salida: 20 });
   });
 
-  test("con uno solo, error", () => {
-    expect(() => leerPrecios({ "precio-entrada": "5" })).toThrow(ErrorArgumentos);
+  test("con algunos solamente, error que nombra los tres", () => {
+    expect(() => leerPrecios({ "precio-entrada": "5", "precio-salida": "25" })).toThrow(
+      /--precio-cache-leida/,
+    );
   });
 
   test("con un precio que no es número, error", () => {
-    expect(() => leerPrecios({ "precio-entrada": "abc", "precio-salida": "25" })).toThrow(
+    expect(() =>
+      leerPrecios({ "precio-entrada": "abc", "precio-cache-leida": "1", "precio-salida": "25" }),
+    ).toThrow(
       /--precio-entrada/,
     );
   });

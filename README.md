@@ -99,7 +99,7 @@ Before Inboxa runs unattended every morning, the model is chosen with data, not 
 ```bash
 npm run eval:exportar -- --email you@gmail.com      # your recent emails → evals/clasificacion/mails.local.json
 # label each one by hand: set "carpetaEsperada" to the right folder
-npm run eval:clasificacion -- --modelo <model-id> --precio-entrada <usd/MTok> --precio-salida <usd/MTok>
+npm run eval:clasificacion -- --modelo <model-id> --precio-entrada <usd/MTok> --precio-cache-leida <usd/MTok> --precio-salida <usd/MTok>
 ```
 
 - The exported file holds real emails, so it is git-ignored and never leaves your machine.

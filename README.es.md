@@ -100,7 +100,7 @@ Antes de que Inboxa corra solo cada mañana, el modelo se elige con datos y no a
 ```bash
 npm run eval:exportar -- --email vos@gmail.com      # tus mails recientes → evals/clasificacion/mails.local.json
 # etiquetá cada uno a mano: poné en "carpetaEsperada" la carpeta correcta
-npm run eval:clasificacion -- --modelo <id-del-modelo> --precio-entrada <usd/MTok> --precio-salida <usd/MTok>
+npm run eval:clasificacion -- --modelo <id-del-modelo> --precio-entrada <usd/MTok> --precio-cache-leida <usd/MTok> --precio-salida <usd/MTok>
 ```
 
 - El archivo exportado tiene mails reales: está en el `.gitignore` y nunca sale de tu máquina.

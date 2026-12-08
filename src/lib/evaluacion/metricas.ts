@@ -76,18 +76,21 @@ function seMueve(carpeta: string | null): boolean {
   return definicion !== undefined && !definicion.quedaEnBandeja;
 }
 
-/** Multiplicadores de la API de Claude sobre el precio de entrada. */
-const CACHE_LEIDA = 0.1;
+/**
+ * Escribir en la caché de 5 minutos (la que usa el clasificador) cuesta 1,25×
+ * la entrada en todos los modelos. Leerla tiene un precio propio por modelo:
+ * por eso llega como argumento.
+ */
 const CACHE_ESCRITA = 1.25;
 
 /** Costo en USD; los precios son por millón de tokens. */
 export function costoEnDolares(
   consumo: ConsumoTokens,
-  precios: { entrada: number; salida: number },
+  precios: { entrada: number; cacheLeida: number; salida: number },
 ): number {
   return (
     (consumo.entrada * precios.entrada +
-      consumo.cacheLeida * CACHE_LEIDA * precios.entrada +
+      consumo.cacheLeida * precios.cacheLeida +
       consumo.cacheEscrita * CACHE_ESCRITA * precios.entrada +
       consumo.salida * precios.salida) /
     1_000_000

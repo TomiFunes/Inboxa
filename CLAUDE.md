@@ -79,7 +79,7 @@ lee sus mails nuevos, los clasifica en carpetas y genera un resumen.
 - `npm run db:studio` — explorar la base en el navegador
 - `npm run eval:exportar -- --email <email> [--cantidad 50] [--dias 30] [--reemplazar]` — baja mails reales a
   `evals/clasificacion/mails.local.json` (en el `.gitignore`) para etiquetarlos a mano
-- `npm run eval:clasificacion -- --modelo <id> [--precio-entrada N --precio-salida N]` — evalúa el clasificador:
+- `npm run eval:clasificacion -- --modelo <id> [--precio-entrada N --precio-cache-leida N --precio-salida N]` — evalúa el clasificador:
   **gasta plata y lee datos reales**, nunca en tests ni en CI. Los scripts (`scripts/eval/`, con `tsx`) solo
   unen piezas; la lógica está en `src/lib/evaluacion/`, con tests
 - Base de datos: PostgreSQL en Neon. La app usa `DATABASE_URL` (pooled); las migraciones usan `DIRECT_URL` (directa)

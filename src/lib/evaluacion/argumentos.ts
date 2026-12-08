@@ -41,21 +41,27 @@ export function numeroPositivo(
   return numero;
 }
 
+const PRECIOS = ["precio-entrada", "precio-cache-leida", "precio-salida"] as const;
+
 /**
- * Precios en USD por millón de tokens: los dos o ninguno. Se validan antes
- * de llamar a la API, para no gastar plata y después mostrar "$NaN".
+ * Precios en USD por millón de tokens: los tres o ninguno. La caché leída va
+ * aparte porque su precio cambia según el modelo (no es un múltiplo fijo de
+ * la entrada). Se validan antes de llamar a la API, para no gastar plata y
+ * después mostrar "$NaN".
  */
 export function leerPrecios(
   args: Record<string, string | true>,
-): { entrada: number; salida: number } | null {
-  const hayEntrada = args["precio-entrada"] !== undefined;
-  const haySalida = args["precio-salida"] !== undefined;
-  if (!hayEntrada && !haySalida) return null;
-  if (hayEntrada !== haySalida) {
-    throw new ErrorArgumentos("Pasá los dos precios (--precio-entrada y --precio-salida) o ninguno.");
+): { entrada: number; cacheLeida: number; salida: number } | null {
+  const presentes = PRECIOS.filter((p) => args[p] !== undefined);
+  if (presentes.length === 0) return null;
+  if (presentes.length < PRECIOS.length) {
+    throw new ErrorArgumentos(
+      `Pasá los tres precios (${PRECIOS.map((p) => `--${p}`).join(", ")}) o ninguno.`,
+    );
   }
   return {
     entrada: numeroPositivo(args, "precio-entrada", 0),
+    cacheLeida: numeroPositivo(args, "precio-cache-leida", 0),
     salida: numeroPositivo(args, "precio-salida", 0),
   };
 }

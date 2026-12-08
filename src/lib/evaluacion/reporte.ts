@@ -38,7 +38,7 @@ export function formatearReporte(
     "",
     `Tokens: ${consumo.entrada} entrada, ${consumo.cacheLeida} caché leída, ${consumo.cacheEscrita} caché escrita, ${consumo.salida} salida`,
     costo === null
-      ? "Costo: sin precios (pasá --precio-entrada y --precio-salida, en USD por millón de tokens)"
+      ? "Costo: sin precios (pasá --precio-entrada, --precio-cache-leida y --precio-salida, en USD por millón de tokens)"
       : `Costo: $${costo.toFixed(2)}`,
   ];
   if (m.fallidos > 0) {

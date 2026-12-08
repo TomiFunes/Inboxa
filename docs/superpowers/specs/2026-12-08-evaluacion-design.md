@@ -35,7 +35,7 @@ README del portfolio.
 - El usuario completa `carpetaEsperada` con una clave de `carpetas`. Los que quedan en `null` se
   saltean, con un aviso.
 
-### `npm run eval:clasificacion -- --modelo <id> [--precio-entrada N --precio-salida N] [--idioma es]`
+### `npm run eval:clasificacion -- --modelo <id> [--precio-entrada N --precio-cache-leida N --precio-salida N] [--idioma es]`
 - Valida el archivo: una clave inválida corta con un mensaje que dice qué mail la tiene.
 - Clasifica con `ClasificadorClaude` real: el primero solo (escribe el caché) y el resto de a 5,
   como el producto.
@@ -46,7 +46,9 @@ README del portfolio.
   - **Aciertos** en total y por carpeta, y **proporción de dudosos** (confianza no alta).
   - **Tokens** (entrada, caché leída, caché escrita, salida) y **costo** si se pasan precios.
     Los precios (USD por millón de tokens) van por argumento: no hay IDs de modelo ni precios en
-    el código. La caché leída vale 0,1× la entrada y la escrita 1,25×.
+    el código. La caché leída tiene su propio precio (`--precio-cache-leida`), porque cambia según
+    el modelo; la escrita vale 1,25× la entrada (caché de 5 minutos). *Corregido durante la
+    implementación: la primera versión suponía 0,1× fijo para la leída.*
 - Guarda el detalle de cada mail fallado en
   `evals/clasificacion/resultados/<modelo>-<fecha>.local.json` (tiene asuntos reales: local).
 - Gasta plata real: se corre a mano, nunca en CI.

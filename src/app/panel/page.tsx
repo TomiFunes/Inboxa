@@ -5,10 +5,12 @@ import { mailsDeLasUltimas24Horas } from "@/lib/correo/recientes";
 import type { Idioma } from "@/lib/idioma/idiomas";
 import { obtenerIdioma, obtenerTextos } from "@/lib/idioma/servidor";
 import type { Textos } from "@/lib/idioma/textos";
+import { ultimosResumenes } from "@/lib/resumen/consultas";
 import { Esqueleto } from "../esqueleto";
 import { procesarAhora } from "./acciones";
 import { BotonProcesar } from "./boton-procesar";
 import { VistaPanel } from "./vista-panel";
+import { VistaResumenes } from "./vista-resumenes";
 import { ConectarGmail, ListaMails } from "./vista-correo";
 
 // "Procesar ahora" clasifica hasta 200 mails con IA: puede tardar más que el
@@ -77,6 +79,9 @@ async function SeccionCorreo({
         textoProcesando={textos.procesar.procesando}
         avisoReconectar={<ConectarGmail motivo="reconectar" textos={textos} />}
       />
+      <Suspense fallback={<Esqueleto variante="bloque" />}>
+        <SeccionResumenes usuarioId={usuarioId} idioma={idioma} textos={textos} />
+      </Suspense>
       <ListaMails
         mails={resultado.mails}
         zonaHoraria={zonaHoraria}
@@ -85,4 +90,17 @@ async function SeccionCorreo({
       />
     </>
   );
+}
+
+async function SeccionResumenes({
+  usuarioId,
+  idioma,
+  textos,
+}: {
+  usuarioId: string;
+  idioma: Idioma;
+  textos: Textos;
+}) {
+  const resumenes = await ultimosResumenes(usuarioId);
+  return <VistaResumenes resumenes={resumenes} idioma={idioma} textos={textos} />;
 }

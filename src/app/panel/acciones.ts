@@ -26,11 +26,23 @@ export async function procesarAhora(): Promise<EstadoProcesamiento> {
   const textos = textosDe(idiomaDeLaInterfaz).procesar;
 
   try {
-    const resultado = await procesarBandejaDe(user.id, idiomaDelPerfil);
-    if (!resultado) return { estado: "reconectar" };
-    // Vuelve a renderizar el panel: la lista no debe mostrar lo que se movió.
+    const corrida = await procesarBandejaDe(
+      { id: user.id, zonaHoraria: user.zonaHoraria },
+      idiomaDelPerfil,
+    );
+    if (!corrida) return { estado: "reconectar" };
+    // Vuelve a renderizar el panel: la lista no debe mostrar lo que se movió,
+    // y el resumen nuevo tiene que aparecer.
     refresh();
-    return { estado: "ok", mensaje: mensajeDeResultado(resultado, idiomaDeLaInterfaz) };
+    const mensaje = mensajeDeResultado(corrida.procesamiento, idiomaDeLaInterfaz);
+    // Si solo falló el resumen, la bandeja quedó ordenada: es un aviso, no un error.
+    return {
+      estado: "ok",
+      mensaje:
+        corrida.resumen === "fallo"
+          ? `${mensaje}. ${textosDe(idiomaDeLaInterfaz).resumen.noSePudoEntregar}`
+          : mensaje,
+    };
   } catch (error) {
     if (error instanceof ErrorDeConexionCorreo) return { estado: "reconectar" };
     // El detalle (qué variable falta, qué respondió la API) va solo al log del

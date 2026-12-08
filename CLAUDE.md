@@ -13,7 +13,8 @@ lee sus mails nuevos, los clasifica en carpetas y genera un resumen.
 ## Arquitectura (reglas obligatorias)
 - Toda lógica de proveedor de correo va dentro de un conector.
   Interfaz común `MailConnector` (listarMailsDesde, moverConversacionACarpeta,
-  marcarConversacionConCarpeta, asegurarCarpeta: crea, recrea o renombra);
+  marcarConversacionConCarpeta, asegurarCarpeta: crea, recrea o renombra, insertarEnBandeja:
+  deja un mail en el buzón propio, nunca lo envía); cada `Mail` trae `enlace`, que arma el conector;
   implementaciones `GmailConnector` y `OutlookConnector`.
   El núcleo (IA, scheduler, UI) nunca importa nada específico de Gmail u Outlook.
 - Los secretos solo se leen desde variables de entorno; nunca se escriben en el código.
@@ -36,6 +37,10 @@ lee sus mails nuevos, los clasifica en carpetas y genera un resumen.
 - `src/lib/procesamiento/`: `procesarBandeja(usuarioId, idioma, deps)` orquesta todo con dependencias
   inyectadas; `crear.ts` arma las reales. En la base nunca se guarda el cuerpo de un mail
   (ver `docs/privacidad.md`).
+- `src/lib/resumen/`: `procesarYResumir(usuario, idioma, deps)` es la corrida completa (ordenar +
+  `entregarResumen`); si falla solo el resumen, la bandeja queda ordenada y se avisa. `armarResumen`
+  es puro y escapa con `escaparHtml` todo lo que viene de un mail. `Resumen.contenido` guarda datos,
+  no frases: el panel lo muestra en el idioma de la interfaz.
 - Estas reglas las verifica ESLint (`no-restricted-imports` en `eslint.config.mjs`): no desactivarlas.
 - `cacheComponents` está activo: lo que lea la sesión o la request va dentro de `<Suspense>`.
   Las páginas se separan en página (async, lee la sesión) + vista síncrona testeable.
@@ -66,7 +71,8 @@ lee sus mails nuevos, los clasifica en carpetas y genera un resumen.
   nunca agregar `testUtils` a la configuración de producción
 - Tests del núcleo que usan correo: `ConectorEnMemoria` (`src/lib/correo/en-memoria.ts`), nunca Gmail real.
   Para la IA, `ClasificadorFalso` (`src/lib/ia/clasificador.ts`), nunca la API real; para la base,
-  `AlmacenEnMemoria`, que cumple la misma batería que `AlmacenPrisma` (`contrato-almacen.ts`)
+  `AlmacenEnMemoria`, que cumple la misma batería que `AlmacenPrisma` (`contrato-almacen.ts`), y
+  `AlmacenResumenesEnMemoria`, que cumple la de `AlmacenResumenesPrisma` (`src/lib/resumen/contrato-almacen.ts`)
   El `GmailConnector` se testea con `fetch` falso inyectado
 - `npm run db:migrate -- --name <descripcion>` — crear y aplicar una migración tras cambiar `prisma/schema.prisma`
   (Prisma 7 no regenera el cliente solo; el script corre `prisma generate` después)

@@ -12,6 +12,7 @@ const mail = (id: string, fecha: string): Mail => ({
   extracto: "",
   cuerpoTexto: "",
   carpetas: ["INBOX"],
+  enlace: `https://correo.test/${id}`,
 });
 
 const ahora = new Date("2026-12-07T12:00:00Z");
@@ -41,6 +42,7 @@ describe("mailsDeLasUltimas24Horas", () => {
       moverConversacionACarpeta: async () => {},
       marcarConversacionConCarpeta: async () => {},
       asegurarCarpeta: async () => ({ id: "x", nombre: "x" }),
+      insertarEnBandeja: async () => "x",
     };
     expect(await mailsDeLasUltimas24Horas(roto, { ahora })).toEqual({
       estado: "reconectar",
@@ -55,6 +57,7 @@ describe("mailsDeLasUltimas24Horas", () => {
       moverConversacionACarpeta: async () => {},
       marcarConversacionConCarpeta: async () => {},
       asegurarCarpeta: async () => ({ id: "x", nombre: "x" }),
+      insertarEnBandeja: async () => "x",
     };
     await expect(mailsDeLasUltimas24Horas(caido, { ahora })).rejects.toThrow(/500/);
   });

@@ -1,4 +1,10 @@
-import type { Carpeta, Mail, MailConnector, OpcionesListado } from "./tipos";
+import type {
+  Carpeta,
+  Mail,
+  MailConnector,
+  MailParaInsertar,
+  OpcionesListado,
+} from "./tipos";
 
 const BANDEJA_DE_ENTRADA = "INBOX";
 
@@ -10,10 +16,16 @@ const BANDEJA_DE_ENTRADA = "INBOX";
 export class ConectorEnMemoria implements MailConnector {
   private mails: Mail[];
   private listaCarpetas: Carpeta[] = [];
+  private listaInsertados: (MailParaInsertar & { id: string })[] = [];
   private proximoId = 1;
 
-  constructor(mails: Mail[] = []) {
-    this.mails = mails.map((mail) => ({ ...mail, carpetas: [...mail.carpetas] }));
+  /** Si un mail no trae enlace, se le inventa uno por conversación. */
+  constructor(mails: (Omit<Mail, "enlace"> & { enlace?: string })[] = []) {
+    this.mails = mails.map((mail) => ({
+      ...mail,
+      enlace: mail.enlace ?? `https://correo.test/${mail.hiloId}`,
+      carpetas: [...mail.carpetas],
+    }));
   }
 
   async listarMailsDesde(desde: Date, { limite }: OpcionesListado = {}) {
@@ -59,6 +71,30 @@ export class ConectorEnMemoria implements MailConnector {
     const carpeta = { id: `carpeta-${this.proximoId++}`, nombre };
     this.listaCarpetas.push(carpeta);
     return { ...carpeta };
+  }
+
+  async insertarEnBandeja(mail: MailParaInsertar) {
+    const id = `insertado-${this.proximoId++}`;
+    this.listaInsertados.push({ ...mail, id });
+    // Como en Gmail: queda en la bandeja de entrada, así que el próximo
+    // listado lo ve. El núcleo tiene que saber no volver a procesarlo.
+    this.mails.push({
+      id,
+      hiloId: `hilo-${id}`,
+      de: "Inboxa <yo@correo.test>",
+      asunto: mail.asunto,
+      fecha: new Date(),
+      extracto: "",
+      cuerpoTexto: mail.texto,
+      carpetas: [BANDEJA_DE_ENTRADA, mail.carpetaId],
+      enlace: `https://correo.test/hilo-${id}`,
+    });
+    return id;
+  }
+
+  /** Solo para tests: los mails que Inboxa dejó en la bandeja. */
+  insertados() {
+    return this.listaInsertados.map((m) => ({ ...m }));
   }
 
   /** Solo para tests: ver el estado interno. */

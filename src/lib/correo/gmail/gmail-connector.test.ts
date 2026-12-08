@@ -27,7 +27,7 @@ let conector: GmailConnector;
 beforeEach(() => {
   fetchFalso = vi.fn<typeof fetch>();
   obtenerToken = vi.fn(async () => "token-de-prueba");
-  conector = new GmailConnector({ obtenerToken, fetch: fetchFalso });
+  conector = new GmailConnector({ obtenerToken, fetch: fetchFalso, email: "yo@x.com" });
 });
 
 /** URL y opciones del pedido número `n` (desde 0). */
@@ -256,5 +256,71 @@ describe("errores", () => {
   test("500 → error común con el código", async () => {
     fetchFalso.mockResolvedValueOnce(new Response("caído", { status: 500 }));
     await expect(conector.asegurarCarpeta({ id: null, nombre: "X" })).rejects.toThrow(/500/);
+  });
+});
+
+describe("enlace de cada mail", () => {
+  test("abre la conversación en Gmail con la cuenta del usuario", async () => {
+    fetchFalso
+      .mockResolvedValueOnce(json({ messages: [{ id: "a" }] }))
+      .mockResolvedValueOnce(json(mensaje("a", 1)));
+
+    const [mail] = await conector.listarMailsDesde(new Date(0));
+
+    expect(mail.enlace).toBe("https://mail.google.com/mail/?authuser=yo%40x.com#all/h-a");
+  });
+
+  test("sin email, lo pide al perfil una sola vez", async () => {
+    const sinEmail = new GmailConnector({ obtenerToken, fetch: fetchFalso });
+    fetchFalso.mockImplementation(async (url) => {
+      const ruta = new URL(String(url)).pathname;
+      if (ruta.endsWith("/profile")) return json({ emailAddress: "otra@x.com" });
+      if (ruta.endsWith("/messages")) return json({ messages: [{ id: "a" }] });
+      return json(mensaje("a", 1));
+    });
+
+    await sinEmail.listarMailsDesde(new Date(0));
+    const [mail] = await sinEmail.listarMailsDesde(new Date(0));
+
+    expect(mail.enlace).toContain("authuser=otra%40x.com");
+    const perfiles = fetchFalso.mock.calls.filter(([url]) => String(url).endsWith("/profile"));
+    expect(perfiles).toHaveLength(1);
+  });
+});
+
+describe("insertarEnBandeja", () => {
+  const resumen = {
+    asunto: "Inboxa — 1 para hacer hoy",
+    texto: "Requiere acción",
+    html: "<p>Requiere acción</p>",
+    carpetaId: "Label_9",
+  };
+
+  test("inserta (no envía) un mail sin leer en la bandeja, con la etiqueta", async () => {
+    fetchFalso.mockResolvedValueOnce(json({ id: "insertado-1" }));
+
+    const id = await conector.insertarEnBandeja(resumen);
+
+    expect(id).toBe("insertado-1");
+    const { url, init } = pedido(0);
+    // messages.insert es POST a /messages (no hay /insert en la URL).
+    expect(url.href).toBe(`${API}/messages`);
+    expect(init.method).toBe("POST");
+    const cuerpo = JSON.parse(String(init.body));
+    expect(cuerpo.labelIds).toEqual(["INBOX", "UNREAD", "Label_9"]);
+    // base64url: sin "+", "/" ni relleno "=".
+    expect(cuerpo.raw).toMatch(/^[A-Za-z0-9_-]+$/);
+    const mime = Buffer.from(cuerpo.raw, "base64url").toString("utf8");
+    expect(mime).toContain("From: Inboxa <yo@x.com>");
+    expect(mime).toContain("To: Inboxa <yo@x.com>");
+    expect(fetchFalso.mock.calls.some(([u]) => String(u).includes("/send"))).toBe(false);
+  });
+
+  test("un 401 pide reconectar, como en los demás métodos", async () => {
+    fetchFalso.mockResolvedValueOnce(json({ error: { status: "UNAUTHENTICATED" } }, 401));
+
+    await expect(conector.insertarEnBandeja(resumen)).rejects.toBeInstanceOf(
+      ErrorDeConexionCorreo,
+    );
   });
 });

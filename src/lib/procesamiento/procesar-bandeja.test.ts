@@ -23,6 +23,7 @@ const mail = (id: string, opciones: Partial<Mail> = {}): Mail => ({
   extracto: "",
   cuerpoTexto: `Cuerpo de ${id}`,
   carpetas: ["INBOX"],
+  enlace: `https://correo.test/h-${id}`,
   ...opciones,
 });
 

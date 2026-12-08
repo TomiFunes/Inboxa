@@ -18,6 +18,17 @@ export type Mail = {
   cuerpoTexto: string;
   /** IDs de las carpetas en las que está el mail. */
   carpetas: string[];
+  /** Enlace para abrir la conversación en el proveedor; lo arma el conector. */
+  enlace: string;
+};
+
+/** Un mail que Inboxa deja en la bandeja del propio usuario (nunca se envía). */
+export type MailParaInsertar = {
+  asunto: string;
+  texto: string;
+  html: string;
+  /** Carpeta que se le pone además de la bandeja de entrada. */
+  carpetaId: string;
 };
 
 export type Carpeta = {
@@ -51,6 +62,11 @@ export interface MailConnector {
    * 3. Si tampoco existe, la crea.
    */
   asegurarCarpeta(carpeta: { id: string | null; nombre: string }): Promise<Carpeta>;
+  /**
+   * Deja un mail sin leer en la bandeja de entrada del usuario, con la carpeta
+   * puesta. Lo INSERTA en su buzón: nunca lo envía. Devuelve su id.
+   */
+  insertarEnBandeja(mail: MailParaInsertar): Promise<string>;
 }
 
 /**

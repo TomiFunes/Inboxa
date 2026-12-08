@@ -11,6 +11,7 @@ const mail = (cuerpoTexto: string): Mail => ({
   extracto: "extracto",
   cuerpoTexto,
   carpetas: ["INBOX"],
+  enlace: "https://correo.test/h-1",
 });
 
 const cuerpo = (texto: string) => prepararMail(mail(texto)).cuerpo;

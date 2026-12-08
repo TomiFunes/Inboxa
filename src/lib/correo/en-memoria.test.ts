@@ -11,6 +11,7 @@ const mail = (id: string, fecha: string, carpetas = ["INBOX"]): Mail => ({
   extracto: "",
   cuerpoTexto: "",
   carpetas,
+  enlace: `https://correo.test/h-${id}`,
 });
 
 describe("ConectorEnMemoria", () => {
@@ -134,5 +135,23 @@ describe("ConectorEnMemoria", () => {
     const [copia] = await conector.listarMailsDesde(new Date(0));
     copia.carpetas.push("trampa");
     expect(conector.carpetasDe("a")).toEqual(["INBOX"]);
+  });
+});
+
+describe("ConectorEnMemoria: enlaces e inserción", () => {
+  test("cada mail tiene un enlace a su conversación", async () => {
+    const conector = new ConectorEnMemoria([mail("a", "2026-12-07T08:00:00Z")]);
+    const [listado] = await conector.listarMailsDesde(new Date(0));
+    expect(listado.enlace).toBe("https://correo.test/h-a");
+  });
+
+  test("insertarEnBandeja devuelve un id y queda en insertados()", async () => {
+    const conector = new ConectorEnMemoria();
+    const datos = { asunto: "Resumen", texto: "t", html: "<p>h</p>", carpetaId: "c-1" };
+
+    const id = await conector.insertarEnBandeja(datos);
+
+    expect(id).toEqual(expect.any(String));
+    expect(conector.insertados()).toEqual([{ ...datos, id }]);
   });
 });

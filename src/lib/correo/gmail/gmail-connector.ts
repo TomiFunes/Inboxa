@@ -3,12 +3,15 @@ import {
   type Carpeta,
   type Mail,
   type MailConnector,
+  type MailParaInsertar,
   type OpcionesListado,
 } from "../tipos";
 import { aMail, type MensajeGmail } from "./mensaje";
+import { armarMime } from "./mime";
 
 const API = "https://gmail.googleapis.com/gmail/v1/users/me";
 const BANDEJA_DE_ENTRADA = "INBOX";
+const SIN_LEER = "UNREAD";
 /** Máximo que acepta Gmail por página en messages.list. */
 const MAXIMO_POR_PAGINA = 500;
 /**
@@ -32,6 +35,11 @@ export type OpcionesGmail = {
   fetch?: typeof fetch;
   /** Cuántos mails se piden en paralelo al leer el detalle. */
   tamanoLote?: number;
+  /**
+   * Dirección de la cuenta, si ya se conoce. Si no, se pide al perfil de Gmail
+   * (una sola vez): así es seguro que es la cuenta conectada.
+   */
+  email?: string;
 };
 
 type RespuestaListado = {
@@ -45,11 +53,13 @@ export class GmailConnector implements MailConnector {
   private readonly obtenerToken: () => Promise<string>;
   private readonly fetch: typeof fetch;
   private readonly tamanoLote: number;
+  private email: Promise<string> | undefined;
 
-  constructor({ obtenerToken, fetch: f = fetch, tamanoLote = 10 }: OpcionesGmail) {
+  constructor({ obtenerToken, fetch: f = fetch, tamanoLote = 10, email }: OpcionesGmail) {
     this.obtenerToken = obtenerToken;
     this.fetch = f;
     this.tamanoLote = tamanoLote;
+    this.email = email === undefined ? undefined : Promise.resolve(email);
   }
 
   async listarMailsDesde(desde: Date, { limite }: OpcionesListado = {}): Promise<Mail[]> {
@@ -74,6 +84,7 @@ export class GmailConnector implements MailConnector {
     // El listado solo trae IDs: el detalle se pide de a lotes, en paralelo,
     // para ir rápido sin superar el límite de uso de la API.
     const mails: Mail[] = [];
+    const email = ids.length > 0 ? await this.emailDeLaCuenta() : "";
     for (let i = 0; i < ids.length; i += this.tamanoLote) {
       const lote = ids.slice(i, i + this.tamanoLote);
       const mensajes = await Promise.all(
@@ -81,7 +92,12 @@ export class GmailConnector implements MailConnector {
           this.pedir<MensajeGmail>(`/messages/${encodeURIComponent(id)}?format=full`),
         ),
       );
-      mails.push(...mensajes.map(aMail));
+      mails.push(
+        ...mensajes.map((m) => {
+          const mail = aMail(m);
+          return { ...mail, enlace: enlaceAConversacion(email, mail.hiloId) };
+        }),
+      );
     }
     return mails.sort((a, b) => b.fecha.getTime() - a.fecha.getTime());
   }
@@ -153,6 +169,34 @@ export class GmailConnector implements MailConnector {
     }
   }
 
+  async insertarEnBandeja({ asunto, texto, html, carpetaId }: MailParaInsertar): Promise<string> {
+    const email = await this.emailDeLaCuenta();
+    const mime = armarMime({ de: email, para: email, asunto, texto, html, fecha: new Date() });
+    // messages/insert lo deja en el buzón como si hubiera llegado: no pasa por
+    // un servidor de salida ni le llega a nadie más (send sería otra cosa).
+    const insertado = await this.pedir<{ id: string }>("/messages/insert", {
+      method: "POST",
+      body: JSON.stringify({
+        raw: Buffer.from(mime, "utf8").toString("base64url"),
+        labelIds: [BANDEJA_DE_ENTRADA, SIN_LEER, carpetaId],
+      }),
+    });
+    return insertado.id;
+  }
+
+  /** Dirección de la cuenta conectada; se pide al perfil una sola vez. */
+  private emailDeLaCuenta(): Promise<string> {
+    this.email ??= this.pedir<{ emailAddress: string }>("/profile").then(
+      (perfil) => perfil.emailAddress,
+      (error: unknown) => {
+        // Si falló, que el próximo pedido lo intente de nuevo.
+        this.email = undefined;
+        throw error;
+      },
+    );
+    return this.email;
+  }
+
   private async modificarHilo(
     hiloId: string,
     cambios: { addLabelIds: string[]; removeLabelIds?: string[] },
@@ -193,6 +237,11 @@ export class GmailConnector implements MailConnector {
       `Gmail respondió ${respuesta.status} (${motivo}) en ${ruta}`,
     );
   }
+}
+
+/** Abre la conversación en Gmail web, en la cuenta correcta si hay varias abiertas. */
+function enlaceAConversacion(email: string, hiloId: string): string {
+  return `https://mail.google.com/mail/?authuser=${encodeURIComponent(email)}#all/${hiloId}`;
 }
 
 /** Error HTTP de Gmail que no se arregla reconectando; guarda el código. */

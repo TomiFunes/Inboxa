@@ -99,7 +99,8 @@ export function cuerpoEnTexto(payload: ParteGmail | undefined): string {
 }
 
 /** Convierte un mensaje de Gmail a nuestro tipo Mail. */
-export function aMail(mensaje: MensajeGmail): Mail {
+/** Sin `enlace`: para armarlo hace falta la cuenta, y eso lo sabe el conector. */
+export function aMail(mensaje: MensajeGmail): Omit<Mail, "enlace"> {
   return {
     id: mensaje.id,
     hiloId: mensaje.threadId,

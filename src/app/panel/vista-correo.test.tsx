@@ -72,6 +72,7 @@ describe("ListaMails", () => {
     extracto: "",
     cuerpoTexto: "",
     carpetas: ["INBOX"],
+    enlace: `https://correo.test/${id}`,
   });
   const unMail = [mail("1", "Ana Pérez <ana@empresa.com>", "Factura", "2026-12-07T12:30:00Z")];
 

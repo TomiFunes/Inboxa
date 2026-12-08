@@ -40,6 +40,23 @@ describe("instrucciones del clasificador", () => {
     expect(texto).toContain('"¿Venís el sábado al asado?" (de un amigo) → `personal`, alta');
   });
 
+  test("un aviso automático sobre algo de la persona es notificaciones, no personal", () => {
+    expect(texto).toContain("\`personal\` lo escribe una persona, no un sistema");
+    expect(texto).toContain(
+      "Un aviso automático es \`notificaciones\` aunque trate de algo de la persona (su pedido, su cuenta, su turno)",
+    );
+    expect(texto).toContain("respuestas a sus postulaciones de empleo");
+    expect(texto).toContain(
+      '"Tu turno del martes 16/12 a las 10 h quedó confirmado." (de un sistema de turnos) → \`notificaciones\`, alta',
+    );
+  });
+
+  test("la descripción de personal no invita a meter avisos automáticos", () => {
+    const personal = carpetas.find((c) => c.clave === "personal")!;
+    expect(personal.descripcion).toContain("escrito por una persona, no por un sistema");
+    expect(personal.descripcion).not.toMatch(/turnos|DNI/);
+  });
+
   test("es idéntico entre llamadas (si no, se rompe el caché)", () => {
     expect(instrucciones(carpetas, "es")).toBe(texto);
   });

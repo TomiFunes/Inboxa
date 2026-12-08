@@ -60,7 +60,7 @@ export const CARPETAS_POR_DEFECTO: readonly DefinicionCarpeta[] = [
   {
     clave: "notificaciones",
     descripcion:
-      "avisos automáticos de sistemas y alertas: herramientas, servicios, seguridad, envíos, calendario",
+      "avisos automáticos de sistemas y alertas: herramientas, servicios, seguridad, envíos, calendario, turnos",
     quedaEnBandeja: false,
     orden: 5,
   },
@@ -73,7 +73,7 @@ export const CARPETAS_POR_DEFECTO: readonly DefinicionCarpeta[] = [
   {
     clave: "personal",
     descripcion:
-      "sobre la vida personal de la persona, no sobre su trabajo: mails de alguien cercano (pareja, familia, amigos), su propia búsqueda laboral (respuestas a postulaciones) o sus documentos y datos (CV, DNI, turnos médicos)",
+      "escrito por una persona, no por un sistema, sobre la vida personal de quien lo recibe y no sobre su trabajo: pareja, familia, amigos; también las respuestas a sus postulaciones de empleo",
     quedaEnBandeja: true,
     orden: 7,
   },

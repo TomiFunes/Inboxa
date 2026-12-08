@@ -41,7 +41,7 @@ ${lista}
 - Los mails automáticos (sin una persona detrás) casi nunca son \`por_responder\`: suelen ser \`notificaciones\` o \`newsletters\`, salvo que pidan una acción concreta con plazo (por ejemplo, "tu contraseña vence mañana").
 - Los pedidos de verificar tu correo o confirmar tu cuenta ("Verify your email", "Confirmá tu dirección") son siempre \`requiere_accion\` con confianza alta: si nadie hace clic, la cuenta queda sin activar.
 - \`notificaciones\` avisa algo sobre la cuenta, un pedido o una herramienta de la persona (un envío, un pago, un inicio de sesión, un build). \`newsletters\` es el mismo mensaje para muchos, para informar o vender (novedades de producto, ofertas, boletines), aunque venga de un servicio que la persona usa.
-- \`personal\` es para mails de alguien cercano (pareja, familia, amigos) o sobre la vida propia de la persona, no sobre su trabajo: su búsqueda laboral, sus documentos, sus turnos. Un mail personal sin urgencia, aunque espere una respuesta, va a \`personal\` y no a \`por_responder\`. Si un mail personal pide algo para hoy o con un plazo cercano, va a \`requiere_accion\`, que además aparece primero en el resumen.
+- \`personal\` lo escribe una persona, no un sistema, sobre la vida personal de quien lo recibe y no sobre su trabajo: alguien cercano (pareja, familia, amigos). Un aviso automático es \`notificaciones\` aunque trate de algo de la persona (su pedido, su cuenta, su turno). La única excepción son las respuestas a sus postulaciones de empleo, que van a \`personal\` aunque las mande un sistema. Un mail personal sin urgencia, aunque espere una respuesta, va a \`personal\` y no a \`por_responder\`. Si un mail personal pide algo para hoy o con un plazo cercano, va a \`requiere_accion\`, que además aparece primero en el resumen.
 - Si el mail es parte de una conversación, decidí por el mensaje más nuevo, que es el que recibís.
 
 ## Confianza
@@ -69,6 +69,7 @@ Ante la duda, bajá la confianza: un mail que queda en la bandeja cuesta poco; u
 8. "Tu pedido #2231 fue despachado y llega el jueves." → \`notificaciones\`, alta, quePide "", plazo null.
 9. "Te paso los dos CV que me pediste, mirá cuál te gusta más." (de su pareja) → \`personal\`, alta, quePide "Revisar los dos CV", plazo null.
 10. "¿Venís el sábado al asado?" (de un amigo) → \`personal\`, alta, quePide "Confirmar si va al asado del sábado", plazo null.
+11. "Tu turno del martes 16/12 a las 10 h quedó confirmado." (de un sistema de turnos) → \`notificaciones\`, alta, quePide "", plazo null.
 
 Respondé solo con el objeto pedido.`;
 }

@@ -2,22 +2,26 @@ import "server-only";
 import { obtenerConectorDeCorreo } from "@/lib/correo/conector";
 import { ClasificadorClaude } from "@/lib/ia/clasificador-claude";
 import type { Idioma } from "@/lib/idioma/idiomas";
+import { AlmacenResumenesPrisma } from "@/lib/resumen/almacen-prisma";
+import type { UsuarioDelResumen } from "@/lib/resumen/entregar-resumen";
+import { procesarYResumir, type ResultadoCorrida } from "@/lib/resumen/procesar-y-resumir";
 import { AlmacenPrisma } from "./almacen-prisma";
-import { procesarBandeja, type ResultadoProcesamiento } from "./procesar-bandeja";
 
 /**
- * Procesa la bandeja con las dependencias reales (Gmail, Claude, la base).
- * `idioma` es el del perfil. Devuelve null si el usuario no conectó su correo.
+ * Ordena la bandeja y deja el resumen, con las dependencias reales (Gmail,
+ * Claude, la base). `idioma` es el del perfil. Devuelve null si el usuario no
+ * conectó su correo.
  */
 export async function procesarBandejaDe(
-  usuarioId: string,
+  usuario: UsuarioDelResumen,
   idioma: Idioma,
-): Promise<ResultadoProcesamiento | null> {
-  const conector = await obtenerConectorDeCorreo(usuarioId);
+): Promise<ResultadoCorrida | null> {
+  const conector = await obtenerConectorDeCorreo(usuario.id);
   if (!conector) return null;
-  return procesarBandeja(usuarioId, idioma, {
+  return procesarYResumir(usuario, idioma, {
     conector,
     clasificador: new ClasificadorClaude(),
     almacen: new AlmacenPrisma(),
+    almacenResumenes: new AlmacenResumenesPrisma(),
   });
 }

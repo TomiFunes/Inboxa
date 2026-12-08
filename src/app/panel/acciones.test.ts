@@ -15,37 +15,51 @@ vi.mock("next/cache", () => cache);
 
 const { procesarAhora } = await import("./acciones");
 
+const corrida = (resumen: "entregado" | "sin-mails" | "fallo") => ({
+  procesamiento: {
+    procesados: 1,
+    movidos: 1,
+    dudosos: 0,
+    fallidos: 0,
+    porCarpeta: { administracion: 1 },
+    mails: [],
+  },
+  resumen,
+});
+
 describe("procesarAhora", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    sesion.verificarSesion.mockResolvedValue({ user: { id: "u1", idioma: "es" } });
+    sesion.verificarSesion.mockResolvedValue({
+      user: { id: "u1", idioma: "es", zonaHoraria: "America/Argentina/Buenos_Aires" },
+    });
     idioma.obtenerIdioma.mockResolvedValue("en");
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
   it("procesa con el idioma del perfil y responde en el de la interfaz", async () => {
-    crear.procesarBandejaDe.mockResolvedValue({
-      procesados: 1,
-      movidos: 1,
-      dudosos: 0,
-      fallidos: 0,
-      porCarpeta: { administracion: 1 },
-    });
+    crear.procesarBandejaDe.mockResolvedValue(corrida("entregado"));
 
     expect(await procesarAhora()).toEqual({ estado: "ok", mensaje: "Sorted 1 email: 1 Admin" });
-    expect(crear.procesarBandejaDe).toHaveBeenCalledWith("u1", "es");
+    expect(crear.procesarBandejaDe).toHaveBeenCalledWith(
+      { id: "u1", zonaHoraria: "America/Argentina/Buenos_Aires" },
+      "es",
+    );
   });
 
   it("después de procesar, refresca la página para que la lista no muestre lo movido", async () => {
-    crear.procesarBandejaDe.mockResolvedValue({
-      procesados: 1,
-      movidos: 1,
-      dudosos: 0,
-      fallidos: 0,
-      porCarpeta: { administracion: 1 },
-    });
+    crear.procesarBandejaDe.mockResolvedValue(corrida("entregado"));
     await procesarAhora();
     expect(cache.refresh).toHaveBeenCalledOnce();
+  });
+
+  it("si no se pudo dejar el resumen, lo avisa sin decir que todo falló", async () => {
+    crear.procesarBandejaDe.mockResolvedValue(corrida("fallo"));
+
+    expect(await procesarAhora()).toEqual({
+      estado: "ok",
+      mensaje: `Sorted 1 email: 1 Admin. ${textosDe("en").resumen.noSePudoEntregar}`,
+    });
   });
 
   it("si falla, no refresca", async () => {

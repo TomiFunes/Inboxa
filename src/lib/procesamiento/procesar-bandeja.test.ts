@@ -177,6 +177,28 @@ describe("procesarBandeja", () => {
     expect(resultado.dudosos).toBe(1);
   });
 
+  test("un hilo personal no sale de la bandeja aunque el mensaje nuevo sea una promo", async () => {
+    const { conector, almacen, deps } = preparar([mail("news3", { hiloId: "familia" })]);
+    const carpetas = await almacen.asegurarCarpetas(USUARIO);
+    await almacen.guardarProcesado(USUARIO, {
+      mailId: "viejo-familia",
+      hiloId: "familia",
+      carpetaId: carpetas.find((c) => c.clave === "personal")!.id,
+      confianza: "alta",
+      quePide: "",
+      plazo: null,
+      movido: false,
+      remitente: "x",
+      asunto: "x",
+      recibidoEn: haceHoras(100),
+    });
+
+    const resultado = await procesarBandeja(USUARIO, "en", deps);
+
+    expect(conector.carpetasDe("news3")).toContain("INBOX");
+    expect(resultado.movidos).toBe(0);
+  });
+
   test("un hilo con requiere_accion previo no sale de la bandeja", async () => {
     const { conector, almacen, deps } = preparar([mail("news2", { hiloId: "h1" })]);
     const carpetas = await almacen.asegurarCarpetas(USUARIO);

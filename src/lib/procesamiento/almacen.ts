@@ -32,8 +32,8 @@ export interface AlmacenProcesamiento {
   guardarIdEnProveedor(carpetaId: string, idEnProveedor: string): Promise<void>;
   /** De `mailIds`, los que ya se clasificaron antes. */
   mailsYaProcesados(usuarioId: string, mailIds: string[]): Promise<Set<string>>;
-  /** De `hiloIds`, las conversaciones que alguna vez fueron a "requiere_accion". */
-  hilosConRequiereAccion(usuarioId: string, hiloIds: string[]): Promise<Set<string>>;
+  /** De `hiloIds`, las conversaciones que alguna vez fueron a una carpeta que queda en la bandeja (requiere_accion, personal). */
+  hilosProtegidos(usuarioId: string, hiloIds: string[]): Promise<Set<string>>;
   /** Registra el mail; si ya estaba registrado, no hace nada. */
   guardarProcesado(usuarioId: string, registro: RegistroProcesado): Promise<void>;
 }
@@ -92,10 +92,10 @@ export class AlmacenEnMemoria implements AlmacenProcesamiento {
     );
   }
 
-  async hilosConRequiereAccion(usuarioId: string, hiloIds: string[]) {
+  async hilosProtegidos(usuarioId: string, hiloIds: string[]) {
     const ids = new Set(
       this.carpetas
-        .filter((c) => c.usuarioId === usuarioId && c.clave === "requiere_accion")
+        .filter((c) => c.usuarioId === usuarioId && c.quedaEnBandeja)
         .map((c) => c.id),
     );
     return new Set(

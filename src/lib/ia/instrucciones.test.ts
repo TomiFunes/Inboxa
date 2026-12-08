@@ -29,6 +29,17 @@ describe("instrucciones del clasificador", () => {
     );
   });
 
+  test("dice que requiere_accion y personal quedan en la bandeja, sin contradecirse", () => {
+    expect(texto).not.toContain("única carpeta que queda");
+    expect(texto).toContain("Dos carpetas quedan en la bandeja de entrada: `requiere_accion` y `personal`");
+    expect(texto).toContain("solo sale de la bandeja si su carpeta no es una de esas dos");
+  });
+
+  test("un mail personal que espera respuesta sin urgencia va a personal, no a por_responder", () => {
+    expect(texto).toContain("aunque espere una respuesta, va a `personal` y no a `por_responder`");
+    expect(texto).toContain('"¿Venís el sábado al asado?" (de un amigo) → `personal`, alta');
+  });
+
   test("es idéntico entre llamadas (si no, se rompe el caché)", () => {
     expect(instrucciones(carpetas, "es")).toBe(texto);
   });

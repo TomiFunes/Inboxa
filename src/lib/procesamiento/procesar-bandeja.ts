@@ -77,7 +77,7 @@ export async function procesarBandeja(
   };
   if (pendientes.length === 0) return resultado;
 
-  const hilosProtegidos = await almacen.hilosConRequiereAccion(
+  const hilosProtegidos = await almacen.hilosProtegidos(
     usuarioId,
     pendientes.map((m) => m.hiloId),
   );
@@ -190,16 +190,16 @@ async function pendientesDeClasificar(
 
 /**
  * Solo sale de la bandeja lo que es seguro: confianza alta, en una carpeta que
- * no se queda en la bandeja, y en una conversación que nunca pidió acción.
+ * no se queda en la bandeja, y en una conversación que nunca pasó por una carpeta que queda en la bandeja.
  */
 function decidirAccion(
   clasificacion: Clasificacion,
   carpeta: CarpetaGuardada | null,
-  hiloConRequiereAccion: boolean,
+  hiloProtegido: boolean,
 ): Accion {
   if (carpeta === null) return "nada";
   const mover =
-    clasificacion.confianza === "alta" && !carpeta.quedaEnBandeja && !hiloConRequiereAccion;
+    clasificacion.confianza === "alta" && !carpeta.quedaEnBandeja && !hiloProtegido;
   return mover ? "mover" : "marcar";
 }
 

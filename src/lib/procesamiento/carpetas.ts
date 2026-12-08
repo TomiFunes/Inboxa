@@ -73,7 +73,7 @@ export const CARPETAS_POR_DEFECTO: readonly DefinicionCarpeta[] = [
   {
     clave: "personal",
     descripcion:
-      "una persona cercana le escribe a la persona sobre asuntos personales, no de trabajo: pareja, familia, amigos, su propia búsqueda laboral (respuestas a postulaciones) o documentos y datos propios (CV, DNI, turnos médicos)",
+      "sobre la vida personal de la persona, no sobre su trabajo: mails de alguien cercano (pareja, familia, amigos), su propia búsqueda laboral (respuestas a postulaciones) o sus documentos y datos (CV, DNI, turnos médicos)",
     quedaEnBandeja: true,
     orden: 7,
   },

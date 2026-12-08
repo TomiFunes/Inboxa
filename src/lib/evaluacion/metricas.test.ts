@@ -54,6 +54,22 @@ describe("calcularMetricas", () => {
   });
 });
 
+describe("calcularMetricas con mails personales", () => {
+  const m = calcularMetricas([
+    resultado("escondido", "personal", "newsletters", "alta"),
+    resultado("urgente", "personal", "requiere_accion", "alta"),
+    resultado("bien", "personal", "personal", "alta"),
+  ]);
+
+  test("un personal que saldría de la bandeja es un movido por error", () => {
+    expect(m.movidosPorError.map((r) => r.caso.id)).toEqual(["escondido"]);
+  });
+
+  test("personal se queda en la bandeja: no cuenta en lo que se movería", () => {
+    expect(m).toMatchObject({ conConfianzaAlta: 1, aciertosConConfianzaAlta: 0 });
+  });
+});
+
 describe("costoEnDolares", () => {
   test("cada tipo de token con su precio; la caché escrita vale 1,25× la entrada", () => {
     // La caché leída tiene precio propio: cambia según el modelo.

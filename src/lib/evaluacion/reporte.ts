@@ -24,7 +24,7 @@ export function formatearReporte(
   const lineas = [
     `Evaluación del clasificador: modelo ${modelo}`,
     "",
-    `Movidos por error: ${m.movidosPorError.length}   (pedían acción y salieron de la bandeja; objetivo: 0)`,
+    `Movidos por error: ${m.movidosPorError.length}   (debían quedar en la bandeja y salieron; objetivo: 0)`,
     ...m.movidosPorError.map(describir),
     `Precisión de lo que se movería: ${proporcion(m.aciertosConConfianzaAlta, m.conConfianzaAlta)}`,
     `Aciertos: ${proporcion(m.aciertos, m.total)}`,

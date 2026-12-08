@@ -2,6 +2,7 @@ import "server-only";
 import { obtenerConectorDeCorreo } from "@/lib/correo/conector";
 import { ClasificadorClaude } from "@/lib/ia/clasificador-claude";
 import type { Idioma } from "@/lib/idioma/idiomas";
+import { AlmacenRemitentesPrisma } from "@/lib/remitentes/almacen-prisma";
 import { AlmacenResumenesPrisma } from "@/lib/resumen/almacen-prisma";
 import type { UsuarioDelResumen } from "@/lib/resumen/entregar-resumen";
 import { procesarYResumir, type ResultadoCorrida } from "@/lib/resumen/procesar-y-resumir";
@@ -23,5 +24,6 @@ export async function procesarBandejaDe(
     clasificador: new ClasificadorClaude(),
     almacen: new AlmacenPrisma(),
     almacenResumenes: new AlmacenResumenesPrisma(),
+    remitentes: new AlmacenRemitentesPrisma(),
   });
 }

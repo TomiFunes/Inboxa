@@ -7,6 +7,7 @@ import {
   type Clasificacion,
 } from "@/lib/ia/clasificador";
 import type { MailParaIA } from "@/lib/ia/preparar-mail";
+import { AlmacenRemitentesEnMemoria } from "@/lib/remitentes/almacen";
 import { AlmacenEnMemoria } from "./almacen";
 import { procesarBandeja } from "./procesar-bandeja";
 
@@ -149,6 +150,52 @@ describe("procesarBandeja", () => {
     const resultado = await procesarBandeja(USUARIO, "en", deps);
     expect(conector.carpetasDe("cv")).toEqual(["INBOX", idDeEtiqueta(conector, "Inboxa/Personal")]);
     expect(resultado).toMatchObject({ movidos: 0, dudosos: 0, porCarpeta: { personal: 1 } });
+  });
+
+  describe("remitentes personales", () => {
+    const deMili = (id: string) => mail(id, { de: "Milagros <Mili@gmail.com>" });
+
+    async function conRemitentes(mails: Mail[], clasificador = clasificadorPorAsunto()) {
+      const base = preparar(mails, clasificador);
+      const remitentes = new AlmacenRemitentesEnMemoria();
+      await remitentes.agregar(USUARIO, "mili@gmail.com");
+      return { ...base, remitentes, deps: { ...base.deps, remitentes } };
+    }
+
+    test("un mail de la lista va a Personal y queda en la bandeja, aunque la IA dijera otra cosa", async () => {
+      const { conector, almacen, deps } = await conRemitentes([deMili("cv")]);
+      const resultado = await procesarBandeja(USUARIO, "en", deps);
+      expect(conector.carpetasDe("cv")).toEqual(["INBOX", idDeEtiqueta(conector, "Inboxa/Personal")]);
+      expect(resultado.porCarpeta).toEqual({ personal: 1 });
+      const carpetaPersonal = (await almacen.asegurarCarpetas(USUARIO)).find(
+        (c) => c.clave === "personal",
+      )!;
+      expect(almacen.registros[0]).toMatchObject({ carpetaId: carpetaPersonal.id, confianza: "alta" });
+    });
+
+    test("si la IA dice requiere_accion, gana la IA", async () => {
+      const { conector, deps } = await conRemitentes([deMili("accion-cv")]);
+      await procesarBandeja(USUARIO, "en", deps);
+      expect(conector.carpetasDe("accion-cv")).toEqual([
+        "INBOX",
+        idDeEtiqueta(conector, "Inboxa/Action required"),
+      ]);
+    });
+
+    test("la lista se lee una sola vez por corrida", async () => {
+      const { remitentes, deps } = await conRemitentes([deMili("a"), deMili("b"), mail("news1")]);
+      const listar = vi.spyOn(remitentes, "listar");
+      await procesarBandeja(USUARIO, "en", deps);
+      expect(listar).toHaveBeenCalledTimes(1);
+    });
+
+    test("sin almacén de remitentes, todo sigue como antes", async () => {
+      const { conector, deps } = preparar([deMili("news2")]);
+      await procesarBandeja(USUARIO, "en", deps);
+      expect(conector.carpetasDe("news2")).toEqual([
+        idDeEtiqueta(conector, "Inboxa/Newsletters & promotions"),
+      ]);
+    });
   });
 
   test("confianza media queda en la bandeja con la etiqueta", async () => {

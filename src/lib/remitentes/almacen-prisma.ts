@@ -1,6 +1,6 @@
 import "server-only";
 import { obtenerDb } from "@/lib/db";
-import type { PrismaClient } from "@/generated/prisma/client";
+import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import {
   MAX_REMITENTES_PERSONALES,
   type AlmacenRemitentes,
@@ -35,13 +35,17 @@ export class AlmacenRemitentesPrisma implements AlmacenRemitentes {
     if ((await this.db.remitentePersonal.count({ where: { usuarioId } })) >= this.tope) {
       return "tope";
     }
-    // Si dos pedidos llegan a la vez, el índice único evita el duplicado.
-    await this.db.remitentePersonal.upsert({
-      where: { usuarioId_email: { usuarioId, email } },
-      create: { usuarioId, email },
-      update: {},
-    });
-    return "agregado";
+    // El tope es aproximado si dos pedidos llegan a la vez (puede pasarse por uno).
+    try {
+      await this.db.remitentePersonal.create({ data: { usuarioId, email } });
+      return "agregado";
+    } catch (error) {
+      // P2002 = otro pedido simultáneo la agregó primero: el índice único evitó el duplicado.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        return "ya-estaba";
+      }
+      throw error;
+    }
   }
 
   async quitar(usuarioId: string, id: string) {

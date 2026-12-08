@@ -71,6 +71,11 @@ describe("acciones de remitentes personales", () => {
     expect(cache.refresh).toHaveBeenCalled();
   });
 
+  it("quitar ignora un id que no es texto (no llega a la base)", async () => {
+    await quitarRemitente({ not: "" } as unknown as string);
+    expect(almacen.quitar).not.toHaveBeenCalled();
+  });
+
   it("sin sesión no toca nada", async () => {
     sesion.verificarSesion.mockRejectedValue(new Error("sin sesión"));
     await expect(agregarRemitente(inicial, formulario("a@b.com"))).rejects.toThrow();

@@ -34,6 +34,16 @@ export function contratoDeAlmacenRemitentes(nombre: string, crear: CrearAlmacenR
       expect(await almacen.listar(usuarioId)).toHaveLength(1);
     });
 
+    test("dos agregados iguales a la vez dejan una sola fila y ninguno falla", async () => {
+      const { almacen, usuarioId } = await crear();
+      const resultados = await Promise.all([
+        almacen.agregar(usuarioId, "ana@x.com"),
+        almacen.agregar(usuarioId, "ana@x.com"),
+      ]);
+      expect(resultados.sort()).toEqual(["agregado", "ya-estaba"]);
+      expect(await almacen.listar(usuarioId)).toHaveLength(1);
+    });
+
     test("respeta el tope", async () => {
       const { almacen, usuarioId } = await crear({ tope: 2 });
       await almacen.agregar(usuarioId, "a@x.com");

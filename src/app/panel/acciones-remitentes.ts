@@ -36,6 +36,9 @@ export async function agregarRemitente(
 /** Quita una dirección; el almacén solo borra si es del usuario de la sesión. */
 export async function quitarRemitente(id: string): Promise<void> {
   const { user } = await verificarSesion();
+  // Una Server Action se puede llamar a mano con cualquier valor: un objeto
+  // llegaría a Prisma como filtro (por ejemplo, { not: "" } borraría todas).
+  if (typeof id !== "string" || id === "") return;
   await new AlmacenRemitentesPrisma().quitar(user.id, id);
   refresh();
 }

@@ -6,7 +6,6 @@ const LARGO_MAXIMO_LINEA = 76;
 
 /** Asunto apto para un encabezado: si no es ASCII, va como "encoded word" (RFC 2047). */
 export function codificarAsunto(asunto: string): string {
-  // eslint-disable-next-line no-control-regex
   if (/^[\x20-\x7e]*$/.test(asunto)) return asunto;
   return `=?UTF-8?B?${Buffer.from(asunto, "utf8").toString("base64")}?=`;
 }

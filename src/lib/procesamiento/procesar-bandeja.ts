@@ -3,6 +3,7 @@ import {
   ErrorDeConfiguracionIA,
   type Clasificacion,
   type Clasificador,
+  type Confianza,
 } from "@/lib/ia/clasificador";
 import { prepararMail } from "@/lib/ia/preparar-mail";
 import type { Idioma } from "@/lib/idioma/idiomas";
@@ -35,6 +36,20 @@ export type ResultadoProcesamiento = {
   fallidos: number;
   /** Mails clasificados con confianza alta, por carpeta. La interfaz traduce la clave. */
   porCarpeta: Partial<Record<ClaveCarpeta, number>>;
+  /** Los mails registrados en esta corrida, el más nuevo primero. */
+  mails: MailDeLaCorrida[];
+};
+
+/** Lo que hace falta de cada mail de la corrida para armar el resumen. */
+export type MailDeLaCorrida = {
+  mailId: string;
+  remitente: string;
+  asunto: string;
+  carpeta: ClaveCarpeta | null;
+  confianza: Confianza;
+  quePide: string;
+  plazo: string | null;
+  enlace: string;
 };
 
 type Accion = "mover" | "marcar" | "nada";
@@ -58,6 +73,7 @@ export async function procesarBandeja(
     dudosos: 0,
     fallidos: 0,
     porCarpeta: {},
+    mails: [],
   };
   if (pendientes.length === 0) return resultado;
 
@@ -97,6 +113,17 @@ export async function procesarBandeja(
       return;
     }
     const { clasificacion, carpeta, accion } = r.value;
+    const mail = pendientes[i];
+    resultado.mails.push({
+      mailId: mail.id,
+      remitente: mail.de,
+      asunto: mail.asunto,
+      carpeta: carpeta?.clave ?? null,
+      confianza: clasificacion.confianza,
+      quePide: clasificacion.quePide,
+      plazo: clasificacion.plazo,
+      enlace: mail.enlace,
+    });
     resultado.procesados++;
     if (accion === "mover") resultado.movidos++;
     if (carpeta === null || clasificacion.confianza !== "alta") {

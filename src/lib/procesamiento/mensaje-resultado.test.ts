@@ -8,6 +8,7 @@ const resultado = (r: Partial<ResultadoProcesamiento>): ResultadoProcesamiento =
   dudosos: 0,
   fallidos: 0,
   porCarpeta: {},
+  mails: [],
   ...r,
 });
 

@@ -206,7 +206,14 @@ describe("procesarBandeja", () => {
     const segunda = await procesarBandeja(USUARIO, "en", deps);
 
     expect(clasificador.llamadas).toHaveLength(llamadas);
-    expect(segunda).toEqual({ procesados: 0, movidos: 0, dudosos: 0, fallidos: 0, porCarpeta: {} });
+    expect(segunda).toEqual({
+      procesados: 0,
+      movidos: 0,
+      dudosos: 0,
+      fallidos: 0,
+      porCarpeta: {},
+      mails: [],
+    });
   });
 
   test("ignora mails fuera de la ventana de 72 h", async () => {
@@ -335,5 +342,67 @@ describe("procesarBandeja", () => {
       movido: false,
     });
     expect(JSON.stringify(almacen.registros[0])).not.toContain("Cuerpo de");
+  });
+
+  describe("mails de la corrida", () => {
+    test("devuelve cada mail registrado con su clasificación y su enlace", async () => {
+      const clasificador = new ClasificadorFalso((m) =>
+        m.asunto === "accion"
+          ? { carpeta: "requiere_accion", confianza: "media", quePide: "Aprobar", plazo: "viernes" }
+          : como("informativo"),
+      );
+      const { deps } = preparar(
+        [
+          mail("info", { fecha: haceHoras(2), de: "Boletín <b@x.com>" }),
+          mail("accion", { fecha: haceHoras(1), de: "Ana <ana@x.com>" }),
+        ],
+        clasificador,
+      );
+
+      const resultado = await procesarBandeja(USUARIO, "en", deps);
+
+      expect(resultado.mails).toEqual([
+        {
+          mailId: "accion",
+          remitente: "Ana <ana@x.com>",
+          asunto: "accion",
+          carpeta: "requiere_accion",
+          confianza: "media",
+          quePide: "Aprobar",
+          plazo: "viernes",
+          enlace: "https://correo.test/h-accion",
+        },
+        {
+          mailId: "info",
+          remitente: "Boletín <b@x.com>",
+          asunto: "info",
+          carpeta: "informativo",
+          confianza: "alta",
+          quePide: "",
+          plazo: null,
+          enlace: "https://correo.test/h-info",
+        },
+      ]);
+    });
+
+    test("un mail que falló no aparece", async () => {
+      const clasificador = new ClasificadorFalso((m) => {
+        if (m.asunto === "b") throw new Error("529");
+        return como("informativo");
+      });
+      const { deps } = preparar(
+        [mail("a", { fecha: haceHoras(2) }), mail("b", { fecha: haceHoras(1) })],
+        clasificador,
+      );
+
+      const resultado = await procesarBandeja(USUARIO, "en", deps);
+
+      expect(resultado.mails.map((m) => m.mailId)).toEqual(["a"]);
+    });
+
+    test("sin pendientes, la lista está vacía", async () => {
+      const { deps } = preparar([]);
+      expect((await procesarBandeja(USUARIO, "en", deps)).mails).toEqual([]);
+    });
   });
 });

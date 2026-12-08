@@ -17,7 +17,10 @@ export type Metricas = {
   porCarpeta: Partial<Record<ClaveCarpeta, { total: number; aciertos: number }>>;
   /** Confianza distinta de "alta": en el producto quedan en la bandeja. */
   dudosos: number;
-  /** Pedían acción y la IA los mandó a otra carpeta con confianza alta: el peor error. */
+  /**
+   * Debían quedar en la bandeja (requiere_accion, personal) y la IA los habría
+   * sacado: el peor error, porque esconde un mail importante.
+   */
   movidosPorError: ResultadoCaso[];
   /** Lo que el producto sacaría de la bandeja: confianza alta en una carpeta que no se queda en ella. */
   conConfianzaAlta: number;
@@ -62,7 +65,7 @@ export function calcularMetricas(resultados: ResultadoCaso[]): Metricas {
       m.conConfianzaAlta++;
       if (acierto) m.aciertosConConfianzaAlta++;
     }
-    if (esperada === "requiere_accion" && !acierto && saleDeLaBandeja) m.movidosPorError.push(r);
+    if (!seMueve(esperada) && !acierto && saleDeLaBandeja) m.movidosPorError.push(r);
   }
   return m;
 }

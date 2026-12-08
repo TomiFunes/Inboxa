@@ -56,6 +56,7 @@ describe("armarArchivo", () => {
       "administracion",
       "notificaciones",
       "newsletters",
+      "personal",
     ]);
     expect(archivo.carpetas[3].descripcion).toContain("facturas");
     expect(archivo.mails).toEqual([
@@ -92,11 +93,11 @@ describe("leerArchivo", () => {
 
   test("separa los etiquetados y cuenta los que faltan", () => {
     const { casos, sinEtiqueta } = leerArchivo(
-      archivo([evaluado("m1", "newsletters"), evaluado("m2", null), evaluado("m3", "requiere_accion")]),
+      archivo([evaluado("m1", "newsletters"), evaluado("m2", null), evaluado("m3", "personal")]),
     );
     expect(casos.map((c) => [c.id, c.carpetaEsperada])).toEqual([
       ["m1", "newsletters"],
-      ["m3", "requiere_accion"],
+      ["m3", "personal"],
     ]);
     expect(sinEtiqueta).toBe(1);
   });

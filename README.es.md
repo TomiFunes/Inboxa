@@ -106,7 +106,7 @@ npm run eval:clasificacion -- --modelo <id-del-modelo> --precio-entrada <usd/MTo
 - El archivo exportado tiene mails reales: está en el `.gitignore` y nunca sale de tu máquina.
 - Empieza **sin etiquetar** a propósito: si trajera la respuesta de la IA, el que etiqueta se anclaría en ella y los
   aciertos saldrían inflados.
-- El reporte muestra los **movidos por error** (pedían acción y salieron de la bandeja con confianza alta; el objetivo
+- El reporte muestra los **movidos por error** (debían quedar en la bandeja —requiere acción o personales— y salieron con confianza alta; el objetivo
   es 0), la precisión de lo que se movería, los aciertos en total y por carpeta, los dudosos, los tokens y el costo.
 - Llama a la API real y cuesta unos centavos por corrida: se corre a mano, nunca en CI.
 

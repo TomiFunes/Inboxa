@@ -54,8 +54,8 @@ function sinLosResumenes(
   return {
     asegurarCarpetas: (usuarioId) => almacen.asegurarCarpetas(usuarioId),
     guardarIdEnProveedor: (carpetaId, id) => almacen.guardarIdEnProveedor(carpetaId, id),
-    hilosConRequiereAccion: (usuarioId, hiloIds) =>
-      almacen.hilosConRequiereAccion(usuarioId, hiloIds),
+    hilosProtegidos: (usuarioId, hiloIds) =>
+      almacen.hilosProtegidos(usuarioId, hiloIds),
     guardarProcesado: (usuarioId, registro) => almacen.guardarProcesado(usuarioId, registro),
     mailsYaProcesados: async (usuarioId, mailIds) => {
       const [procesados, insertados] = await Promise.all([

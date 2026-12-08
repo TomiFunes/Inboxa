@@ -29,7 +29,7 @@ const registro = (
 
 export function contratoDeAlmacen(nombre: string, crear: CrearAlmacen) {
   describe(`contrato de AlmacenProcesamiento: ${nombre}`, () => {
-    test("asegurarCarpetas crea las 6 y es idempotente", async () => {
+    test("asegurarCarpetas crea las 7 y es idempotente", async () => {
       const { almacen, usuarioId } = await crear();
       const primera = await almacen.asegurarCarpetas(usuarioId);
       const segunda = await almacen.asegurarCarpetas(usuarioId);
@@ -41,6 +41,7 @@ export function contratoDeAlmacen(nombre: string, crear: CrearAlmacen) {
         "administracion",
         "notificaciones",
         "newsletters",
+        "personal",
       ]);
       expect(segunda.map((c) => c.id)).toEqual(primera.map((c) => c.id));
       expect(primera[0]).toMatchObject({ quedaEnBandeja: true, idEnProveedor: null });
@@ -65,17 +66,18 @@ export function contratoDeAlmacen(nombre: string, crear: CrearAlmacen) {
       expect(await almacen.mailsYaProcesados(usuarioId, ["m1"])).toEqual(new Set(["m1"]));
     });
 
-    test("hilosConRequiereAccion", async () => {
+    test("hilosProtegidos: conversaciones que pasaron por una carpeta que queda en la bandeja", async () => {
       const { almacen, usuarioId } = await crear();
       const carpetas = await almacen.asegurarCarpetas(usuarioId);
       const id = (clave: string) => carpetas.find((c) => c.clave === clave)!.id;
       await almacen.guardarProcesado(usuarioId, registro("m1", "h1", id("requiere_accion")));
       await almacen.guardarProcesado(usuarioId, registro("m2", "h2", id("informativo")));
       await almacen.guardarProcesado(usuarioId, registro("m3", "h3", null));
+      await almacen.guardarProcesado(usuarioId, registro("m5", "h5", id("personal")));
 
       expect(
-        await almacen.hilosConRequiereAccion(usuarioId, ["h1", "h2", "h3", "h4"]),
-      ).toEqual(new Set(["h1"]));
+        await almacen.hilosProtegidos(usuarioId, ["h1", "h2", "h3", "h4", "h5"]),
+      ).toEqual(new Set(["h1", "h5"]));
     });
 
     test("guardarIdEnProveedor se ve en la próxima asegurarCarpetas", async () => {

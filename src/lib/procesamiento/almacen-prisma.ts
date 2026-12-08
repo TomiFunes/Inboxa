@@ -55,13 +55,13 @@ export class AlmacenPrisma implements AlmacenProcesamiento {
     return new Set(filas.map((f) => f.mailId));
   }
 
-  async hilosConRequiereAccion(usuarioId: string, hiloIds: string[]) {
+  async hilosProtegidos(usuarioId: string, hiloIds: string[]) {
     if (hiloIds.length === 0) return new Set<string>();
     const filas = await this.db.mailProcesado.findMany({
       where: {
         usuarioId,
         hiloId: { in: hiloIds },
-        carpeta: { clave: "requiere_accion" },
+        carpeta: { quedaEnBandeja: true },
       },
       select: { hiloId: true },
       distinct: ["hiloId"],

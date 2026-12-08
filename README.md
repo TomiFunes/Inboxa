@@ -104,7 +104,7 @@ npm run eval:clasificacion -- --modelo <model-id> --precio-entrada <usd/MTok> --
 
 - The exported file holds real emails, so it is git-ignored and never leaves your machine.
 - It starts **unlabeled** on purpose: pre-filling the AI's answer would anchor the labeler and inflate accuracy.
-- The report shows **wrongly moved** (needed action but left the inbox with high confidence — the target is 0),
+- The report shows **wrongly moved** (should have stayed in the inbox — action required or personal — but left it with high confidence — the target is 0),
   precision of what would be moved, accuracy overall and per folder, the share of uncertain emails, tokens and cost.
 - It calls the real API and costs a few cents per run, so it is run by hand, never in CI.
 

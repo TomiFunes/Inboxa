@@ -8,7 +8,8 @@ export type ClaveCarpeta =
   | "informativo"
   | "administracion"
   | "notificaciones"
-  | "newsletters";
+  | "newsletters"
+  | "personal";
 
 /**
  * Una carpeta por defecto. No tiene nombre: el nombre visible depende del
@@ -23,7 +24,11 @@ export type DefinicionCarpeta = {
   orden: number;
 };
 
-/** Las 6 carpetas con las que arranca cada usuario (tabla del spec de la Fase 3). */
+/**
+ * Las carpetas con las que arranca cada usuario (tabla del spec de la Fase 3,
+ * más "personal"). Una carpeta nueva va al final: `asegurarCarpetas` no cambia
+ * el orden de las que ya existen en la base.
+ */
 export const CARPETAS_POR_DEFECTO: readonly DefinicionCarpeta[] = [
   {
     clave: "requiere_accion",
@@ -55,7 +60,7 @@ export const CARPETAS_POR_DEFECTO: readonly DefinicionCarpeta[] = [
   {
     clave: "notificaciones",
     descripcion:
-      "avisos automáticos de sistemas y alertas: herramientas, servicios, seguridad, envíos, calendario",
+      "avisos automáticos de sistemas y alertas: herramientas, servicios, seguridad, envíos, calendario, turnos",
     quedaEnBandeja: false,
     orden: 5,
   },
@@ -64,6 +69,13 @@ export const CARPETAS_POR_DEFECTO: readonly DefinicionCarpeta[] = [
     descripcion: "boletines, publicidad, promociones y marketing",
     quedaEnBandeja: false,
     orden: 6,
+  },
+  {
+    clave: "personal",
+    descripcion:
+      "escrito por una persona, no por un sistema, sobre la vida personal de quien lo recibe y no sobre su trabajo: pareja, familia, amigos; también las respuestas a sus postulaciones de empleo",
+    quedaEnBandeja: true,
+    orden: 7,
   },
 ];
 

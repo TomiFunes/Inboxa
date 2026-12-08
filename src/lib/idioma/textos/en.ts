@@ -56,6 +56,7 @@ export const en = {
     administracion: "Admin",
     notificaciones: "Notifications",
     newsletters: "Newsletters & promotions",
+    personal: "Personal",
   } satisfies Record<ClaveCarpeta, string>,
   // El resumen que Inboxa deja en la bandeja (idioma del perfil) y su historial en el panel.
   resumen: {

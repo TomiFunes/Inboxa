@@ -72,6 +72,7 @@ describe("procesarBandeja", () => {
       "Inboxa/Administración",
       "Inboxa/Notificaciones",
       "Inboxa/Newsletters y promociones",
+      "Inboxa/Personal",
     ]);
 
     const en = preparar([]);
@@ -83,6 +84,7 @@ describe("procesarBandeja", () => {
       "Inboxa/Admin",
       "Inboxa/Notifications",
       "Inboxa/Newsletters & promotions",
+      "Inboxa/Personal",
     ]);
   });
 
@@ -95,7 +97,7 @@ describe("procesarBandeja", () => {
     await procesarBandeja(USUARIO, "en", deps);
 
     const despues = conector.carpetas();
-    expect(despues).toHaveLength(6);
+    expect(despues).toHaveLength(7);
     expect(despues.map((c) => c.id)).toEqual(antes.map((c) => c.id));
     expect(despues.map((c) => c.nombre)).toContain("Inboxa/Newsletters & promotions");
     expect(conector.carpetasDe("news1")).toEqual([idNews]);
@@ -141,6 +143,14 @@ describe("procesarBandeja", () => {
     expect(resultado).toMatchObject({ movidos: 0, dudosos: 0 });
   });
 
+  test("un mail personal se etiqueta y no sale de la bandeja, aunque la confianza sea alta", async () => {
+    const clasificador = clasificadorPorAsunto({ cv: como("personal") });
+    const { conector, deps } = preparar([mail("cv")], clasificador);
+    const resultado = await procesarBandeja(USUARIO, "en", deps);
+    expect(conector.carpetasDe("cv")).toEqual(["INBOX", idDeEtiqueta(conector, "Inboxa/Personal")]);
+    expect(resultado).toMatchObject({ movidos: 0, dudosos: 0, porCarpeta: { personal: 1 } });
+  });
+
   test("confianza media queda en la bandeja con la etiqueta", async () => {
     const { conector, deps } = preparar(
       [mail("dudosa")],
@@ -165,6 +175,28 @@ describe("procesarBandeja", () => {
     expect(almacen.registros).toHaveLength(1);
     expect(almacen.registros[0]).toMatchObject({ mailId: "rara", carpetaId: null, movido: false });
     expect(resultado.dudosos).toBe(1);
+  });
+
+  test("un hilo personal no sale de la bandeja aunque el mensaje nuevo sea una promo", async () => {
+    const { conector, almacen, deps } = preparar([mail("news3", { hiloId: "familia" })]);
+    const carpetas = await almacen.asegurarCarpetas(USUARIO);
+    await almacen.guardarProcesado(USUARIO, {
+      mailId: "viejo-familia",
+      hiloId: "familia",
+      carpetaId: carpetas.find((c) => c.clave === "personal")!.id,
+      confianza: "alta",
+      quePide: "",
+      plazo: null,
+      movido: false,
+      remitente: "x",
+      asunto: "x",
+      recibidoEn: haceHoras(100),
+    });
+
+    const resultado = await procesarBandeja(USUARIO, "en", deps);
+
+    expect(conector.carpetasDe("news3")).toContain("INBOX");
+    expect(resultado.movidos).toBe(0);
   });
 
   test("un hilo con requiere_accion previo no sale de la bandeja", async () => {

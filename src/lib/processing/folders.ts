@@ -15,12 +15,15 @@ export type FolderKey = (typeof FOLDER_KEYS)[number];
 
 /**
  * Checks a key read from the database. An old (Spanish) key means the data
- * migration was not applied: stop before creating duplicate folders.
+ * migration was not applied, or an older Inboxa wrote it after the migration:
+ * stop before creating duplicate folders.
  */
 export function parseFolderKey(value: string): FolderKey {
   if ((FOLDER_KEYS as readonly string[]).includes(value)) return value as FolderKey;
   throw new Error(
-    `Unknown folder key "${value}": apply the pending migrations with npx prisma migrate deploy.`,
+    `Unknown folder key "${value}": apply the pending migrations with npx prisma migrate deploy; ` +
+      "if nothing is pending, an older version of Inboxa wrote it after the migration " +
+      "and that row has to be fixed by hand.",
   );
 }
 

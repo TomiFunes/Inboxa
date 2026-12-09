@@ -46,4 +46,11 @@ describe("parseFolderKey", () => {
     expect(() => parseFolderKey("requiere_accion")).toThrow(/requiere_accion/);
     expect(() => parseFolderKey("requiere_accion")).toThrow(/npx prisma migrate deploy/);
   });
+
+  test("also names the other cause: an older Inboxa wrote the key after the migration", () => {
+    // If no migration is pending, "apply the pending migrations" alone leaves
+    // the reader stuck: the row came from old code run against a migrated database.
+    expect(() => parseFolderKey("requiere_accion")).toThrow(/if nothing is pending/);
+    expect(() => parseFolderKey("requiere_accion")).toThrow(/older version of Inboxa/);
+  });
 });

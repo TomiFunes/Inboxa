@@ -1,7 +1,7 @@
 // Fixed data for the golden snapshots. Sample emails stay in Spanish on purpose:
 // they play the part of a real user's inbox.
 import type { Mail } from "@/lib/mail/types";
-import type { SummaryContent, StoredSummary } from "@/lib/summary/store";
+import type { SummaryContent } from "@/lib/summary/store";
 
 export function sampleMail(overrides: Partial<Mail> = {}): Mail {
   return {
@@ -72,8 +72,3 @@ export const QUIET_SUMMARY: SummaryContent = {
   sorted: { newsletters: 3 },
   uncertain: [],
 };
-
-export const STORED_SUMMARIES: StoredSummary[] = [
-  { id: "r2", date: "2026-12-08", content: FULL_SUMMARY, createdAt: new Date("2026-12-08T11:00:00Z") },
-  { id: "r1", date: "2026-12-07", content: QUIET_SUMMARY, createdAt: new Date("2026-12-07T11:00:00Z") },
-];

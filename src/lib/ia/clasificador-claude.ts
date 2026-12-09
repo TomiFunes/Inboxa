@@ -53,11 +53,13 @@ export class ClasificadorClaude implements Clasificador {
     const claves = carpetas.map((c) => c.clave);
     // El enum se arma con las carpetas de esta llamada: así la API solo puede
     // devolver claves que existen.
+    // The schema keys are strings on purpose: they are part of what Claude
+    // sees, so renaming the code must not rename them.
     const esquema = z.object({
-      carpeta: z.enum(claves as [string, ...string[]]),
-      confianza: z.enum(["alta", "media", "baja"]),
-      quePide: z.string(),
-      plazo: z.string().nullable(),
+      "carpeta": z.enum(claves as [string, ...string[]]),
+      "confianza": z.enum(["alta", "media", "baja"]),
+      "quePide": z.string(),
+      "plazo": z.string().nullable(),
     });
 
     let respuesta;
@@ -112,12 +114,12 @@ export class ClasificadorClaude implements Clasificador {
       return { ...DUDOSO };
     }
     const salida = respuesta.parsed_output;
-    if (!salida || !claves.includes(salida.carpeta)) return { ...DUDOSO };
+    if (!salida || !claves.includes(salida["carpeta"])) return { ...DUDOSO };
     return {
-      carpeta: salida.carpeta,
-      confianza: salida.confianza,
-      quePide: salida.quePide,
-      plazo: salida.plazo,
+      carpeta: salida["carpeta"],
+      confianza: salida["confianza"],
+      quePide: salida["quePide"],
+      plazo: salida["plazo"],
     };
   }
 }

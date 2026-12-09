@@ -1,12 +1,8 @@
 import "server-only";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { obtenerDb } from "@/lib/db";
-import type {
-  AlmacenResumenes,
-  ContenidoResumen,
-  DatosResumen,
-  ResumenGuardado,
-} from "./almacen";
+import type { AlmacenResumenes, DatosResumen, ResumenGuardado } from "./almacen";
+import { contenidoParaGuardar, leerContenidoGuardado } from "./contenido-guardado";
 
 /** El almacén real: tabla `resumenes` (y `mails_procesados.resumen_id`). */
 export class AlmacenResumenesPrisma implements AlmacenResumenes {
@@ -25,7 +21,7 @@ export class AlmacenResumenesPrisma implements AlmacenResumenes {
     // En una transacción: o queda el resumen con sus mails vinculados, o nada.
     return this.db.$transaction(async (tx) => {
       const resumen = await tx.resumen.create({
-        data: { usuarioId, ...datos },
+        data: { usuarioId, ...datos, contenido: contenidoParaGuardar(datos.contenido) },
         select: { id: true },
       });
       if (mailIds.length > 0) {
@@ -54,7 +50,6 @@ export class AlmacenResumenesPrisma implements AlmacenResumenes {
       take: cantidad,
       select: { id: true, fecha: true, contenido: true, creadoEn: true },
     });
-    // El JSON lo escribe solo `guardar`, siempre con la forma de ContenidoResumen.
-    return filas.map((f) => ({ ...f, contenido: f.contenido as unknown as ContenidoResumen }));
+    return filas.map((f) => ({ ...f, contenido: leerContenidoGuardado(f.contenido) }));
   }
 }

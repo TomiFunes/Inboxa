@@ -1,100 +1,115 @@
 # Inboxa
 
-Asistente de correo con IA para empresas: antes de la hora de entrada de cada usuario,
-lee sus mails nuevos, los clasifica en carpetas y genera un resumen.
+AI email assistant for companies: before each user's work start time, it reads their new
+emails, sorts them into folders and writes a summary.
 
 ## Stack
-- Next.js (App Router) + TypeScript estricto
+- Next.js (App Router) + strict TypeScript
 - Tailwind CSS + shadcn/ui
 - PostgreSQL + Prisma
-- API de Claude (clasificación y resúmenes)
-- Worker separado para el proceso programado
+- Claude API (classification and summaries)
+- A separate worker for the scheduled run
 
-## Arquitectura (reglas obligatorias)
-- Toda lógica de proveedor de correo va dentro de un conector.
-  Interfaz común `MailConnector` (listarMailsDesde, moverConversacionACarpeta,
-  marcarConversacionConCarpeta, asegurarCarpeta: crea, recrea o renombra, insertarEnBandeja:
-  deja un mail en el buzón propio, nunca lo envía); cada `Mail` trae `enlace`, que arma el conector;
-  implementaciones `GmailConnector` y `OutlookConnector`.
-  El núcleo (IA, scheduler, UI) nunca importa nada específico de Gmail u Outlook.
-- Los secretos solo se leen desde variables de entorno; nunca se escriben en el código.
-- Autenticación con Better Auth, solo login con Google. `src/lib/auth/` es el único lugar que
-  importa `better-auth`; el resto usa `verificarSesion()` / `obtenerSesion()` de `src/lib/auth/sesion.ts`.
-- Toda página, Server Action o Route Handler que lea o cambie datos de un usuario llama antes a
-  `verificarSesion()`. El proxy (`src/proxy.ts`) es solo un chequeo optimista de la cookie.
-- El login con Google pide solo `openid email profile`; el acceso al correo va por el conector, no por el login.
-- Correo en `src/lib/correo/`: `tipos.ts` (contrato `MailConnector`, `Mail`, `ErrorDeConexionCorreo`),
-  `conector.ts` (`obtenerConectorDeCorreo(usuarioId)`, único lugar que elige proveedor) y `gmail/`.
-  Gmail se pide aparte con `linkSocial` y el permiso `gmail.modify` (`src/lib/auth/permisos.ts`);
-  los tokens se guardan cifrados (`encryptOAuthTokens`) y el conector recibe solo `obtenerToken()`.
-- En Gmail, carpeta = etiqueta; mover = `threads/{id}/modify` agregando la etiqueta y quitando `INBOX`
-  (se trabaja por conversación, nunca por mensaje suelto).
-- Las etiquetas son `Inboxa/<nombre>` en el idioma del PERFIL (`Usuario.idioma`); `Carpeta` no guarda
-  el nombre (sale de `textos.carpetas`) y cada corrida las renombra si el idioma cambió.
-- IA en `src/lib/ia/`: único lugar que importa `@anthropic-ai/sdk` (lo verifica ESLint). El modelo sale de
-  `CLAUDE_MODELO_CLASIFICACION` (nunca un ID de modelo en el código); `ANTHROPIC_API_KEY` la lee el SDK.
-  Las instrucciones fijas van en `system` con caché: no meterles datos del mail.
-- `src/lib/procesamiento/`: `procesarBandeja(usuarioId, idioma, deps)` orquesta todo con dependencias
-  inyectadas; `crear.ts` arma las reales. En la base nunca se guarda el cuerpo de un mail
-  (ver `docs/privacidad.md`).
-- `src/lib/resumen/`: `procesarYResumir(usuario, idioma, deps)` es la corrida completa (ordenar +
-  `entregarResumen`); si falla solo el resumen, la bandeja queda ordenada y se avisa. `armarResumen`
-  es puro y escapa con `escaparHtml` todo lo que viene de un mail. `Resumen.contenido` guarda datos,
-  no frases: el panel lo muestra en el idioma de la interfaz.
-- `src/lib/remitentes/`: direcciones que el usuario marca como personales. `aplicarRemitentesPersonales`
-  corrige lo que dijo la IA (`requiere_accion` gana; el resto pasa a `personal`, alta); la corrida lee
-  la lista una sola vez. Almacén con contrato (`AlmacenRemitentesEnMemoria` / `AlmacenRemitentesPrisma`).
-- Estas reglas las verifica ESLint (`no-restricted-imports` en `eslint.config.mjs`): no desactivarlas.
-- `cacheComponents` está activo: lo que lea la sesión o la request va dentro de `<Suspense>`.
-  Las páginas se separan en página (async, lee la sesión) + vista síncrona testeable.
+## Architecture (mandatory rules)
+- All mail provider logic lives inside a connector.
+  Common interface `MailConnector` (listMailsSince, moveThreadToFolder, tagThreadWithFolder,
+  ensureFolder: creates, recreates or renames, insertIntoInbox: leaves an email in the user's own
+  mailbox, never sends it); every `Mail` has a `link`, built by the connector;
+  implementations `GmailConnector` and `OutlookConnector`.
+  The core (AI, scheduler, UI) never imports anything specific to Gmail or Outlook.
+- Secrets are only read from environment variables; they are never written in the code.
+- Authentication with Better Auth, Google login only. `src/lib/auth/` is the only place that
+  imports `better-auth`; everything else uses `verifySession()` / `getSession()` from `src/lib/auth/session.ts`.
+- Every page, Server Action or Route Handler that reads or changes a user's data calls
+  `verifySession()` first. The proxy (`src/proxy.ts`) is only an optimistic cookie check.
+- The Google login asks only for `openid email profile`; mail access goes through the connector, not the login.
+- Mail in `src/lib/mail/`: `types.ts` (the `MailConnector` contract, `Mail`, `MailConnectionError`),
+  `connector.ts` (`getMailConnector(userId)`, the only place that picks the provider) and `gmail/`.
+  Gmail is requested separately with `linkSocial` and the `gmail.modify` scope (`src/lib/auth/scopes.ts`);
+  the tokens are stored encrypted (`encryptOAuthTokens`) and the connector only gets `getToken()`.
+- In Gmail, folder = label; move = `threads/{id}/modify` adding the label and removing `INBOX`
+  (always by thread, never a single message).
+- Labels are `Inboxa/<name>` in the PROFILE language (`User.language`); `Folder` does not store
+  the name (it comes from `texts.folders`) and every run renames them if the language changed.
+- AI in `src/lib/ai/`: the only place that imports `@anthropic-ai/sdk` (checked by ESLint). The model comes from
+  `CLAUDE_CLASSIFICATION_MODEL` (never a model ID in the code); the SDK reads `ANTHROPIC_API_KEY`.
+  The fixed instructions go in `system`, cached: never put email data in them.
+  Folder keys and confidence are English in the app (`action_required`, `high`...); Claude sees the
+  Spanish vocabulary of the prompt, translated at the edge by `src/lib/ai/wire.ts`.
+- `src/lib/processing/`: `processInbox(userId, language, deps)` runs everything with injected
+  dependencies; `create.ts` builds the real ones. An email body is never stored in the database
+  (see `docs/privacy.md`). `ensureFolders` refuses folder keys from before the English rename:
+  apply the pending migrations with `npx prisma migrate deploy`.
+- `src/lib/summary/`: `processAndSummarize(user, language, deps)` is the full run (sort +
+  `deliverSummary`); if only the summary fails, the inbox stays sorted and the user is told. `buildSummary`
+  is pure and escapes everything that comes from an email with `escapeHtml`. `Summary.content` stores data,
+  not sentences: the panel shows it in the interface language. `stored-content.ts` reads it in both
+  shapes (the old Spanish one and the current one).
+- `src/lib/senders/`: addresses the user marks as personal. `applyPersonalSenders`
+  overrides the AI (`action_required` wins; everything else goes to `personal`, high); a run reads
+  the list only once. Store with a contract (`InMemorySenderStore` / `PrismaSenderStore`).
+- ESLint checks these rules (`no-restricted-imports` in `eslint.config.mjs`): do not turn them off.
+- `cacheComponents` is on: whatever reads the session or the request goes inside `<Suspense>`.
+  Pages are split into page (async, reads the session) + a synchronous, testable view.
 
-## Idiomas (inglés por defecto, español opcional)
-- Todo texto visible sale de `src/lib/idioma/textos/`: `en.ts` es la fuente de verdad y `es.ts`
-  usa `satisfies Textos` (si falta una clave, el build falla). ESLint (`react/jsx-no-literals`)
-  prohíbe texto suelto en el JSX de `src/app` (no ve strings entre llaves ni atributos: revisarlos a mano).
-- Los textos con datos son funciones (`saludo: (nombre) => ...`). Las fechas usan `localeDeFechas(idioma)`.
-- Idioma de la interfaz: cookie `inboxa-idioma` → `Usuario.idioma` → `en` (`obtenerIdioma()` /
-  `obtenerTextos()` de `src/lib/idioma/servidor.ts`). Al iniciar sesión, la cookie se copia al perfil.
-- `Usuario.idioma` es el idioma de lo que Inboxa escribe en el Gmail del usuario (etiquetas, resumen).
-- Las vistas reciben `textos` por props; sus tests usan `textosDe("en")` (y al menos uno con `"es"`).
-  Los botones de cliente reciben solo sus strings, no el diccionario entero.
-- Los `fallback` de `<Suspense>` no llevan palabras (`<Esqueleto />`): se pre-generan sin saber el idioma.
-- Código, comentarios, logs, errores internos y commits siguen en español. README en inglés + `README.es.md`.
+## Languages (English by default, Spanish optional)
+- All visible text comes from `src/lib/i18n/texts/`: `en.ts` is the source of truth and `es.ts`
+  uses `satisfies Texts` (a missing key fails the build). ESLint (`react/jsx-no-literals`)
+  forbids bare text in the JSX of `src/app` (it does not see strings in braces or attributes: check those by hand).
+- Texts with data are functions (`greeting: (name) => ...`). Dates use `dateLocale(language)`.
+- Interface language: cookie `inboxa-language` → `User.language` → `en` (`getLanguage()` /
+  `getTexts()` from `src/lib/i18n/server.ts`). On sign-in, the cookie is copied to the profile.
+- `User.language` is the language of what Inboxa writes in the user's Gmail (labels, summary).
+- Views get `texts` in props; their tests use `textsFor("en")` (and at least one with `"es"`).
+  Client buttons get only their strings, not the whole dictionary.
+- `<Suspense>` fallbacks have no words (`<Skeleton />`): they are prerendered without knowing the language.
+- Code, comments, logs, internal errors, docs and commits are in English. Reply to the author in
+  Spanish and explain the why of each decision: the author is learning. README in English + `README.es.md`.
 
-## Comandos
-- `npm install` — instalar dependencias
-- `npm run dev` — servidor de desarrollo en http://localhost:3000
-- `npm run build` — build de producción (también verifica tipos)
+## Deliberately not English
+- The database: tables and columns keep their Spanish names through `@map` / `@@map`
+  (renaming them would be a schema migration for no gain).
+- The classifier prompt and what feeds it: `src/lib/ai/instructions.ts`, the folder descriptions in
+  `DEFAULT_FOLDERS`, the markers in `prepare-mail.ts` and `src/lib/ai/wire.ts`. The prompt only
+  changes after an evaluation; until then the request to Claude stays byte for byte the same
+  (checked by `test/golden/claude-request.test.ts`).
+- The legacy summary reader in `src/lib/summary/stored-content.ts`: summaries saved before the
+  rename keep their Spanish JSON shape.
+
+## Commands
+- `npm install` — install dependencies
+- `npm run dev` — development server at http://localhost:3000
+- `npm run build` — production build (also checks types)
 - `npm run lint` — ESLint
-- `npm test` — tests con Vitest, una sola corrida (la que usa CI)
-- `npm run test:watch` — tests en modo watch mientras se programa
-- `npm run test:integracion` — tests contra la base real (`*.int.test.ts`, necesitan `.env`)
-- Los tests van junto al código (`archivo.test.tsx` al lado de `archivo.tsx`)
-- Tests de sesión: instancia de auth de test con el plugin `testUtils` (ver `src/lib/auth/auth.int.test.ts`);
-  nunca agregar `testUtils` a la configuración de producción
-- Tests del núcleo que usan correo: `ConectorEnMemoria` (`src/lib/correo/en-memoria.ts`), nunca Gmail real.
-  Para la IA, `ClasificadorFalso` (`src/lib/ia/clasificador.ts`), nunca la API real; para la base,
-  `AlmacenEnMemoria`, que cumple la misma batería que `AlmacenPrisma` (`contrato-almacen.ts`), y
-  `AlmacenResumenesEnMemoria`, que cumple la de `AlmacenResumenesPrisma` (`src/lib/resumen/contrato-almacen.ts`)
-  El `GmailConnector` se testea con `fetch` falso inyectado
-- `npm run db:migrate -- --name <descripcion>` — crear y aplicar una migración tras cambiar `prisma/schema.prisma`
-  (Prisma 7 no regenera el cliente solo; el script corre `prisma generate` después)
-- `npm run db:studio` — explorar la base en el navegador
-- `npm run eval:exportar -- --email <email> [--cantidad 50] [--dias 30] [--reemplazar]` — baja mails reales a
-  `evals/clasificacion/mails.local.json` (en el `.gitignore`) para etiquetarlos a mano
-- `npm run eval:clasificacion -- --modelo <id> [--precio-entrada N --precio-cache-leida N --precio-salida N]` — evalúa el clasificador:
-  **gasta plata y lee datos reales**, nunca en tests ni en CI. Los scripts (`scripts/eval/`, con `tsx`) solo
-  unen piezas; la lógica está en `src/lib/evaluacion/`, con tests
-- Base de datos: PostgreSQL en Neon. La app usa `DATABASE_URL` (pooled); las migraciones usan `DIRECT_URL` (directa)
-- Región: todo en São Paulo (Neon `aws-sa-east-1`, Vercel `gru1` en `vercel.json`). Servidor y base siempre en la misma región
-- El cliente de la base se obtiene con `obtenerDb()` de `src/lib/db.ts`; nunca crear `PrismaClient` directo en la app
-- Prisma fijado en 7.x (la 8 está en RC); el cliente generado en `src/generated/` no se versiona
-- Next.js 16: antes de escribir código de Next, leer la guía en `node_modules/next/dist/docs/` (ver `AGENTS.md`)
+- `npm test` — Vitest tests, a single run (the one CI uses)
+- `npm run test:watch` — tests in watch mode while coding
+- `npm run test:integration` — tests against the real database (`*.int.test.ts`, they need `.env`)
+- Tests live next to the code (`file.test.tsx` next to `file.tsx`)
+- Session tests: a test auth instance with the `testUtils` plugin (see `src/lib/auth/auth.int.test.ts`);
+  never add `testUtils` to the production configuration
+- Core tests that use mail: `InMemoryConnector` (`src/lib/mail/in-memory.ts`), never real Gmail.
+  For the AI, `FakeClassifier` (`src/lib/ai/classifier.ts`), never the real API; for the database,
+  `InMemoryProcessingStore`, which passes the same battery as `PrismaProcessingStore` (`store-contract.ts`), and
+  `InMemorySummaryStore`, which passes the one of `PrismaSummaryStore` (`src/lib/summary/store-contract.ts`).
+  `GmailConnector` is tested with an injected fake `fetch`
+- `npm run db:migrate -- --name <description>` — create and apply a migration after changing `prisma/schema.prisma`
+  (Prisma 7 does not regenerate the client on its own; the script runs `prisma generate` afterwards)
+- `npm run db:studio` — browse the database
+- `npm run eval:export -- --email <email> [--count 50] [--days 30] [--replace]` — downloads real emails to
+  `evals/classification/mails.local.json` (in `.gitignore`) to label them by hand
+- `npm run eval:classification -- --model <id> [--language es] [--input-price N --cache-read-price N --output-price N]` — evaluates the classifier:
+  **it spends money and reads real data**, never in tests or CI. The scripts (`scripts/eval/`, with `tsx`) only
+  wire pieces together; the logic is in `src/lib/evaluation/`, with tests
+- Database: PostgreSQL on Neon. The app uses `DATABASE_URL` (pooled); migrations use `DIRECT_URL` (direct)
+- Region: everything in São Paulo (Neon `aws-sa-east-1`, Vercel `gru1` in `vercel.json`). Server and database always in the same region
+- The database client comes from `getDb()` in `src/lib/db.ts`; never create a `PrismaClient` directly in the app
+- Prisma pinned to 7.x (8 is in RC); the generated client in `src/generated/` is not committed
+- Next.js 16: before writing Next code, read the guide in `node_modules/next/dist/docs/` (see `AGENTS.md`)
 
-## Flujo de trabajo
-- Una rama por funcionalidad y un PR hacia `main`; nunca se hace commit directo a `main` desde la Fase 1.
-- Commits con Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`...).
-- Todo cambio lleva tests; correr tests y lint antes de dar algo por terminado.
+## Workflow
+- One branch per feature and a PR to `main`; never commit directly to `main` since Phase 1.
+- Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`...).
+- Every change comes with tests; run tests and lint before calling something done.
 
-## Preferencias
-- Responder en español y explicar el porqué de cada decisión: el autor está aprendiendo.
+## Preferences
+- Reply in Spanish and explain the why of each decision: the author is learning.

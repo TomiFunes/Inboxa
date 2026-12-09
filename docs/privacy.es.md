@@ -1,5 +1,7 @@
 # Privacidad: qué hace Inboxa con tu correo
 
+*[Read in English](privacy.md)*
+
 Este documento responde las preguntas típicas de un cliente antes de conectar el
 correo de su equipo. Describe lo que hace el código hoy (Fase 3: clasificar,
 ordenar y dejar un resumen).
@@ -23,7 +25,7 @@ lo mínimo del mensaje más nuevo:
 
 **No** se mandan adjuntos, imágenes, el resto de los destinatarios ni los mensajes
 anteriores de la conversación. El código que arma lo que se manda está en
-`src/lib/ia/preparar-mail.ts`.
+`src/lib/ai/prepare-mail.ts`.
 
 ## Qué se guarda en la base
 
@@ -46,7 +48,7 @@ borra en cascada sus carpetas, sus resúmenes, sus remitentes personales y estos
 
 ## Qué cambia en Gmail
 
-- Crea etiquetas bajo `Inboxa/` (por ejemplo `Inboxa/Admin`), en el idioma del perfil.
+- Crea etiquetas bajo `Inboxa/` (por ejemplo `Inboxa/Administración`), en el idioma del perfil.
 - Solo saca de la bandeja de entrada lo que clasificó con **confianza alta**. Lo dudoso
   queda en la bandeja, con la etiqueta como sugerencia.
 - Lo que "requiere acción" o "personal" nunca sale de la bandeja de entrada, y tampoco

@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { textosDe } from "@/lib/idioma/textos";
-import { VistaPanel } from "./vista-panel";
+import { textosDe } from "@/lib/i18n/texts";
+import { VistaPanel } from "./panel-view";
 
 const signOut = vi.hoisted(() => vi.fn());
 const router = vi.hoisted(() => ({ replace: vi.fn(), refresh: vi.fn() }));
 
-vi.mock("@/lib/auth/cliente", () => ({ authCliente: { signOut } }));
+vi.mock("@/lib/auth/client", () => ({ authCliente: { signOut } }));
 // useRouter solo funciona dentro de la app de Next; acá lo simulamos.
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 

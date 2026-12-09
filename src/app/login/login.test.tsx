@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { textosDe } from "@/lib/idioma/textos";
-import { AvisoErrorLogin, VistaLogin } from "./vista-login";
+import { textosDe } from "@/lib/i18n/texts";
+import { AvisoErrorLogin, VistaLogin } from "./login-view";
 
 // Simulamos el cliente de Better Auth: en un test no queremos ir a Google.
 const signInSocial = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/auth/cliente", () => ({
+vi.mock("@/lib/auth/client", () => ({
   authCliente: { signIn: { social: signInSocial } },
 }));
 

@@ -1,20 +1,20 @@
 import { Suspense } from "react";
-import { verificarSesion } from "@/lib/auth/sesion";
-import { obtenerConectorDeCorreo } from "@/lib/correo/conector";
-import { mailsDeLasUltimas24Horas } from "@/lib/correo/recientes";
-import type { Idioma } from "@/lib/idioma/idiomas";
-import { obtenerIdioma, obtenerTextos } from "@/lib/idioma/servidor";
-import type { Textos } from "@/lib/idioma/textos";
-import { AlmacenRemitentesPrisma } from "@/lib/remitentes/almacen-prisma";
-import { ultimosResumenes } from "@/lib/resumen/consultas";
-import { Esqueleto } from "../esqueleto";
-import { procesarAhora } from "./acciones";
-import { agregarRemitente, quitarRemitente } from "./acciones-remitentes";
-import { BotonProcesar } from "./boton-procesar";
-import { VistaPanel } from "./vista-panel";
-import { VistaRemitentes } from "./vista-remitentes";
-import { VistaResumenes } from "./vista-resumenes";
-import { ConectarGmail, ListaMails } from "./vista-correo";
+import { verificarSesion } from "@/lib/auth/session";
+import { obtenerConectorDeCorreo } from "@/lib/mail/connector";
+import { mailsDeLasUltimas24Horas } from "@/lib/mail/recent";
+import type { Idioma } from "@/lib/i18n/languages";
+import { obtenerIdioma, obtenerTextos } from "@/lib/i18n/server";
+import type { Textos } from "@/lib/i18n/texts";
+import { AlmacenRemitentesPrisma } from "@/lib/senders/prisma-store";
+import { ultimosResumenes } from "@/lib/summary/queries";
+import { Esqueleto } from "../skeleton";
+import { procesarAhora } from "./actions";
+import { agregarRemitente, quitarRemitente } from "./sender-actions";
+import { BotonProcesar } from "./process-button";
+import { VistaPanel } from "./panel-view";
+import { VistaRemitentes } from "./senders-view";
+import { VistaResumenes } from "./summaries-view";
+import { ConectarGmail, ListaMails } from "./mail-view";
 
 // "Procesar ahora" clasifica hasta 200 mails con IA: puede tardar más que el
 // límite por defecto de la plataforma. maxDuration de la página también rige

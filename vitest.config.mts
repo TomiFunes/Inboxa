@@ -11,7 +11,7 @@ export default defineConfig({
     tsconfigPaths: true,
     alias: {
       "server-only": fileURLToPath(
-        new URL("./test/server-only-vacio.ts", import.meta.url),
+        new URL("./test/server-only-empty.ts", import.meta.url),
       ),
     },
   },
@@ -20,7 +20,7 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
     // Los tests de integración (*.int.test.ts) usan la base real:
-    // se corren aparte con `npm run test:integracion`.
+    // se corren aparte con `npm run test:integration`.
     exclude: ["**/node_modules/**", "**/*.int.test.ts"],
   },
 });

@@ -3,11 +3,11 @@ import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { obtenerDb } from "@/lib/db";
-import { COOKIE_IDIOMA, IDIOMA_POR_DEFECTO } from "@/lib/idioma/idiomas";
-import { sincronizarIdiomaDelPerfil } from "@/lib/idioma/perfil";
+import { COOKIE_IDIOMA, IDIOMA_POR_DEFECTO } from "@/lib/i18n/languages";
+import { sincronizarIdiomaDelPerfil } from "@/lib/i18n/profile";
 
 // src/lib/auth/ es el único lugar de la app que conoce a Better Auth.
-// El resto usa verificarSesion() / obtenerSesion() de ./sesion.ts.
+// El resto usa verificarSesion() / obtenerSesion() de ./session.ts.
 
 /**
  * Configuración de Better Auth, sin plugins. Se comparte con la instancia de
@@ -50,7 +50,7 @@ export function configuracionAuth() {
           defaultValue: "America/Argentina/Buenos_Aires",
           input: false,
         },
-        // Se cambia con el selector de idioma (ver src/lib/idioma/acciones.ts).
+        // Se cambia con el selector de idioma (ver src/lib/i18n/actions.ts).
         idioma: {
           type: "string",
           required: true,
@@ -88,7 +88,7 @@ export function configuracionAuth() {
 
     // Solo "Continuar con Google". El login pide los scopes básicos (openid,
     // email, profile). El permiso de Gmail se pide aparte, con el botón
-    // "Conectar Gmail" (ver tokens-correo.ts).
+    // "Conectar Gmail" (ver mail-tokens.ts).
     socialProviders: {
       google: {
         clientId: process.env.GOOGLE_CLIENT_ID ?? "",

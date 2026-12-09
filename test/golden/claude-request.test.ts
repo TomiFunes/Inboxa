@@ -2,10 +2,10 @@
 // single byte unless the prompt is changed on purpose (and evaluated again).
 import type Anthropic from "@anthropic-ai/sdk";
 import { expect, it, vi } from "vitest";
-import { ClasificadorClaude } from "@/lib/ia/clasificador-claude";
-import { LARGO_MAXIMO_CUERPO, prepararMail } from "@/lib/ia/preparar-mail";
-import { descripcionDe } from "@/lib/procesamiento/almacen";
-import { CARPETAS_POR_DEFECTO } from "@/lib/procesamiento/carpetas";
+import { ClasificadorClaude } from "@/lib/ai/claude-classifier";
+import { LARGO_MAXIMO_CUERPO, prepararMail } from "@/lib/ai/prepare-mail";
+import { descripcionDe } from "@/lib/processing/store";
+import { CARPETAS_POR_DEFECTO } from "@/lib/processing/folders";
 import { sampleMail } from "./fixtures";
 
 /** One mail per case the prompt content depends on. */

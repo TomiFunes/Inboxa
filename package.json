@@ -9,12 +9,12 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:integracion": "vitest run --config vitest.integracion.config.mts",
+    "test:integration": "vitest run --config vitest.integration.config.mts",
     "db:migrate": "prisma migrate dev && prisma generate",
     "db:studio": "prisma studio",
     "postinstall": "prisma generate",
-    "eval:exportar": "tsx --conditions=react-server --env-file=.env scripts/eval/exportar.ts",
-    "eval:clasificacion": "tsx --conditions=react-server --env-file=.env scripts/eval/clasificar.ts"
+    "eval:export": "tsx --conditions=react-server --env-file=.env scripts/eval/export.ts",
+    "eval:classification": "tsx --conditions=react-server --env-file=.env scripts/eval/classification.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

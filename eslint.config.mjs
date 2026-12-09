@@ -5,18 +5,18 @@ import nextTs from "eslint-config-next/typescript";
 // Reglas de arquitectura del CLAUDE.md, verificadas por el lint en vez de
 // depender de que alguien se acuerde.
 const soloGmailEnCorreo = {
-  group: ["@/lib/correo/gmail/*", "**/correo/gmail/*"],
+  group: ["@/lib/mail/gmail/*", "**/mail/gmail/*"],
   message:
-    "El código de Gmail solo se usa dentro de src/lib/correo/. Pedí un MailConnector con obtenerConectorDeCorreo().",
+    "El código de Gmail solo se usa dentro de src/lib/mail/. Pedí un MailConnector con obtenerConectorDeCorreo().",
 };
 const soloBetterAuthEnAuth = {
   group: ["better-auth", "better-auth/*"],
   message:
-    "Better Auth solo se importa en src/lib/auth/. Usá verificarSesion() / obtenerSesion() de @/lib/auth/sesion.",
+    "Better Auth solo se importa en src/lib/auth/. Usá verificarSesion() / obtenerSesion() de @/lib/auth/session.",
 };
 const soloAnthropicEnIA = {
   group: ["@anthropic-ai/sdk", "@anthropic-ai/sdk/*"],
-  message: "El SDK de Anthropic solo se importa en src/lib/ia/. Usá un Clasificador.",
+  message: "El SDK de Anthropic solo se importa en src/lib/ai/. Usá un Clasificador.",
 };
 const prohibir = (...patterns) => ({
   "no-restricted-imports": ["error", { patterns }],
@@ -30,11 +30,11 @@ const eslintConfig = defineConfig([
   {
     // scripts/ también: las herramientas de evaluación respetan las mismas reglas.
     files: ["src/**/*.{ts,tsx}", "scripts/**/*.ts"],
-    ignores: ["src/lib/correo/**", "src/lib/auth/**", "src/lib/ia/**"],
+    ignores: ["src/lib/mail/**", "src/lib/auth/**", "src/lib/ai/**"],
     rules: prohibir(soloGmailEnCorreo, soloBetterAuthEnAuth, soloAnthropicEnIA),
   },
   {
-    files: ["src/lib/correo/**/*.{ts,tsx}"],
+    files: ["src/lib/mail/**/*.{ts,tsx}"],
     rules: prohibir(soloBetterAuthEnAuth, soloAnthropicEnIA),
   },
   {
@@ -42,10 +42,10 @@ const eslintConfig = defineConfig([
     rules: prohibir(soloGmailEnCorreo, soloAnthropicEnIA),
   },
   {
-    files: ["src/lib/ia/**/*.{ts,tsx}"],
+    files: ["src/lib/ai/**/*.{ts,tsx}"],
     rules: prohibir(soloGmailEnCorreo, soloBetterAuthEnAuth),
   },
-  // Todo texto visible sale de los diccionarios (src/lib/idioma/textos): un
+  // Todo texto visible sale de los diccionarios (src/lib/i18n/texts): un
   // texto escrito directo en el JSX quedaría sin traducir. Bloque propio: no
   // repite no-restricted-imports, así no reemplaza las reglas de arriba.
   {

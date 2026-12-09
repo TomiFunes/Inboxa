@@ -3,20 +3,20 @@
 import { cleanup, render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { expect, it, vi } from "vitest";
-import { Esqueleto } from "@/app/esqueleto";
-import { VistaLogin, AvisoErrorLogin } from "@/app/login/vista-login";
-import { BotonProcesar } from "@/app/panel/boton-procesar";
-import { FormularioRemitente } from "@/app/panel/formulario-remitente";
-import { ConectarGmail, ListaMails } from "@/app/panel/vista-correo";
-import { VistaPanel } from "@/app/panel/vista-panel";
-import { VistaRemitentes } from "@/app/panel/vista-remitentes";
-import { VistaResumenes } from "@/app/panel/vista-resumenes";
-import { SelectorIdioma } from "@/app/selector-idioma";
-import { VistaInicio } from "@/app/vista-inicio";
-import { textosDe } from "@/lib/idioma/textos";
+import { Esqueleto } from "@/app/skeleton";
+import { VistaLogin, AvisoErrorLogin } from "@/app/login/login-view";
+import { BotonProcesar } from "@/app/panel/process-button";
+import { FormularioRemitente } from "@/app/panel/sender-form";
+import { ConectarGmail, ListaMails } from "@/app/panel/mail-view";
+import { VistaPanel } from "@/app/panel/panel-view";
+import { VistaRemitentes } from "@/app/panel/senders-view";
+import { VistaResumenes } from "@/app/panel/summaries-view";
+import { SelectorIdioma } from "@/app/language-selector";
+import { VistaInicio } from "@/app/home-view";
+import { textosDe } from "@/lib/i18n/texts";
 import { sampleMail, STORED_SUMMARIES } from "./fixtures";
 
-vi.mock("@/lib/auth/cliente", () => ({
+vi.mock("@/lib/auth/client", () => ({
   authCliente: { signIn: { social: vi.fn() }, signOut: vi.fn(), linkSocial: vi.fn() },
 }));
 vi.mock("next/navigation", () => ({

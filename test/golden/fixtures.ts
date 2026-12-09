@@ -1,7 +1,7 @@
 // Fixed data for the golden snapshots. Sample emails stay in Spanish on purpose:
 // they play the part of a real user's inbox.
-import type { Mail } from "@/lib/correo/tipos";
-import type { ContenidoResumen, ResumenGuardado } from "@/lib/resumen/almacen";
+import type { Mail } from "@/lib/mail/types";
+import type { ContenidoResumen, ResumenGuardado } from "@/lib/summary/store";
 
 export function sampleMail(overrides: Partial<Mail> = {}): Mail {
   return {

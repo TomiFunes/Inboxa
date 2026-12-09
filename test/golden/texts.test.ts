@@ -1,7 +1,7 @@
 // Golden: every visible text, as a list of VALUES in declaration order and
 // without keys, so renaming a key does not change it but changing a text does.
 import { expect, it } from "vitest";
-import { textosDe } from "@/lib/idioma/textos";
+import { textosDe } from "@/lib/i18n/texts";
 
 function fingerprint(value: unknown, out: string[]): void {
   if (typeof value === "string") {

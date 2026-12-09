@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { obtenerSesion } from "@/lib/auth/sesion";
-import { obtenerTextos } from "@/lib/idioma/servidor";
-import { Esqueleto } from "../esqueleto";
-import { AvisoErrorLogin, VistaLogin } from "./vista-login";
+import { obtenerSesion } from "@/lib/auth/session";
+import { obtenerTextos } from "@/lib/i18n/server";
+import { Esqueleto } from "../skeleton";
+import { AvisoErrorLogin, VistaLogin } from "./login-view";
 
 // Con Cache Components, lo que lee la request (sesión, idioma, searchParams)
 // va dentro de <Suspense>; mientras tanto se ve el esqueleto, sin palabras.

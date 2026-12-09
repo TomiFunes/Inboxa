@@ -105,12 +105,12 @@ model Verificacion {
 
 // Carpeta en la que Inboxa ordena los mails de un usuario. En Gmail es una
 // etiqueta "Inboxa/<nombre>". El nombre visible NO se guarda: sale de los
-// diccionarios (src/lib/idioma/textos/) según Usuario.idioma, así cambiar de
+// diccionarios (src/lib/i18n/texts/) según Usuario.idioma, así cambiar de
 // idioma solo renombra la etiqueta en Gmail. La `clave` es estable.
 model Carpeta {
   id             String   @id @default(uuid(7))
   usuarioId      String   @map("usuario_id")
-  // "requiere_accion", "informativo"... (ver src/lib/procesamiento/carpetas.ts)
+  // "requiere_accion", "informativo"... (ver src/lib/processing/folders.ts)
   clave          String
   activa         Boolean  @default(true)
   // Si es true, la conversación se etiqueta pero no sale de la bandeja de entrada.

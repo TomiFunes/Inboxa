@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
-import { cambiarIdioma } from "@/lib/idioma/acciones";
-import { obtenerIdioma, obtenerTextos } from "@/lib/idioma/servidor";
-import { SelectorIdioma } from "./selector-idioma";
+import { cambiarIdioma } from "@/lib/i18n/actions";
+import { obtenerIdioma, obtenerTextos } from "@/lib/i18n/server";
+import { SelectorIdioma } from "./language-selector";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // lang="en" es el valor pre-generado; el selector lo corrige en el
-    // navegador según el idioma elegido (ver selector-idioma.tsx).
+    // navegador según el idioma elegido (ver language-selector.tsx).
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}

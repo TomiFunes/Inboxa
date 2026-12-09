@@ -1,6 +1,6 @@
 // Golden: the summary email Inboxa leaves in the user's inbox (subject, text and HTML).
 import { expect, it } from "vitest";
-import { armarResumen } from "@/lib/resumen/armar-resumen";
+import { armarResumen } from "@/lib/summary/build-summary";
 import { FULL_SUMMARY, QUIET_SUMMARY } from "./fixtures";
 
 it.each(["en", "es"] as const)("summary email (%s)", async (language) => {

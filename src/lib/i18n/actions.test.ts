@@ -22,7 +22,7 @@ describe("cambiarIdioma", () => {
 
     await changeLanguage("es");
 
-    expect(fakeCookies.set).toHaveBeenCalledWith("inboxa-idioma", "es", {
+    expect(fakeCookies.set).toHaveBeenCalledWith("inboxa-language", "es", {
       maxAge: 31536000,
       sameSite: "lax",
       path: "/",

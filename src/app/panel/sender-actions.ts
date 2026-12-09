@@ -8,7 +8,7 @@ import { PrismaSenderStore } from "@/lib/senders/prisma-store";
 import { normalizeEmail } from "@/lib/senders/rule";
 
 export type AddSenderState =
-  | { status: "inicial" }
+  | { status: "idle" }
   | { status: "ok" }
   | { status: "error"; message: string };
 
@@ -28,7 +28,7 @@ export async function addSender(
   if (email === null) return { status: "error", message: texts.invalidEmail };
 
   const result = await new PrismaSenderStore().add(user.id, email);
-  if (result === "tope") return { status: "error", message: texts.limit };
+  if (result === "limit") return { status: "error", message: texts.limit };
   refresh();
   return { status: "ok" };
 }

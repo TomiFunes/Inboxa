@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickLanguage, parseLanguage, dateLocale } from "./languages";
+import { LANGUAGE_COOKIE, pickLanguage, parseLanguage, dateLocale } from "./languages";
 
 describe("idiomaValido", () => {
   it("acepta los idiomas soportados", () => {
@@ -38,5 +38,11 @@ describe("localeDeFechas", () => {
   it("usa formato estadounidense en inglés y argentino en español", () => {
     expect(dateLocale("en")).toBe("en-US");
     expect(dateLocale("es")).toBe("es-AR");
+  });
+});
+
+describe("LANGUAGE_COOKIE", () => {
+  it("is named in English", () => {
+    expect(LANGUAGE_COOKIE).toBe("inboxa-language");
   });
 });

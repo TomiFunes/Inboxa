@@ -17,7 +17,7 @@ export function addressOf(from: string): string | null {
 
 /**
  * Lo que eligió el usuario manda sobre la IA: un remitente de su lista va a
- * `personal` con confianza alta. La excepción es `requiere_accion`, que gana
+ * `personal` con confianza alta. La excepción es `action_required`, que gana
  * porque además aparece primero en el resumen. Se conservan quePide y plazo.
  */
 export function applyPersonalSenders(
@@ -25,8 +25,8 @@ export function applyPersonalSenders(
   from: string,
   personalSenders: ReadonlySet<string>,
 ): Classification {
-  if (classification.folder === "requiere_accion") return classification;
+  if (classification.folder === "action_required") return classification;
   const address = addressOf(from);
   if (address === null || !personalSenders.has(address)) return classification;
-  return { ...classification, folder: "personal", confidence: "alta" };
+  return { ...classification, folder: "personal", confidence: "high" };
 }

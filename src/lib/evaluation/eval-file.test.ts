@@ -50,11 +50,11 @@ describe("armarArchivo", () => {
     const evalFile = buildEvalFile([mail("a", 8)]);
 
     expect(evalFile.folders.map((c) => c.key)).toEqual([
-      "requiere_accion",
-      "por_responder",
-      "informativo",
-      "administracion",
-      "notificaciones",
+      "action_required",
+      "to_reply",
+      "fyi",
+      "admin",
+      "notifications",
       "newsletters",
       "personal",
     ]);
@@ -134,6 +134,6 @@ describe("leerArchivo", () => {
     expect(read).toThrow(EvalFileError);
     expect(read).toThrow(/m7/);
     expect(read).toThrow(/facturas/);
-    expect(read).toThrow(/requiere_accion/);
+    expect(read).toThrow(/action_required/);
   });
 });

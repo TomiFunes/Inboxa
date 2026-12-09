@@ -15,10 +15,10 @@ export type Metrics = {
   failed: number;
   hits: number;
   byFolder: Partial<Record<FolderKey, { total: number; hits: number }>>;
-  /** Confianza distinta de "alta": en el producto quedan en la bandeja. */
+  /** Confianza distinta de "high": en el producto quedan en la bandeja. */
   uncertain: number;
   /**
-   * Debían quedar en la bandeja (requiere_accion, personal) y la IA los habría
+   * Debían quedar en la bandeja (action_required, personal) y la IA los habría
    * sacado: el peor error, porque esconde un mail importante.
    */
   wronglyMoved: CaseResult[];
@@ -48,7 +48,7 @@ export function computeMetrics(results: CaseResult[]): Metrics {
     }
     const expected = r.evalCase.expectedFolder;
     const hit = r.got.folder === expected;
-    const isHigh = r.got.confidence === "alta";
+    const isHigh = r.got.confidence === "high";
     const leavesInbox = isHigh && folderMoves(r.got.folder);
     const folderStats = (m.byFolder[expected] ??= { total: 0, hits: 0 });
 

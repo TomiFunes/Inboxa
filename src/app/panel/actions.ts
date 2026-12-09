@@ -12,7 +12,7 @@ import { resultMessage } from "@/lib/processing/result-message";
 
 export type ProcessingState =
   | { status: "ok"; message: string }
-  | { status: "reconectar" }
+  | { status: "reconnect" }
   | { status: "error"; message: string };
 
 /** Botón "Procesar ahora": clasifica y ordena la bandeja del usuario. */
@@ -30,7 +30,7 @@ export async function processNow(): Promise<ProcessingState> {
       { id: user.id, timeZone: user.timeZone },
       profileLanguage,
     );
-    if (!run) return { status: "reconectar" };
+    if (!run) return { status: "reconnect" };
     // Vuelve a renderizar el panel: la lista no debe mostrar lo que se movió,
     // y el resumen nuevo tiene que aparecer.
     refresh();
@@ -39,12 +39,12 @@ export async function processNow(): Promise<ProcessingState> {
     return {
       status: "ok",
       message:
-        run.summary === "fallo"
+        run.summary === "failed"
           ? `${message}. ${textsFor(uiLanguage).summary.couldNotDeliver}`
           : message,
     };
   } catch (error) {
-    if (error instanceof MailConnectionError) return { status: "reconectar" };
+    if (error instanceof MailConnectionError) return { status: "reconnect" };
     // El detalle (qué variable falta, qué respondió la API) va solo al log del
     // servidor: al usuario le sirve saber qué pasó, no el mensaje interno.
     console.error("[procesamiento] no se pudo procesar la bandeja", error);

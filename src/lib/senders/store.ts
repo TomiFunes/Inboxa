@@ -3,7 +3,7 @@ export const MAX_PERSONAL_SENDERS = 200;
 
 export type PersonalSender = { id: string; email: string };
 
-export type AddResult = "agregado" | "ya-estaba" | "tope";
+export type AddResult = "added" | "already-added" | "limit";
 
 /** Las direcciones que el usuario marcó como personales. Los emails llegan ya normalizados. */
 export interface SenderStore {
@@ -34,10 +34,10 @@ export class InMemorySenderStore implements SenderStore {
 
   async add(userId: string, email: string): Promise<AddResult> {
     const userRows = this.rows.filter((f) => f.userId === userId);
-    if (userRows.some((f) => f.email === email)) return "ya-estaba";
-    if (userRows.length >= this.limit) return "tope";
+    if (userRows.some((f) => f.email === email)) return "already-added";
+    if (userRows.length >= this.limit) return "limit";
     this.rows.push({ id: crypto.randomUUID(), userId, email });
-    return "agregado";
+    return "added";
   }
 
   async remove(userId: string, id: string) {

@@ -38,25 +38,25 @@ describe("aplicarRemitentesPersonales", () => {
   ): Classification => ({ folder, confidence, ask: "Revisar los CV", deadline: "viernes" });
 
   test("un remitente de la lista va a personal con confianza alta y conserva lo que pide", () => {
-    expect(applyPersonalSenders(classification("informativo", "baja"), from, personalSenders)).toEqual(
-      { folder: "personal", confidence: "alta", ask: "Revisar los CV", deadline: "viernes" },
+    expect(applyPersonalSenders(classification("fyi", "low"), from, personalSenders)).toEqual(
+      { folder: "personal", confidence: "high", ask: "Revisar los CV", deadline: "viernes" },
     );
   });
 
-  test("si la IA dijo requiere_accion, gana la IA", () => {
-    const original = classification("requiere_accion", "media");
+  test("si la IA dijo action_required, gana la IA", () => {
+    const original = classification("action_required", "medium");
     expect(applyPersonalSenders(original, from, personalSenders)).toEqual(original);
   });
 
   test("si la IA no pudo clasificar, igual va a personal", () => {
-    expect(applyPersonalSenders(classification(null, "baja"), from, personalSenders)).toMatchObject({
+    expect(applyPersonalSenders(classification(null, "low"), from, personalSenders)).toMatchObject({
       folder: "personal",
-      confidence: "alta",
+      confidence: "high",
     });
   });
 
   test("un remitente fuera de la lista no cambia nada", () => {
-    const original = classification("newsletters", "alta");
+    const original = classification("newsletters", "high");
     expect(applyPersonalSenders(original, "Promo <promo@tienda.com>", personalSenders)).toEqual(
       original,
     );

@@ -23,7 +23,7 @@ const formWith = (email: string) => {
   form.set("email", email);
   return form;
 };
-const initial = { status: "inicial" } as const;
+const initial = { status: "idle" } as const;
 
 describe("acciones de remitentes personales", () => {
   beforeEach(() => {
@@ -33,14 +33,14 @@ describe("acciones de remitentes personales", () => {
   });
 
   it("agrega la dirección normalizada para el usuario de la sesión", async () => {
-    store.add.mockResolvedValue("agregado");
+    store.add.mockResolvedValue("added");
     expect(await addSender(initial, formWith(" Mili@Gmail.com "))).toEqual({ status: "ok" });
     expect(store.add).toHaveBeenCalledWith("u1", "mili@gmail.com");
     expect(cache.refresh).toHaveBeenCalled();
   });
 
   it("uno repetido no es un error", async () => {
-    store.add.mockResolvedValue("ya-estaba");
+    store.add.mockResolvedValue("already-added");
     expect(await addSender(initial, formWith("mili@gmail.com"))).toEqual({ status: "ok" });
   });
 
@@ -58,7 +58,7 @@ describe("acciones de remitentes personales", () => {
 
   it("al llegar al tope avisa en el idioma de la interfaz", async () => {
     language.getLanguage.mockResolvedValue("es");
-    store.add.mockResolvedValue("tope");
+    store.add.mockResolvedValue("limit");
     expect(await addSender(initial, formWith("a@b.com"))).toEqual({
       status: "error",
       message: textsFor("es").senders.limit,

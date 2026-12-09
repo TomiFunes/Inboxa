@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Mail } from "@/lib/mail/types";
 import { prepareMail } from "@/lib/ai/prepare-mail";
-import { DEFAULT_FOLDERS, type FolderKey } from "@/lib/processing/folders";
+import { DEFAULT_FOLDERS, FOLDER_KEYS, type FolderKey } from "@/lib/processing/folders";
 
 /** Un mail tal como lo ve la IA, más la carpeta que el usuario dice que corresponde. */
 export type EvalMail = {
@@ -30,8 +30,6 @@ export class EvalFileError extends Error {
     this.name = "EvalFileError";
   }
 }
-
-const FOLDER_KEYS = DEFAULT_FOLDERS.map((c) => c.key);
 
 /**
  * Elige qué mails evaluar como lo haría el producto: el más nuevo de cada

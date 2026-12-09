@@ -45,7 +45,7 @@ describe("mailsDeLasUltimas24Horas", () => {
       insertIntoInbox: async () => "x",
     };
     expect(await mailsFromLast24Hours(broken, { now })).toEqual({
-      status: "reconectar",
+      status: "reconnect",
     });
   });
 

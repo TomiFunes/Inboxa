@@ -1,7 +1,7 @@
 import "server-only";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { getDb } from "@/lib/db";
-import { DEFAULT_FOLDERS, type FolderKey } from "./folders";
+import { DEFAULT_FOLDERS, parseFolderKey } from "./folders";
 import {
   descriptionOf,
   type ProcessingStore,
@@ -14,6 +14,9 @@ export class PrismaProcessingStore implements ProcessingStore {
   constructor(private readonly db: PrismaClient = getDb()) {}
 
   async ensureFolders(userId: string): Promise<StoredFolder[]> {
+    // Old keys mean the data migration is missing: fail before writing anything.
+    const existing = await this.db.folder.findMany({ where: { userId }, select: { key: true } });
+    for (const { key } of existing) parseFolderKey(key);
     // upsert con update vacío: crea la que falta y no toca la que ya existe.
     await Promise.all(
       DEFAULT_FOLDERS.map((definition) =>
@@ -35,7 +38,7 @@ export class PrismaProcessingStore implements ProcessingStore {
     });
     return folders.map((c) => ({
       id: c.id,
-      key: c.key as FolderKey,
+      key: parseFolderKey(c.key),
       description: descriptionOf(c.key),
       staysInInbox: c.staysInInbox,
       externalId: c.externalId,

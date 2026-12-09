@@ -63,7 +63,7 @@ describe("autenticación (integración)", () => {
     // testUtils crea sesiones sin una request real (el hook recibe contexto
     // null), así que se llama al hook con un contexto que trae la cookie.
     const afterHook = authConfig().databaseHooks.session.create.after;
-    const context = { getCookie: (name: string) => (name === "inboxa-idioma" ? "es" : null) };
+    const context = { getCookie: (name: string) => (name === "inboxa-language" ? "es" : null) };
 
     await afterHook(
       { userId: userId } as Parameters<typeof afterHook>[0],

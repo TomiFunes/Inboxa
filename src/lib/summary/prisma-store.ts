@@ -2,7 +2,7 @@ import "server-only";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { getDb } from "@/lib/db";
 import type { SummaryStore, SummaryData, StoredSummary } from "./store";
-import { toStoredContent, readStoredContent } from "./stored-content";
+import { readStoredContent, type StoredContent } from "./stored-content";
 
 /** El almacén real: tabla `resumenes` (y `mails_procesados.resumen_id`). */
 export class PrismaSummaryStore implements SummaryStore {
@@ -21,7 +21,9 @@ export class PrismaSummaryStore implements SummaryStore {
     // En una transacción: o queda el resumen con sus mails vinculados, o nada.
     return this.db.$transaction(async (tx) => {
       const summary = await tx.summary.create({
-        data: { userId, ...data, content: toStoredContent(data.content) },
+        // The content is saved as it is (v2); `satisfies` breaks the build if it
+        // ever stops matching what readStoredContent reads.
+        data: { userId, ...data, content: data.content satisfies StoredContent },
         select: { id: true },
       });
       if (mailIds.length > 0) {

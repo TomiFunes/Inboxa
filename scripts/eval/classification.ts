@@ -11,8 +11,8 @@ import { ClaudeClassifier } from "@/lib/ai/claude-classifier";
 import { parseLanguage } from "@/lib/i18n/languages";
 import { DEFAULT_FOLDERS } from "@/lib/processing/folders";
 
-const EVAL_FILE_PATH = "evals/clasificacion/mails.local.json";
-const RESULTS_DIR = "evals/clasificacion/resultados";
+const EVAL_FILE_PATH = "evals/classification/mails.local.json";
+const RESULTS_DIR = "evals/classification/results";
 
 async function main() {
   const args = readCliArgs(process.argv.slice(2));

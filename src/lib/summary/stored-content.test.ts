@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { SummaryContent } from "./store";
-import { toStoredContent, readStoredContent } from "./stored-content";
+import { readStoredContent } from "./stored-content";
 
-// The JSON exactly as `guardar` has been saving it in `resumenes.contenido`.
-// Its keys are written as strings on purpose: renaming the code must not rename them.
+// v1: the JSON exactly as it was saved in `resumenes.contenido` before the English
+// rename. Old rows keep this shape, so the reader must keep accepting it.
 const STORED = {
   "requiereAccion": [
     {
@@ -58,7 +58,7 @@ const CONTENT: SummaryContent = {
       subject: "Aprobar presupuesto",
       ask: "Aprobar el presupuesto",
       deadline: "viernes",
-      folder: "requiere_accion",
+      folder: "action_required",
       link: "https://mail.google.com/mail/u/0/#all/t1",
     },
   ],
@@ -69,11 +69,11 @@ const CONTENT: SummaryContent = {
       subject: "¿Almorzamos?",
       ask: "Confirmar",
       deadline: null,
-      folder: "por_responder",
+      folder: "to_reply",
       link: "https://mail.google.com/mail/u/0/#all/t2",
     },
   ],
-  sorted: { informativo: 2, notificaciones: 5 },
+  sorted: { fyi: 2, notifications: 5 },
   uncertain: [
     {
       mailId: "m3",
@@ -90,19 +90,66 @@ const CONTENT: SummaryContent = {
       subject: "Resumen de cuenta",
       ask: "",
       deadline: null,
-      folder: "administracion",
+      folder: "admin",
       link: "https://mail.google.com/mail/u/0/#all/t4",
     },
   ],
 };
 
+// v2: what is saved since the rename, the SummaryContent as it is.
+const STORED_V2 = {
+  "actionRequired": [
+    {
+      "mailId": "m1",
+      "sender": "Ana",
+      "subject": "Aprobar presupuesto",
+      "ask": "Aprobar el presupuesto",
+      "deadline": "viernes",
+      "folder": "action_required",
+      "link": "https://mail.google.com/mail/u/0/#all/t1",
+    },
+  ],
+  "toReply": [
+    {
+      "mailId": "m2",
+      "sender": "Lucía",
+      "subject": "¿Almorzamos?",
+      "ask": "Confirmar",
+      "deadline": null,
+      "folder": "to_reply",
+      "link": "https://mail.google.com/mail/u/0/#all/t2",
+    },
+  ],
+  "sorted": { "fyi": 2, "notifications": 5 },
+  "uncertain": [
+    {
+      "mailId": "m3",
+      "sender": "x@ejemplo.com",
+      "subject": "Re: lo que hablamos",
+      "ask": "",
+      "deadline": null,
+      "folder": null,
+      "link": "https://mail.google.com/mail/u/0/#all/t3",
+    },
+    {
+      "mailId": "m4",
+      "sender": "Banco",
+      "subject": "Resumen de cuenta",
+      "ask": "",
+      "deadline": null,
+      "folder": "admin",
+      "link": "https://mail.google.com/mail/u/0/#all/t4",
+    },
+  ],
+};
+
 describe("stored summary content", () => {
-  it("reads the stored JSON exactly as it is saved today", () => {
+  it("reads a summary saved before the rename", () => {
     expect(readStoredContent(STORED)).toStrictEqual(CONTENT);
   });
 
-  it("writes the same JSON shape it reads", () => {
-    expect(toStoredContent(CONTENT)).toStrictEqual(STORED);
+  it("reads the new shape", () => {
+    expect(readStoredContent(STORED_V2)).toStrictEqual(CONTENT);
   });
 
   it("rejects an unknown shape", () => {
@@ -112,5 +159,10 @@ describe("stored summary content", () => {
   it("rejects an unknown folder key", () => {
     const line = { ...STORED["dudosos"][0], "carpeta": "inventada" };
     expect(() => readStoredContent({ ...STORED, "dudosos": [line] })).toThrow(/resumenes\.contenido/);
+  });
+
+  it("rejects an unknown folder key in the new shape", () => {
+    const line = { ...STORED_V2["uncertain"][0], "folder": "requiere_accion" };
+    expect(() => readStoredContent({ ...STORED_V2, "uncertain": [line] })).toThrow(/resumenes\.contenido/);
   });
 });

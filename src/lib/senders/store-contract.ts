@@ -19,8 +19,8 @@ export function senderStoreContract(name: string, create: CreateSenderStore) {
 
     test("agrega y lista ordenado por email", async () => {
       const { store, userId } = await create();
-      expect(await store.add(userId, "zoe@x.com")).toBe("agregado");
-      expect(await store.add(userId, "ana@x.com")).toBe("agregado");
+      expect(await store.add(userId, "zoe@x.com")).toBe("added");
+      expect(await store.add(userId, "ana@x.com")).toBe("added");
       expect((await store.list(userId)).map((r) => r.email)).toEqual([
         "ana@x.com",
         "zoe@x.com",
@@ -30,7 +30,7 @@ export function senderStoreContract(name: string, create: CreateSenderStore) {
     test("uno repetido no se duplica", async () => {
       const { store, userId } = await create();
       await store.add(userId, "ana@x.com");
-      expect(await store.add(userId, "ana@x.com")).toBe("ya-estaba");
+      expect(await store.add(userId, "ana@x.com")).toBe("already-added");
       expect(await store.list(userId)).toHaveLength(1);
     });
 
@@ -40,7 +40,7 @@ export function senderStoreContract(name: string, create: CreateSenderStore) {
         store.add(userId, "ana@x.com"),
         store.add(userId, "ana@x.com"),
       ]);
-      expect(results.sort()).toEqual(["agregado", "ya-estaba"]);
+      expect(results.sort()).toEqual(["added", "already-added"]);
       expect(await store.list(userId)).toHaveLength(1);
     });
 
@@ -48,9 +48,9 @@ export function senderStoreContract(name: string, create: CreateSenderStore) {
       const { store, userId } = await create({ limit: 2 });
       await store.add(userId, "a@x.com");
       await store.add(userId, "b@x.com");
-      expect(await store.add(userId, "c@x.com")).toBe("tope");
+      expect(await store.add(userId, "c@x.com")).toBe("limit");
       // Uno que ya estaba no choca con el tope.
-      expect(await store.add(userId, "a@x.com")).toBe("ya-estaba");
+      expect(await store.add(userId, "a@x.com")).toBe("already-added");
       expect(await store.list(userId)).toHaveLength(2);
     });
 

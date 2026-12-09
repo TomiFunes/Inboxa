@@ -16,7 +16,7 @@ export function AddSenderForm({
   addingText: string;
 }) {
   const [state, add, adding] = useActionState<AddSenderState, FormData>(action, {
-    status: "inicial",
+    status: "idle",
   });
 
   return (

@@ -10,6 +10,12 @@ import {
 } from "./classifier";
 import { instructions, mailAsText } from "./instructions";
 import type { AiMail } from "./prepare-mail";
+import {
+  WIRE_CONFIDENCES,
+  fromWireConfidence,
+  fromWireFolderKey,
+  toWireFolderKey,
+} from "./wire";
 
 /** Tokens usados, separados por cómo se cobran. */
 export type TokenUsage = {
@@ -19,7 +25,7 @@ export type TokenUsage = {
   output: number;
 };
 
-const UNCERTAIN: Classification = { folder: null, confidence: "baja", ask: "", deadline: null };
+const UNCERTAIN: Classification = { folder: null, confidence: "low", ask: "", deadline: null };
 
 /**
  * Clasifica con la API de Claude, una llamada por mail, con salida
@@ -34,10 +40,10 @@ export class ClaudeClassifier implements Classifier {
   constructor({ model, client }: { model?: string; client?: Anthropic } = {}) {
     // El modelo se elige por entorno (no hay ningún ID de modelo en el código)
     // para poder comparar Opus y Haiku sin tocar nada.
-    const chosen = model ?? process.env.CLAUDE_MODELO_CLASIFICACION;
+    const chosen = model ?? process.env.CLAUDE_CLASSIFICATION_MODEL;
     if (!chosen) {
       throw new AiConfigurationError(
-        "Falta la variable de entorno CLAUDE_MODELO_CLASIFICACION (ver .env.example).",
+        "Missing CLAUDE_CLASSIFICATION_MODEL (it used to be called CLAUDE_MODELO_CLASIFICACION; see .env.example).",
       );
     }
     this.model = chosen;
@@ -50,14 +56,16 @@ export class ClaudeClassifier implements Classifier {
     folders: AiFolder[],
     language: Language,
   ): Promise<Classification> {
-    const keys = folders.map((c) => c.key);
+    // Claude sees the folders with their wire keys (see wire.ts).
+    const wireFolders = folders.map((c) => ({ ...c, key: toWireFolderKey(c.key) }));
+    const wireKeys = wireFolders.map((c) => c.key);
     // El enum se arma con las carpetas de esta llamada: así la API solo puede
     // devolver claves que existen.
     // The schema keys are strings on purpose: they are part of what Claude
     // sees, so renaming the code must not rename them.
     const schema = z.object({
-      "carpeta": z.enum(keys as [string, ...string[]]),
-      "confianza": z.enum(["alta", "media", "baja"]),
+      "carpeta": z.enum(wireKeys as [string, ...string[]]),
+      "confianza": z.enum(WIRE_CONFIDENCES),
       "quePide": z.string(),
       "plazo": z.string().nullable(),
     });
@@ -70,7 +78,7 @@ export class ClaudeClassifier implements Classifier {
         system: [
           {
             type: "text",
-            text: instructions(folders, language),
+            text: instructions(wireFolders, language),
             // Las instrucciones son iguales para todos los mails: con caché,
             // desde el segundo mail se cobran a una fracción del precio.
             cache_control: { type: "ephemeral" },
@@ -114,10 +122,10 @@ export class ClaudeClassifier implements Classifier {
       return { ...UNCERTAIN };
     }
     const output = response.parsed_output;
-    if (!output || !keys.includes(output["carpeta"])) return { ...UNCERTAIN };
+    if (!output || !wireKeys.includes(output["carpeta"])) return { ...UNCERTAIN };
     return {
-      folder: output["carpeta"],
-      confidence: output["confianza"],
+      folder: fromWireFolderKey(output["carpeta"]),
+      confidence: fromWireConfidence(output["confianza"]),
       ask: output["quePide"],
       deadline: output["plazo"],
     };

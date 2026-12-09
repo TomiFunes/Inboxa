@@ -56,7 +56,7 @@ export type RunMail = {
   link: string;
 };
 
-type Action = "mover" | "marcar" | "nada";
+type Action = "move" | "tag" | "none";
 
 /**
  * Clasifica con IA los mails nuevos de la bandeja de entrada y los ordena.
@@ -137,8 +137,8 @@ export async function processInbox(
       link: mail.link,
     });
     result.processed++;
-    if (action === "mover") result.moved++;
-    if (folder === null || classification.confidence !== "alta") {
+    if (action === "move") result.moved++;
+    if (folder === null || classification.confidence !== "high") {
       result.uncertain++;
     } else {
       result.byFolder[folder.key] = (result.byFolder[folder.key] ?? 0) + 1;
@@ -209,10 +209,10 @@ function decideAction(
   folder: StoredFolder | null,
   threadIsProtected: boolean,
 ): Action {
-  if (folder === null) return "nada";
+  if (folder === null) return "none";
   const shouldMove =
-    classification.confidence === "alta" && !folder.staysInInbox && !threadIsProtected;
-  return shouldMove ? "mover" : "marcar";
+    classification.confidence === "high" && !folder.staysInInbox && !threadIsProtected;
+  return shouldMove ? "move" : "tag";
 }
 
 async function applyAndSave(
@@ -227,9 +227,9 @@ async function applyAndSave(
   // Primero el proveedor y después el registro: si el proveedor falla, el mail
   // no queda registrado y la próxima corrida lo reintenta.
   if (folder?.externalId) {
-    if (action === "mover") {
+    if (action === "move") {
       await connector.moveThreadToFolder(mail.threadId, folder.externalId);
-    } else if (action === "marcar") {
+    } else if (action === "tag") {
       await connector.tagThreadWithFolder(mail.threadId, folder.externalId);
     }
   }
@@ -240,7 +240,7 @@ async function applyAndSave(
     confidence: classification.confidence,
     ask: classification.ask,
     deadline: classification.deadline,
-    moved: action === "mover",
+    moved: action === "move",
     sender: mail.from,
     subject: mail.subject,
     receivedAt: mail.date,

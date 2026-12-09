@@ -8,7 +8,7 @@ const line = (options: Partial<SummaryLine> = {}): SummaryLine => ({
   subject: "Presupuesto Q1",
   ask: "approve the budget",
   deadline: "Friday",
-  folder: "requiere_accion",
+  folder: "action_required",
   link: "https://mail.google.com/mail/?authuser=yo%40x.com#all/h1",
   ...options,
 });
@@ -58,7 +58,7 @@ describe("armarResumen", () => {
   });
 
   test("sin nada urgente: asunto y una sola línea que lo dicen", () => {
-    const r = buildSummary(content({ sorted: { notificaciones: 3 } }), "en", "2026-12-08");
+    const r = buildSummary(content({ sorted: { notifications: 3 } }), "en", "2026-12-08");
 
     expect(r.subject).toBe("Inboxa — nothing urgent · Dec 8");
     expect(r.text).toContain("Nothing urgent today.");
@@ -74,7 +74,7 @@ describe("armarResumen", () => {
 
   test("lo ordenado solo muestra cantidades con el nombre de cada carpeta", () => {
     const r = buildSummary(
-      content({ sorted: { newsletters: 9, notificaciones: 14 } }),
+      content({ sorted: { newsletters: 9, notifications: 14 } }),
       "en",
       "2026-12-08",
     );

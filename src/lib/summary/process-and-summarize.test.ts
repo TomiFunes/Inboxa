@@ -26,8 +26,8 @@ function setup(mails: Omit<Mail, "link">[]) {
   const deps = {
     connector,
     classifier: new FakeClassifier(() => ({
-      folder: "notificaciones",
-      confidence: "alta" as const,
+      folder: "notifications",
+      confidence: "high" as const,
       ask: "",
       deadline: null,
     })),
@@ -51,7 +51,7 @@ describe("procesarYResumir", () => {
 
     const r = await processAndSummarize(USER, "en", deps);
 
-    expect(r.summary).toBe("entregado");
+    expect(r.summary).toBe("delivered");
     expect(r.processing.processed).toBe(1);
     expect(connector.inserted()).toHaveLength(1);
   });
@@ -66,7 +66,7 @@ describe("procesarYResumir", () => {
       now: () => new Date(Date.now() + 120_000),
     });
 
-    expect(second.summary).toBe("sin-mails");
+    expect(second.summary).toBe("no-mails");
     expect(second.processing.processed).toBe(0);
     expect(connector.inserted()).toHaveLength(1);
     // Y el resumen sigue en la bandeja de entrada.
@@ -78,7 +78,7 @@ describe("procesarYResumir", () => {
 
     const r = await processAndSummarize(USER, "en", deps);
 
-    expect(r.summary).toBe("sin-mails");
+    expect(r.summary).toBe("no-mails");
     expect(connector.inserted()).toEqual([]);
   });
 
@@ -90,7 +90,7 @@ describe("procesarYResumir", () => {
 
     const r = await processAndSummarize(USER, "en", deps);
 
-    expect(r.summary).toBe("fallo");
+    expect(r.summary).toBe("failed");
     expect(r.processing.processed).toBe(1);
     expect(connector.foldersOf("a")).not.toContain("INBOX");
   });

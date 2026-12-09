@@ -11,7 +11,7 @@ const evalCase = (id: string): LabeledCase => ({
   body: "Hola",
   expectedFolder: "newsletters",
 });
-const ok: Classification = { folder: "newsletters", confidence: "alta", ask: "", deadline: null };
+const ok: Classification = { folder: "newsletters", confidence: "high", ask: "", deadline: null };
 
 test("clasifica el primero solo y después el resto, en orden", async () => {
   const order: string[] = [];

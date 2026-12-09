@@ -6,7 +6,7 @@ import { ClaudeClassifier } from "./claude-classifier";
 import type { AiMail } from "./prepare-mail";
 
 const folders: AiFolder[] = [
-  { key: "administracion", description: "facturas, pagos, RR. HH." },
+  { key: "admin", description: "facturas, pagos, RR. HH." },
   { key: "newsletters", description: "boletines y promociones" },
 ];
 
@@ -51,15 +51,15 @@ const VALID_WIRE = {
 };
 // Lo que devuelve el clasificador.
 const VALID = {
-  folder: "administracion",
-  confidence: "alta",
+  folder: "admin",
+  confidence: "high",
   ask: "Pagar la factura",
   deadline: "15/12",
 };
-const UNCERTAIN = { folder: null, confidence: "baja", ask: "", deadline: null };
+const UNCERTAIN = { folder: null, confidence: "low", ask: "", deadline: null };
 
 beforeEach(() => {
-  vi.stubEnv("CLAUDE_MODELO_CLASIFICACION", "modelo-x");
+  vi.stubEnv("CLAUDE_CLASSIFICATION_MODEL", "modelo-x");
   vi.spyOn(console, "info").mockImplementation(() => {});
 });
 afterEach(() => {
@@ -75,14 +75,14 @@ describe("ClasificadorClaude", () => {
   });
 
   test("sin variable de entorno lanza ErrorDeConfiguracionIA", () => {
-    vi.stubEnv("CLAUDE_MODELO_CLASIFICACION", "");
+    vi.stubEnv("CLAUDE_CLASSIFICATION_MODEL", "");
     const { client } = fakeClient(() => response(VALID_WIRE));
     expect(() => new ClaudeClassifier({ client })).toThrow(AiConfigurationError);
-    expect(() => new ClaudeClassifier({ client })).toThrow(/CLAUDE_MODELO_CLASIFICACION/);
+    expect(() => new ClaudeClassifier({ client })).toThrow(/CLAUDE_CLASSIFICATION_MODEL/);
   });
 
   test("el error por falta de modelo remite a .env.example, sin IDs de modelo", () => {
-    vi.stubEnv("CLAUDE_MODELO_CLASIFICACION", "");
+    vi.stubEnv("CLAUDE_CLASSIFICATION_MODEL", "");
     const { client } = fakeClient(() => response(VALID_WIRE));
     expect(() => new ClaudeClassifier({ client })).toThrow(/.env.example/);
     expect(() => new ClaudeClassifier({ client })).not.toThrow(/claude-/);
@@ -146,6 +146,53 @@ describe("ClasificadorClaude", () => {
     expect(
       await new ClaudeClassifier({ client }).classify(mail("X"), folders, "es"),
     ).toEqual(UNCERTAIN);
+  });
+
+  test("explains the renamed model variable", () => {
+    vi.stubEnv("CLAUDE_CLASSIFICATION_MODEL", "");
+    // The old name is not read anymore, even when it is still set.
+    vi.stubEnv("CLAUDE_MODELO_CLASIFICACION", "modelo-viejo");
+    const { client } = fakeClient(() => response(VALID_WIRE));
+    expect(() => new ClaudeClassifier({ client })).toThrow(/CLAUDE_CLASSIFICATION_MODEL/);
+    expect(() => new ClaudeClassifier({ client })).toThrow(/CLAUDE_MODELO_CLASIFICACION/);
+  });
+
+  test("maps every wire answer", async () => {
+    const keys = [
+      ["action_required", "requiere_accion"],
+      ["to_reply", "por_responder"],
+      ["fyi", "informativo"],
+      ["admin", "administracion"],
+      ["notifications", "notificaciones"],
+      ["newsletters", "newsletters"],
+      ["personal", "personal"],
+    ] as const;
+    const confidences = [
+      ["high", "alta"],
+      ["medium", "media"],
+      ["low", "baja"],
+    ] as const;
+    const all: AiFolder[] = keys.map(([key]) => ({ key, description: "d" }));
+    for (const [key, wireKey] of keys) {
+      for (const [confidence, wireConfidence] of confidences) {
+        const { client } = fakeClient(() =>
+          response({ "carpeta": wireKey, "confianza": wireConfidence, "quePide": "a", "plazo": "p" }),
+        );
+        expect(await new ClaudeClassifier({ client }).classify(mail("X"), all, "es")).toEqual({
+          folder: key,
+          confidence,
+          ask: "a",
+          deadline: "p",
+        });
+      }
+    }
+  });
+
+  test("a wire key outside the requested folders is uncertain", async () => {
+    const { client } = fakeClient(() => response({ ...VALID_WIRE, "carpeta": "personal" }));
+    expect(
+      await new ClaudeClassifier({ client }).classify(mail("X"), folders, "es"),
+    ).toEqual({ folder: null, confidence: "low", ask: "", deadline: null });
   });
 
   test.each([

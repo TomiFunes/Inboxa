@@ -50,11 +50,11 @@ export const en = {
   },
   // Nombres de las carpetas (y de las etiquetas "Inboxa/…" en Gmail).
   folders: {
-    requiere_accion: "Action required",
-    por_responder: "To reply",
-    informativo: "FYI",
-    administracion: "Admin",
-    notificaciones: "Notifications",
+    action_required: "Action required",
+    to_reply: "To reply",
+    fyi: "FYI",
+    admin: "Admin",
+    notifications: "Notifications",
     newsletters: "Newsletters & promotions",
     personal: "Personal",
   } satisfies Record<FolderKey, string>,

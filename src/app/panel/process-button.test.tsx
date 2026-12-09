@@ -52,7 +52,7 @@ describe("BotonProcesar", () => {
   });
 
   it("con reconectar, muestra el aviso de reconexión", async () => {
-    renderButton(async () => ({ status: "reconectar" }));
+    renderButton(async () => ({ status: "reconnect" }));
     fireEvent.click(button());
     await screen.findByText("aviso de reconexión");
   });

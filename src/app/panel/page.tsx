@@ -40,7 +40,7 @@ async function Panel({ searchParams }: Pick<PageProps<"/panel">, "searchParams">
   return (
     <PanelView name={user.name} workStartTime={user.workStartTime} texts={texts.panel}>
       {/* Gmail puede tardar: el saludo se muestra ya y los mails llegan después. */}
-      <Suspense fallback={<Skeleton variant="bloque" />}>
+      <Suspense fallback={<Skeleton variant="block" />}>
         <MailSection
           userId={user.id}
           timeZone={user.timeZone}
@@ -49,7 +49,7 @@ async function Panel({ searchParams }: Pick<PageProps<"/panel">, "searchParams">
           texts={texts}
         />
       </Suspense>
-      <Suspense fallback={<Skeleton variant="bloque" />}>
+      <Suspense fallback={<Skeleton variant="block" />}>
         <SendersSection userId={user.id} texts={texts} />
       </Suspense>
     </PanelView>
@@ -71,11 +71,11 @@ async function MailSection({
 }) {
   const connector = await getMailConnector(userId);
   if (!connector) {
-    return <ConnectGmail reason={returnedWithError ? "error" : "nuevo"} texts={texts} />;
+    return <ConnectGmail reason={returnedWithError ? "error" : "new"} texts={texts} />;
   }
   const result = await mailsFromLast24Hours(connector);
-  if (result.status === "reconectar") {
-    return <ConnectGmail reason="reconectar" texts={texts} />;
+  if (result.status === "reconnect") {
+    return <ConnectGmail reason="reconnect" texts={texts} />;
   }
   return (
     <>
@@ -83,9 +83,9 @@ async function MailSection({
         action={processNow}
         text={texts.processNow.button}
         processingText={texts.processNow.processing}
-        reconnectNotice={<ConnectGmail reason="reconectar" texts={texts} />}
+        reconnectNotice={<ConnectGmail reason="reconnect" texts={texts} />}
       />
-      <Suspense fallback={<Skeleton variant="bloque" />}>
+      <Suspense fallback={<Skeleton variant="block" />}>
         <SummariesSection userId={userId} language={language} texts={texts} />
       </Suspense>
       <MailList

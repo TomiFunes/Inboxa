@@ -20,14 +20,14 @@ describe("mensajeDeResultado", () => {
 
   test("un mail", () => {
     expect(
-      resultMessage(result({ processed: 1, byFolder: { administracion: 1 } }), "en"),
+      resultMessage(result({ processed: 1, byFolder: { admin: 1 } }), "en"),
     ).toBe("Sorted 1 email: 1 Admin");
   });
 
   test("varios mails, en el orden de las carpetas", () => {
     expect(
       resultMessage(
-        result({ processed: 3, byFolder: { newsletters: 2, administracion: 1 } }),
+        result({ processed: 3, byFolder: { newsletters: 2, admin: 1 } }),
         "en",
       ),
     ).toBe("Sorted 3 emails: 1 Admin, 2 Newsletters & promotions");
@@ -36,7 +36,7 @@ describe("mensajeDeResultado", () => {
   test("en español", () => {
     expect(
       resultMessage(
-        result({ processed: 3, byFolder: { administracion: 1, newsletters: 2 } }),
+        result({ processed: 3, byFolder: { admin: 1, newsletters: 2 } }),
         "es",
       ),
     ).toBe("Ordené 3 mails: 1 Administración, 2 Newsletters y promociones");
@@ -45,7 +45,7 @@ describe("mensajeDeResultado", () => {
   test("con dudosos", () => {
     expect(
       resultMessage(
-        result({ processed: 3, uncertain: 1, byFolder: { informativo: 2 } }),
+        result({ processed: 3, uncertain: 1, byFolder: { fyi: 2 } }),
         "en",
       ),
     ).toBe("Sorted 3 emails: 2 FYI, 1 uncertain (left in your inbox)");
@@ -57,7 +57,7 @@ describe("mensajeDeResultado", () => {
   test("con fallidos", () => {
     expect(
       resultMessage(
-        result({ processed: 1, failed: 2, byFolder: { informativo: 1 } }),
+        result({ processed: 1, failed: 2, byFolder: { fyi: 1 } }),
         "en",
       ),
     ).toBe("Sorted 1 email: 1 FYI. 2 couldn't be processed; they'll be retried next run.");

@@ -21,12 +21,12 @@ const content = (ask: string): SummaryContent => ({
       subject: "Presupuesto",
       ask,
       deadline: "viernes",
-      folder: "requiere_accion",
+      folder: "action_required",
       link: "https://correo.test/h1",
     },
   ],
   toReply: [],
-  sorted: { notificaciones: 2 },
+  sorted: { notifications: 2 },
   uncertain: [],
 });
 

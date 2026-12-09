@@ -9,16 +9,16 @@ const movedCase: CaseResult = {
     subject: "Aprobá el presupuesto hoy",
     date: "2026-12-08T08:00:00.000Z",
     body: "",
-    expectedFolder: "requiere_accion",
+    expectedFolder: "action_required",
   },
-  got: { folder: "informativo", confidence: "alta", ask: "", deadline: null },
+  got: { folder: "fyi", confidence: "high", ask: "", deadline: null },
 };
 
 const metrics = (m: Partial<Metrics> = {}): Metrics => ({
   total: 5,
   failed: 0,
   hits: 2,
-  byFolder: { requiere_accion: { total: 3, hits: 1 } },
+  byFolder: { action_required: { total: 3, hits: 1 } },
   uncertain: 2,
   wronglyMoved: [movedCase],
   withHighConfidence: 3,

@@ -1,8 +1,10 @@
 import { describe, expect, test } from "vitest";
 import { DEFAULT_FOLDERS } from "@/lib/processing/folders";
 import { instructions } from "./instructions";
+import { toWireFolderKey } from "./wire";
 
-const folders = DEFAULT_FOLDERS.map(({ key, description }) => ({ key, description }));
+// The prompt is written with the wire keys, the way ClaudeClassifier passes them.
+const folders = DEFAULT_FOLDERS.map(({ key, description }) => ({ key: toWireFolderKey(key), description }));
 
 describe("instrucciones del clasificador", () => {
   const text = instructions(folders, "es");

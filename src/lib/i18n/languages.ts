@@ -9,7 +9,7 @@ export const LANGUAGES: readonly Language[] = ["en", "es"];
 export const DEFAULT_LANGUAGE: Language = "en";
 
 /** Cookie donde se guarda el idioma elegido (funciona sin iniciar sesión). */
-export const LANGUAGE_COOKIE = "inboxa-idioma";
+export const LANGUAGE_COOKIE = "inboxa-language";
 
 /** El valor si es un idioma soportado; si no (cookie vieja, valor a mano), null. */
 export function parseLanguage(value: unknown): Language | null {

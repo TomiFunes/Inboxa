@@ -23,7 +23,7 @@ export function ProcessButton({
     null,
   );
 
-  if (state?.status === "reconectar") return reconnectNotice;
+  if (state?.status === "reconnect") return reconnectNotice;
 
   return (
     <div className="flex flex-col items-center gap-2">

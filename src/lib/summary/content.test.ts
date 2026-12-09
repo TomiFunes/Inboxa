@@ -22,41 +22,41 @@ const mail = (
 
 describe("contenidoDeResumen", () => {
   test("requiere acción va a su sección con cualquier confianza", () => {
-    const c = buildSummaryContent([mail("a", "requiere_accion", "baja")]);
+    const c = buildSummaryContent([mail("a", "action_required", "low")]);
     expect(c.actionRequired.map((l) => l.mailId)).toEqual(["a"]);
     expect(c.uncertain).toEqual([]);
   });
 
   test("por responder va a su sección con cualquier confianza", () => {
-    const c = buildSummaryContent([mail("a", "por_responder", "media")]);
+    const c = buildSummaryContent([mail("a", "to_reply", "medium")]);
     expect(c.toReply.map((l) => l.mailId)).toEqual(["a"]);
   });
 
   test("lo ordenado con confianza alta se cuenta por carpeta", () => {
     const c = buildSummaryContent([
-      mail("a", "notificaciones", "alta"),
-      mail("b", "notificaciones", "alta"),
-      mail("c", "newsletters", "alta"),
+      mail("a", "notifications", "high"),
+      mail("b", "notifications", "high"),
+      mail("c", "newsletters", "high"),
     ]);
-    expect(c.sorted).toEqual({ notificaciones: 2, newsletters: 1 });
+    expect(c.sorted).toEqual({ notifications: 2, newsletters: 1 });
     expect(c.uncertain).toEqual([]);
   });
 
   test("sin confianza alta o sin carpeta va a dudosos", () => {
-    const c = buildSummaryContent([mail("a", "informativo", "media"), mail("b", null, "baja")]);
+    const c = buildSummaryContent([mail("a", "fyi", "medium"), mail("b", null, "low")]);
     expect(c.uncertain.map((l) => l.mailId)).toEqual(["a", "b"]);
     expect(c.sorted).toEqual({});
   });
 
   test("cada línea lleva el nombre del remitente y los datos del mail", () => {
-    const [line] = buildSummaryContent([mail("a", "requiere_accion", "alta")]).actionRequired;
+    const [line] = buildSummaryContent([mail("a", "action_required", "high")]).actionRequired;
     expect(line).toEqual({
       mailId: "a",
       sender: "Ana López",
       subject: "Asunto a",
       ask: "Pide a",
       deadline: null,
-      folder: "requiere_accion",
+      folder: "action_required",
       link: "https://correo.test/a",
     });
   });

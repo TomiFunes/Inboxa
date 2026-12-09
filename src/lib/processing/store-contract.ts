@@ -18,7 +18,7 @@ const record = (
   mailId,
   threadId,
   folderId,
-  confidence: "alta",
+  confidence: "high",
   ask: "",
   deadline: null,
   moved: false,
@@ -35,11 +35,11 @@ export function processingStoreContract(name: string, create: CreateProcessingSt
       const second = await store.ensureFolders(userId);
 
       expect(first.map((c) => c.key)).toEqual([
-        "requiere_accion",
-        "por_responder",
-        "informativo",
-        "administracion",
-        "notificaciones",
+        "action_required",
+        "to_reply",
+        "fyi",
+        "admin",
+        "notifications",
         "newsletters",
         "personal",
       ]);
@@ -70,8 +70,8 @@ export function processingStoreContract(name: string, create: CreateProcessingSt
       const { store, userId } = await create();
       const folders = await store.ensureFolders(userId);
       const id = (key: string) => folders.find((c) => c.key === key)!.id;
-      await store.saveProcessed(userId, record("m1", "h1", id("requiere_accion")));
-      await store.saveProcessed(userId, record("m2", "h2", id("informativo")));
+      await store.saveProcessed(userId, record("m1", "h1", id("action_required")));
+      await store.saveProcessed(userId, record("m2", "h2", id("fyi")));
       await store.saveProcessed(userId, record("m3", "h3", null));
       await store.saveProcessed(userId, record("m5", "h5", id("personal")));
 

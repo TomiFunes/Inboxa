@@ -1,7 +1,7 @@
 import type { Language } from "@/lib/i18n/languages";
 import type { AiMail } from "./prepare-mail";
 
-export type Confidence = "alta" | "media" | "baja";
+export type Confidence = "high" | "medium" | "low";
 
 /** Lo que decide la IA sobre un mail. */
 export type Classification = {

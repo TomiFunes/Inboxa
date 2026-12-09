@@ -14,11 +14,11 @@ const content = (sender = "Ana López", urgent = 1): SummaryContent => ({
     subject: "Presupuesto",
     ask: "approve the budget",
     deadline: "Friday",
-    folder: "requiere_accion" as const,
+    folder: "action_required" as const,
     link: `https://mail.google.com/mail/#all/h${i}`,
   })),
   toReply: [],
-  sorted: { notificaciones: 14 },
+  sorted: { notifications: 14 },
   uncertain: [],
 });
 

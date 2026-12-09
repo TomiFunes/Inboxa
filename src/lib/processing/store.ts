@@ -32,7 +32,7 @@ export interface ProcessingStore {
   saveExternalId(folderId: string, externalId: string): Promise<void>;
   /** De `mailIds`, los que ya se clasificaron antes. */
   alreadyProcessedIds(userId: string, mailIds: string[]): Promise<Set<string>>;
-  /** De `hiloIds`, las conversaciones que alguna vez fueron a una carpeta que queda en la bandeja (requiere_accion, personal). */
+  /** De `hiloIds`, las conversaciones que alguna vez fueron a una carpeta que queda en la bandeja (action_required, personal). */
   protectedThreads(userId: string, threadIds: string[]): Promise<Set<string>>;
   /** Registra el mail; si ya estaba registrado, no hace nada. */
   saveProcessed(userId: string, record: ProcessedRecord): Promise<void>;

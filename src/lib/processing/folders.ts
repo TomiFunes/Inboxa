@@ -2,14 +2,27 @@ import type { Language } from "@/lib/i18n/languages";
 import { textsFor } from "@/lib/i18n/texts";
 
 /** Identificador estable de cada carpeta: la IA y la base usan esto, nunca el nombre. */
-export type FolderKey =
-  | "requiere_accion"
-  | "por_responder"
-  | "informativo"
-  | "administracion"
-  | "notificaciones"
-  | "newsletters"
-  | "personal";
+export const FOLDER_KEYS = [
+  "action_required",
+  "to_reply",
+  "fyi",
+  "admin",
+  "notifications",
+  "newsletters",
+  "personal",
+] as const;
+export type FolderKey = (typeof FOLDER_KEYS)[number];
+
+/**
+ * Checks a key read from the database. An old (Spanish) key means the data
+ * migration was not applied: stop before creating duplicate folders.
+ */
+export function parseFolderKey(value: string): FolderKey {
+  if ((FOLDER_KEYS as readonly string[]).includes(value)) return value as FolderKey;
+  throw new Error(
+    `Unknown folder key "${value}": apply the pending migrations with npx prisma migrate deploy.`,
+  );
+}
 
 /**
  * Una carpeta por defecto. No tiene nombre: el nombre visible depende del
@@ -31,34 +44,34 @@ export type FolderDefinition = {
  */
 export const DEFAULT_FOLDERS: readonly FolderDefinition[] = [
   {
-    key: "requiere_accion",
+    key: "action_required",
     description:
       "pide hacer algo hoy o tiene un plazo cercano: aprobar, pagar, firmar, confirmar, entregar, asistir",
     staysInInbox: true,
     position: 1,
   },
   {
-    key: "por_responder",
+    key: "to_reply",
     description:
       "una persona espera una respuesta, pero sin urgencia ni plazo cercano",
     staysInInbox: false,
     position: 2,
   },
   {
-    key: "informativo",
+    key: "fyi",
     description:
       "comunicaciones de personas o del equipo que conviene leer pero no piden nada: novedades, minutas, avisos internos",
     staysInInbox: false,
     position: 3,
   },
   {
-    key: "administracion",
+    key: "admin",
     description: "facturas, pagos, recibos, contratos, impuestos y RR. HH.",
     staysInInbox: false,
     position: 4,
   },
   {
-    key: "notificaciones",
+    key: "notifications",
     description:
       "avisos automáticos de sistemas y alertas: herramientas, servicios, seguridad, envíos, calendario, turnos",
     staysInInbox: false,

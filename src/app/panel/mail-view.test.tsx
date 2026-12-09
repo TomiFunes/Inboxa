@@ -45,7 +45,7 @@ describe("ConectarGmail", () => {
   });
 
   test("si se perdió el acceso, avisa y ofrece reconectar", () => {
-    render(<ConnectGmail reason="reconectar" texts={en} />);
+    render(<ConnectGmail reason="reconnect" texts={en} />);
     expect(screen.getByRole("alert").textContent).toBe(en.mail.reconnectNotice);
     expect(screen.getByRole("button", { name: en.mail.reconnectGmail })).toBeDefined();
   });
@@ -56,7 +56,7 @@ describe("ConectarGmail", () => {
   });
 
   test("en español muestra los textos en español", () => {
-    render(<ConnectGmail reason="reconectar" texts={es} />);
+    render(<ConnectGmail reason="reconnect" texts={es} />);
     expect(screen.getByRole("alert").textContent).toMatch(/Perdimos el acceso/);
     expect(screen.getByRole("button", { name: "Volver a conectar Gmail" })).toBeDefined();
   });

@@ -9,7 +9,7 @@ import { buildEvalFile, selectForEvaluation } from "@/lib/evaluation/eval-file";
 import { CliArgsError, readCliArgs, positiveNumber } from "@/lib/evaluation/cli-args";
 import { PrismaSummaryStore } from "@/lib/summary/prisma-store";
 
-const EVAL_FILE_PATH = "evals/clasificacion/mails.local.json";
+const EVAL_FILE_PATH = "evals/classification/mails.local.json";
 
 async function main() {
   const args = readCliArgs(process.argv.slice(2));

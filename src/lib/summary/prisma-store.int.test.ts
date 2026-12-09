@@ -25,7 +25,7 @@ const recordMail = (userId: string) => async (mailId: string) => {
       userId,
       mailId,
       threadId: `hilo-${mailId}`,
-      confidence: "alta",
+      confidence: "high",
       ask: "",
       moved: false,
       sender: "Ana <ana@empresa.com>",

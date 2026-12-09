@@ -14,11 +14,11 @@ export function buildSummaryContent(mails: RunMail[]): SummaryContent {
     uncertain: [],
   };
   for (const mail of mails) {
-    if (mail.folder === "requiere_accion") {
+    if (mail.folder === "action_required") {
       content.actionRequired.push(toStoredLine(mail));
-    } else if (mail.folder === "por_responder") {
+    } else if (mail.folder === "to_reply") {
       content.toReply.push(toStoredLine(mail));
-    } else if (mail.folder !== null && mail.confidence === "alta") {
+    } else if (mail.folder !== null && mail.confidence === "high") {
       content.sorted[mail.folder] = (content.sorted[mail.folder] ?? 0) + 1;
     } else {
       content.uncertain.push(toStoredLine(mail));

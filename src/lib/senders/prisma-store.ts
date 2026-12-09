@@ -31,18 +31,18 @@ export class PrismaSenderStore implements SenderStore {
       where: { userId_email: { userId, email } },
       select: { id: true },
     });
-    if (existing) return "ya-estaba";
+    if (existing) return "already-added";
     if ((await this.db.personalSender.count({ where: { userId } })) >= this.limit) {
-      return "tope";
+      return "limit";
     }
     // El tope es aproximado si dos pedidos llegan a la vez (puede pasarse por uno).
     try {
       await this.db.personalSender.create({ data: { userId, email } });
-      return "agregado";
+      return "added";
     } catch (error) {
       // P2002 = otro pedido simultáneo la agregó primero: el índice único evitó el duplicado.
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-        return "ya-estaba";
+        return "already-added";
       }
       throw error;
     }

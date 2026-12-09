@@ -15,28 +15,28 @@ export function displaySender(from: string, unknownText: string): string {
 
 /** Sin Gmail conectado (o con el acceso revocado): invita a conectarlo. */
 export function ConnectGmail({
-  reason = "nuevo",
+  reason = "new",
   texts,
 }: {
-  reason?: "nuevo" | "reconectar" | "error";
+  reason?: "new" | "reconnect" | "error";
   texts: Texts;
 }) {
   const { mail, login } = texts;
   const messages = {
-    nuevo: mail.connectNotice,
-    reconectar: mail.reconnectNotice,
+    new: mail.connectNotice,
+    reconnect: mail.reconnectNotice,
     error: mail.errorNotice,
   };
   return (
     <section className="flex max-w-md flex-col items-center gap-3 text-center">
       <p
-        role={reason === "nuevo" ? undefined : "alert"}
-        className={reason === "nuevo" ? "text-zinc-600 dark:text-zinc-400" : "text-sm text-red-600"}
+        role={reason === "new" ? undefined : "alert"}
+        className={reason === "new" ? "text-zinc-600 dark:text-zinc-400" : "text-sm text-red-600"}
       >
         {messages[reason]}
       </p>
       <ConnectGmailButton
-        text={reason === "nuevo" ? mail.connectGmail : mail.reconnectGmail}
+        text={reason === "new" ? mail.connectGmail : mail.reconnectGmail}
         redirecting={login.redirecting}
         couldNotConnect={login.couldNotConnect}
       />

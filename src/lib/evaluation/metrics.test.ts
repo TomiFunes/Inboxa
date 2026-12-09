@@ -7,7 +7,7 @@ const result = (
   id: string,
   expected: FolderKey,
   got: string | null,
-  confidence: Confidence = "alta",
+  confidence: Confidence = "high",
   failure = false,
 ): CaseResult => ({
   evalCase: {
@@ -25,12 +25,12 @@ const result = (
 
 describe("calcularMetricas", () => {
   const m = computeMetrics([
-    result("acierto", "requiere_accion", "requiere_accion"),
-    result("movido", "requiere_accion", "informativo", "alta"),
-    result("dudoso", "requiere_accion", "informativo", "media"),
+    result("acierto", "action_required", "action_required"),
+    result("movido", "action_required", "fyi", "high"),
+    result("dudoso", "action_required", "fyi", "medium"),
     result("news", "newsletters", "newsletters"),
-    result("sin", "notificaciones", null, "baja"),
-    result("falla", "administracion", null, "baja", true),
+    result("sin", "notifications", null, "low"),
+    result("falla", "admin", null, "low", true),
   ]);
 
   test("cuenta totales, aciertos, dudosos y fallidos", () => {
@@ -42,13 +42,13 @@ describe("calcularMetricas", () => {
   });
 
   test("precisión de lo que se movería: solo lo que de verdad sale de la bandeja", () => {
-    // "acierto" va a requiere_accion, que se queda en la bandeja: no cuenta.
+    // "acierto" va a action_required, que se queda en la bandeja: no cuenta.
     // Cuentan "movido" (error) y "news" (acierto).
     expect(m).toMatchObject({ withHighConfidence: 2, hitsWithHighConfidence: 1 });
   });
 
   test("aciertos por carpeta esperada y lista de errores", () => {
-    expect(m.byFolder.requiere_accion).toEqual({ total: 3, hits: 1 });
+    expect(m.byFolder.action_required).toEqual({ total: 3, hits: 1 });
     expect(m.byFolder.newsletters).toEqual({ total: 1, hits: 1 });
     expect(m.errors.map((r) => r.evalCase.id)).toEqual(["movido", "dudoso", "sin"]);
   });
@@ -56,9 +56,9 @@ describe("calcularMetricas", () => {
 
 describe("calcularMetricas con mails personales", () => {
   const m = computeMetrics([
-    result("escondido", "personal", "newsletters", "alta"),
-    result("urgente", "personal", "requiere_accion", "alta"),
-    result("bien", "personal", "personal", "alta"),
+    result("escondido", "personal", "newsletters", "high"),
+    result("urgente", "personal", "action_required", "high"),
+    result("bien", "personal", "personal", "high"),
   ]);
 
   test("un personal que saldría de la bandeja es un movido por error", () => {

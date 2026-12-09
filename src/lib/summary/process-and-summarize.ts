@@ -10,14 +10,14 @@ import { deliverSummary, type SummaryUser } from "./deliver-summary";
 
 export type RunResult = {
   processing: ProcessingResult;
-  summary: "entregado" | "sin-mails" | "fallo";
+  summary: "delivered" | "no-mails" | "failed";
 };
 
 /**
  * Una corrida completa: ordena la bandeja y deja el resumen. Lo usan el botón
  * "Procesar ahora" y, en la Fase 4, el worker programado.
  * Los errores al ordenar se propagan como siempre. Si falla solo el resumen,
- * la bandeja ya quedó ordenada: se avisa con `resumen: "fallo"`, sin cortar.
+ * la bandeja ya quedó ordenada: se avisa con `resumen: "failed"`, sin cortar.
  */
 export async function processAndSummarize(
   user: SummaryUser,
@@ -28,17 +28,17 @@ export async function processAndSummarize(
     ...deps,
     store: withoutSummaries(deps.store, deps.summaryStore),
   });
-  if (processing.mails.length === 0) return { processing, summary: "sin-mails" };
+  if (processing.mails.length === 0) return { processing, summary: "no-mails" };
   try {
     await deliverSummary(user, language, processing.mails, {
       connector: deps.connector,
       store: deps.summaryStore,
       now: deps.now,
     });
-    return { processing, summary: "entregado" };
+    return { processing, summary: "delivered" };
   } catch (error) {
     console.error("[resumen] no se pudo entregar", error);
-    return { processing, summary: "fallo" };
+    return { processing, summary: "failed" };
   }
 }
 

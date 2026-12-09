@@ -38,8 +38,8 @@ it.each(["en", "es"] as const)("views (%s)", async (language) => {
       </LoginView>,
     ],
     ["panel", <PanelView key="x" name="Ana" workStartTime="08:30" texts={t.panel} />],
-    ["connect gmail: new", <ConnectGmail key="x" reason="nuevo" texts={t} />],
-    ["connect gmail: reconnect", <ConnectGmail key="x" reason="reconectar" texts={t} />],
+    ["connect gmail: new", <ConnectGmail key="x" reason="new" texts={t} />],
+    ["connect gmail: reconnect", <ConnectGmail key="x" reason="reconnect" texts={t} />],
     ["connect gmail: error", <ConnectGmail key="x" reason="error" texts={t} />],
     ["mail list: empty", <MailList key="x" mails={[]} timeZone={zone} language={language} texts={t.mail} />],
     [
@@ -78,7 +78,7 @@ it.each(["en", "es"] as const)("views (%s)", async (language) => {
         action={async () => ({ status: "ok", message: "done" })}
         text={t.processNow.button}
         processingText={t.processNow.processing}
-        reconnectNotice={<ConnectGmail reason="reconectar" texts={t} />}
+        reconnectNotice={<ConnectGmail reason="reconnect" texts={t} />}
       />,
     ],
     [
@@ -92,7 +92,7 @@ it.each(["en", "es"] as const)("views (%s)", async (language) => {
       />,
     ],
     ["skeleton: page", <Skeleton key="x" />],
-    ["skeleton: block", <Skeleton key="x" variant="bloque" />],
+    ["skeleton: block", <Skeleton key="x" variant="block" />],
     [
       "language selector",
       <LanguageSelector

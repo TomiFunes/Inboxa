@@ -30,18 +30,18 @@ const mail = (id: string, options: Partial<Mail> = {}): Mail => ({
 
 const classifiedAs = (
   folder: string | null,
-  confidence: Classification["confidence"] = "alta",
+  confidence: Classification["confidence"] = "high",
 ): Classification => ({ folder, confidence, ask: "", deadline: null });
 
-/** Clasifica según el asunto: "news…" → newsletters, "accion…" → requiere_accion. */
+/** Clasifica según el asunto: "news…" → newsletters, "accion…" → action_required. */
 function classifierBySubject(
   rules: Record<string, Classification> = {},
 ): FakeClassifier {
   return new FakeClassifier((m: AiMail) => {
     if (rules[m.subject]) return rules[m.subject];
     if (m.subject.startsWith("news")) return classifiedAs("newsletters");
-    if (m.subject.startsWith("action")) return classifiedAs("requiere_accion");
-    return classifiedAs("informativo");
+    if (m.subject.startsWith("action")) return classifiedAs("action_required");
+    return classifiedAs("fyi");
   });
 }
 
@@ -113,10 +113,10 @@ describe("procesarBandeja", () => {
     const result = await processInbox(USER, "en", deps);
 
     expect(result.failed).toBe(0);
-    const informativo = (await store.ensureFolders(USER)).find(
-      (c) => c.key === "informativo",
+    const fyi = (await store.ensureFolders(USER)).find(
+      (c) => c.key === "fyi",
     );
-    expect(informativo?.externalId).toBe(old.id);
+    expect(fyi?.externalId).toBe(old.id);
   });
 
   test("el clasificador recibe el idioma del perfil", async () => {
@@ -170,10 +170,10 @@ describe("procesarBandeja", () => {
       const personalFolder = (await store.ensureFolders(USER)).find(
         (c) => c.key === "personal",
       )!;
-      expect(store.records[0]).toMatchObject({ folderId: personalFolder.id, confidence: "alta" });
+      expect(store.records[0]).toMatchObject({ folderId: personalFolder.id, confidence: "high" });
     });
 
-    test("si la IA dice requiere_accion, gana la IA", async () => {
+    test("si la IA dice action_required, gana la IA", async () => {
       const { connector, deps } = await withSenders([fromMili("action-cv")]);
       await processInbox(USER, "en", deps);
       expect(connector.foldersOf("action-cv")).toEqual([
@@ -201,7 +201,7 @@ describe("procesarBandeja", () => {
   test("confianza media queda en la bandeja con la etiqueta", async () => {
     const { connector, deps } = setup(
       [mail("unsure")],
-      classifierBySubject({ unsure: classifiedAs("administracion", "media") }),
+      classifierBySubject({ unsure: classifiedAs("admin", "medium") }),
     );
     const result = await processInbox(USER, "en", deps);
     expect(connector.foldersOf("unsure")).toEqual([
@@ -215,7 +215,7 @@ describe("procesarBandeja", () => {
   test("carpeta null no toca Gmail y se registra como dudoso", async () => {
     const { connector, store, deps } = setup(
       [mail("odd")],
-      classifierBySubject({ odd: classifiedAs(null, "baja") }),
+      classifierBySubject({ odd: classifiedAs(null, "low") }),
     );
     const result = await processInbox(USER, "en", deps);
     expect(connector.foldersOf("odd")).toEqual(["INBOX"]);
@@ -231,7 +231,7 @@ describe("procesarBandeja", () => {
       mailId: "viejo-familia",
       threadId: "familia",
       folderId: folders.find((c) => c.key === "personal")!.id,
-      confidence: "alta",
+      confidence: "high",
       ask: "",
       deadline: null,
       moved: false,
@@ -246,14 +246,14 @@ describe("procesarBandeja", () => {
     expect(result.moved).toBe(0);
   });
 
-  test("un hilo con requiere_accion previo no sale de la bandeja", async () => {
+  test("un hilo con action_required previo no sale de la bandeja", async () => {
     const { connector, store, deps } = setup([mail("news2", { threadId: "h1" })]);
     const folders = await store.ensureFolders(USER);
     await store.saveProcessed(USER, {
       mailId: "viejo",
       threadId: "h1",
-      folderId: folders.find((c) => c.key === "requiere_accion")!.id,
-      confidence: "alta",
+      folderId: folders.find((c) => c.key === "action_required")!.id,
+      confidence: "high",
       ask: "Aprobar",
       deadline: null,
       moved: false,
@@ -308,7 +308,7 @@ describe("procesarBandeja", () => {
     let healthy = false;
     const classifier = new FakeClassifier((m) => {
       if (m.subject === "b" && !healthy) throw new Error("529");
-      return classifiedAs("informativo");
+      return classifiedAs("fyi");
     });
     const { store, deps } = setup(
       [
@@ -363,7 +363,7 @@ describe("procesarBandeja", () => {
     const newId = labelIdOf(connector, "Inboxa/FYI");
     expect(newId).not.toBe(oldId);
     const saved = (await store.ensureFolders(USER)).find(
-      (c) => c.key === "informativo",
+      (c) => c.key === "fyi",
     );
     expect(saved?.externalId).toBe(newId);
   });
@@ -374,7 +374,7 @@ describe("procesarBandeja", () => {
       events.push(`inicio ${m.subject}`);
       await new Promise((r) => setTimeout(r, 5));
       events.push(`fin ${m.subject}`);
-      return classifiedAs("informativo");
+      return classifiedAs("fyi");
     });
     const { deps } = setup(
       [
@@ -396,8 +396,8 @@ describe("procesarBandeja", () => {
     const result = await processInbox(USER, "en", deps);
     expect(result.byFolder).toEqual({
       newsletters: 2,
-      requiere_accion: 1,
-      informativo: 1,
+      action_required: 1,
+      fyi: 1,
     });
     expect(result).toMatchObject({ processed: 4, moved: 3, uncertain: 0 });
   });
@@ -406,7 +406,7 @@ describe("procesarBandeja", () => {
     const { store, deps } = setup(
       [mail("action1")],
       classifierBySubject({
-        action1: { folder: "requiere_accion", confidence: "alta", ask: "Aprobar", deadline: "hoy" },
+        action1: { folder: "action_required", confidence: "high", ask: "Aprobar", deadline: "hoy" },
       }),
     );
     await processInbox(USER, "en", deps);
@@ -427,8 +427,8 @@ describe("procesarBandeja", () => {
     test("devuelve cada mail registrado con su clasificación y su enlace", async () => {
       const classifier = new FakeClassifier((m) =>
         m.subject === "action"
-          ? { folder: "requiere_accion", confidence: "media", ask: "Aprobar", deadline: "viernes" }
-          : classifiedAs("informativo"),
+          ? { folder: "action_required", confidence: "medium", ask: "Aprobar", deadline: "viernes" }
+          : classifiedAs("fyi"),
       );
       const { deps } = setup(
         [
@@ -445,8 +445,8 @@ describe("procesarBandeja", () => {
           mailId: "action",
           sender: "Ana <ana@x.com>",
           subject: "action",
-          folder: "requiere_accion",
-          confidence: "media",
+          folder: "action_required",
+          confidence: "medium",
           ask: "Aprobar",
           deadline: "viernes",
           link: "https://correo.test/h-action",
@@ -455,8 +455,8 @@ describe("procesarBandeja", () => {
           mailId: "info",
           sender: "Boletín <b@x.com>",
           subject: "info",
-          folder: "informativo",
-          confidence: "alta",
+          folder: "fyi",
+          confidence: "high",
           ask: "",
           deadline: null,
           link: "https://correo.test/h-info",
@@ -467,7 +467,7 @@ describe("procesarBandeja", () => {
     test("un mail que falló no aparece", async () => {
       const classifier = new FakeClassifier((m) => {
         if (m.subject === "b") throw new Error("529");
-        return classifiedAs("informativo");
+        return classifiedAs("fyi");
       });
       const { deps } = setup(
         [mail("a", { date: hoursAgo(2) }), mail("b", { date: hoursAgo(1) })],

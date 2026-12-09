@@ -27,7 +27,7 @@ export const FULL_SUMMARY: SummaryContent = {
       subject: "Aprobar presupuesto Q1",
       ask: "Aprobar el presupuesto",
       deadline: "viernes",
-      folder: "requiere_accion",
+      folder: "action_required",
       link: "https://mail.google.com/mail/u/0/#all/t1",
     },
     {
@@ -36,7 +36,7 @@ export const FULL_SUMMARY: SummaryContent = {
       subject: "Firmar <contrato> & anexo \"final\"",
       ask: "Firmar el contrato",
       deadline: null,
-      folder: "requiere_accion",
+      folder: "action_required",
       link: "https://mail.google.com/mail/u/0/#all/t2",
     },
   ],
@@ -47,11 +47,11 @@ export const FULL_SUMMARY: SummaryContent = {
       subject: "¿Almorzamos el jueves?",
       ask: "Confirmar el almuerzo",
       deadline: null,
-      folder: "por_responder",
+      folder: "to_reply",
       link: "https://mail.google.com/mail/u/0/#all/t3",
     },
   ],
-  sorted: { informativo: 2, notificaciones: 5, newsletters: 1 },
+  sorted: { fyi: 2, notifications: 5, newsletters: 1 },
   uncertain: [
     {
       mailId: "m4",

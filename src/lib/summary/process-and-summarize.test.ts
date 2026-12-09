@@ -45,8 +45,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("procesarYResumir", () => {
-  test("con mails nuevos, ordena y deja el resumen", async () => {
+describe("processAndSummarize", () => {
+  test("with new emails, sorts and leaves the summary", async () => {
     const { connector, deps } = setup([mail("a")]);
 
     const r = await processAndSummarize(USER, "en", deps);
@@ -56,10 +56,10 @@ describe("procesarYResumir", () => {
     expect(connector.inserted()).toHaveLength(1);
   });
 
-  test("el resumen insertado no se vuelve a procesar en la corrida siguiente", async () => {
+  test("the inserted summary is not processed again on the next run", async () => {
     const { connector, deps } = setup([mail("a")]);
 
-    // El resumen se inserta con la hora real: las corridas van después.
+    // The summary is inserted with the real time: the runs come after it.
     await processAndSummarize(USER, "en", { ...deps, now: () => new Date(Date.now() + 60_000) });
     const second = await processAndSummarize(USER, "en", {
       ...deps,
@@ -69,11 +69,11 @@ describe("procesarYResumir", () => {
     expect(second.summary).toBe("no-mails");
     expect(second.processing.processed).toBe(0);
     expect(connector.inserted()).toHaveLength(1);
-    // Y el resumen sigue en la bandeja de entrada.
+    // And the summary is still in the inbox.
     expect(connector.foldersOf(connector.inserted()[0].id)).toContain("INBOX");
   });
 
-  test("sin mails nuevos, no deja resumen", async () => {
+  test("with no new emails, leaves no summary", async () => {
     const { connector, deps } = setup([]);
 
     const r = await processAndSummarize(USER, "en", deps);
@@ -82,10 +82,10 @@ describe("procesarYResumir", () => {
     expect(connector.inserted()).toEqual([]);
   });
 
-  test("si falla el resumen, la bandeja igual queda ordenada y no se propaga", async () => {
+  test("if the summary fails, the inbox is still sorted and the error does not propagate", async () => {
     const { connector, deps } = setup([mail("a")]);
     connector.insertIntoInbox = async () => {
-      throw new Error("Gmail respondió 500");
+      throw new Error("Gmail answered 500");
     };
 
     const r = await processAndSummarize(USER, "en", deps);
@@ -95,10 +95,10 @@ describe("procesarYResumir", () => {
     expect(connector.foldersOf("a")).not.toContain("INBOX");
   });
 
-  test("un error de conexión al procesar sí se propaga", async () => {
+  test("a connection error while processing does propagate", async () => {
     const { connector, deps } = setup([mail("a")]);
     connector.listMailsSince = async () => {
-      throw new MailConnectionError("revocado");
+      throw new MailConnectionError("revoked");
     };
 
     await expect(processAndSummarize(USER, "en", deps)).rejects.toBeInstanceOf(

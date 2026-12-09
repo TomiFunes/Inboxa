@@ -25,26 +25,26 @@ const formWith = (email: string) => {
 };
 const initial = { status: "idle" } as const;
 
-describe("acciones de remitentes personales", () => {
+describe("personal sender actions", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     session.verifySession.mockResolvedValue({ user: { id: "u1" } });
     language.getLanguage.mockResolvedValue("en");
   });
 
-  it("agrega la dirección normalizada para el usuario de la sesión", async () => {
+  it("adds the normalized address for the session user", async () => {
     store.add.mockResolvedValue("added");
     expect(await addSender(initial, formWith(" Mili@Gmail.com "))).toEqual({ status: "ok" });
     expect(store.add).toHaveBeenCalledWith("u1", "mili@gmail.com");
     expect(cache.refresh).toHaveBeenCalled();
   });
 
-  it("uno repetido no es un error", async () => {
+  it("a repeated one is not an error", async () => {
     store.add.mockResolvedValue("already-added");
     expect(await addSender(initial, formWith("mili@gmail.com"))).toEqual({ status: "ok" });
   });
 
-  it("un email inválido da error y no guarda nada", async () => {
+  it("an invalid email gives an error and saves nothing", async () => {
     expect(await addSender(initial, formWith("no-es-mail"))).toEqual({
       status: "error",
       message: textsFor("en").senders.invalidEmail,
@@ -52,11 +52,11 @@ describe("acciones de remitentes personales", () => {
     expect(store.add).not.toHaveBeenCalled();
   });
 
-  it("sin campo email también da error", async () => {
+  it("without an email field it also gives an error", async () => {
     expect(await addSender(initial, new FormData())).toMatchObject({ status: "error" });
   });
 
-  it("al llegar al tope avisa en el idioma de la interfaz", async () => {
+  it("on reaching the limit it warns in the interface language", async () => {
     language.getLanguage.mockResolvedValue("es");
     store.add.mockResolvedValue("limit");
     expect(await addSender(initial, formWith("a@b.com"))).toEqual({
@@ -65,19 +65,19 @@ describe("acciones de remitentes personales", () => {
     });
   });
 
-  it("quitar usa el usuario de la sesión", async () => {
+  it("remove uses the session user", async () => {
     await removeSender("r1");
     expect(store.remove).toHaveBeenCalledWith("u1", "r1");
     expect(cache.refresh).toHaveBeenCalled();
   });
 
-  it("quitar ignora un id que no es texto (no llega a la base)", async () => {
+  it("remove ignores an id that is not text (it never reaches the database)", async () => {
     await removeSender({ not: "" } as unknown as string);
     expect(store.remove).not.toHaveBeenCalled();
   });
 
-  it("sin sesión no toca nada", async () => {
-    session.verifySession.mockRejectedValue(new Error("sin sesión"));
+  it("without a session it touches nothing", async () => {
+    session.verifySession.mockRejectedValue(new Error("no session"));
     await expect(addSender(initial, formWith("a@b.com"))).rejects.toThrow();
     await expect(removeSender("r1")).rejects.toThrow();
     expect(store.add).not.toHaveBeenCalled();

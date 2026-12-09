@@ -9,7 +9,7 @@ import {
   type ProcessedRecord,
 } from "./store";
 
-/** El almacén real: tablas `carpetas` y `mails_procesados`. */
+/** The real store: tables `carpetas` and `mails_procesados`. */
 export class PrismaProcessingStore implements ProcessingStore {
   constructor(private readonly db: PrismaClient = getDb()) {}
 
@@ -17,7 +17,7 @@ export class PrismaProcessingStore implements ProcessingStore {
     // Old keys mean the data migration is missing: fail before writing anything.
     const existing = await this.db.folder.findMany({ where: { userId }, select: { key: true } });
     for (const { key } of existing) parseFolderKey(key);
-    // upsert con update vacío: crea la que falta y no toca la que ya existe.
+    // upsert with an empty update: creates the missing one and leaves the existing one alone.
     await Promise.all(
       DEFAULT_FOLDERS.map((definition) =>
         this.db.folder.upsert({
@@ -76,7 +76,7 @@ export class PrismaProcessingStore implements ProcessingStore {
     try {
       await this.db.processedMail.create({ data: { userId, ...record } });
     } catch (error) {
-      // P2002 = ya existe (usuarioId, mailId): otra corrida lo registró antes.
+      // P2002 = (userId, mailId) already exists: another run saved it first.
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === "P2002"

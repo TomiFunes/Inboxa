@@ -16,9 +16,9 @@ import { SendersView } from "./senders-view";
 import { SummariesView } from "./summaries-view";
 import { ConnectGmail, MailList } from "./mail-view";
 
-// "Procesar ahora" clasifica hasta 200 mails con IA: puede tardar más que el
-// límite por defecto de la plataforma. maxDuration de la página también rige
-// para sus Server Actions (guía de Next: route-segment-config/maxDuration).
+// "Process now" classifies up to 200 emails with AI: it can take longer than the
+// platform's default limit. The page's maxDuration also applies to its
+// Server Actions (Next guide: route-segment-config/maxDuration).
 export const maxDuration = 300;
 
 export default function PanelPage({ searchParams }: PageProps<"/panel">) {
@@ -30,7 +30,7 @@ export default function PanelPage({ searchParams }: PageProps<"/panel">) {
 }
 
 async function Panel({ searchParams }: Pick<PageProps<"/panel">, "searchParams">) {
-  // Verificación real contra la base: si no hay sesión válida, redirige.
+  // Real check against the database: without a valid session, it redirects.
   const { user } = await verifySession();
   const [{ error }, language, texts] = await Promise.all([
     searchParams,
@@ -39,7 +39,7 @@ async function Panel({ searchParams }: Pick<PageProps<"/panel">, "searchParams">
   ]);
   return (
     <PanelView name={user.name} workStartTime={user.workStartTime} texts={texts.panel}>
-      {/* Gmail puede tardar: el saludo se muestra ya y los mails llegan después. */}
+      {/* Gmail can be slow: the greeting shows right away and the emails arrive later. */}
       <Suspense fallback={<Skeleton variant="block" />}>
         <MailSection
           userId={user.id}

@@ -1,33 +1,33 @@
-// Contrato común para cualquier proveedor de correo (Gmail hoy, Outlook después).
-// El núcleo de Inboxa (IA, scheduler, UI) solo conoce estos tipos: nunca
-// importa nada específico de un proveedor.
+// Common contract for any mail provider (Gmail today, Outlook later).
+// Inboxa's core (AI, scheduler, UI) only knows these types: it never
+// imports anything specific to a provider.
 
-/** Un mail, ya normalizado: igual venga de Gmail o de Outlook. */
+/** An email, already normalized: the same whether it comes from Gmail or Outlook. */
 export type Mail = {
-  /** ID del mail en el proveedor. */
+  /** The email's ID at the provider. */
   id: string;
-  /** ID de la conversación a la que pertenece. */
+  /** ID of the thread it belongs to. */
   threadId: string;
-  /** Remitente tal como viene en el encabezado, p. ej. `Ana <ana@empresa.com>`. */
+  /** Sender as it comes in the header, e.g. `Ana <ana@empresa.com>`. */
   from: string;
   subject: string;
   date: Date;
-  /** Fragmento corto que da el proveedor, útil para listados. */
+  /** Short snippet the provider gives, useful for listings. */
   snippet: string;
-  /** Cuerpo en texto plano (si el mail solo tenía HTML, sin etiquetas). */
+  /** Body as plain text (if the email only had HTML, without tags). */
   bodyText: string;
-  /** IDs de las carpetas en las que está el mail. */
+  /** IDs of the folders the email is in. */
   folders: string[];
-  /** Enlace para abrir la conversación en el proveedor; lo arma el conector. */
+  /** Link to open the thread at the provider; the connector builds it. */
   link: string;
 };
 
-/** Un mail que Inboxa deja en la bandeja del propio usuario (nunca se envía). */
+/** An email Inboxa leaves in the user's own inbox (never sent). */
 export type MailToInsert = {
   subject: string;
   text: string;
   html: string;
-  /** Carpeta que se le pone además de la bandeja de entrada. */
+  /** Folder it gets besides the inbox. */
   folderId: string;
 };
 
@@ -37,47 +37,47 @@ export type Folder = {
 };
 
 export type ListOptions = {
-  /** Máximo de mails a devolver (los más recientes primero). */
+  /** Maximum number of emails to return (most recent first). */
   limit?: number;
   /**
-   * También los que ya no están en la bandeja de entrada (archivados o
-   * movidos a una carpeta). Nunca los enviados, borradores, spam ni papelera.
+   * Also those no longer in the inbox (archived or
+   * moved to a folder). Never the sent ones, drafts, spam or trash.
    */
   includeArchived?: boolean;
 };
 
 export interface MailConnector {
-  /** Mails de la bandeja de entrada recibidos desde `desde`, más recientes primero. */
+  /** Inbox emails received since `since`, most recent first. */
   listMailsSince(since: Date, options?: ListOptions): Promise<Mail[]>;
   /**
-   * Pone la carpeta a TODOS los mensajes de la conversación y los saca de la
-   * bandeja de entrada. Se trabaja por conversación porque así lo muestra el
-   * proveedor: mover un solo mensaje dejaría el resto del hilo en la bandeja.
+   * Puts the folder on EVERY message of the thread and takes them out of the
+   * inbox. It works by thread because that is how the provider shows it:
+   * moving a single message would leave the rest of the thread in the inbox.
    */
   moveThreadToFolder(threadId: string, folderId: string): Promise<void>;
-  /** Pone la carpeta a la conversación sin sacarla de la bandeja de entrada. */
+  /** Puts the folder on the thread without taking it out of the inbox. */
   tagThreadWithFolder(threadId: string, folderId: string): Promise<void>;
   /**
-   * Garantiza que exista la carpeta y que se llame `nombre`:
-   * 1. Si `id` existe en el proveedor, la renombra si hace falta (los mails
-   *    que ya tenía siguen en ella) y la devuelve. Si otra carpeta ya usa ese
-   *    nombre, devuelve esa otra en vez de renombrar (no puede haber dos).
-   * 2. Si no (`id` null o la carpeta fue borrada), devuelve la que tenga ese
-   *    nombre, sin distinguir mayúsculas.
-   * 3. Si tampoco existe, la crea.
+   * Makes sure the folder exists and is called `name`:
+   * 1. If `id` exists at the provider, renames it if needed (the emails
+   *    it already had stay in it) and returns it. If another folder already uses that
+   *    name, returns that other one instead of renaming (there cannot be two).
+   * 2. Otherwise (`id` null or the folder was deleted), returns the one with that
+   *    name, case-insensitive.
+   * 3. If that does not exist either, creates it.
    */
   ensureFolder(folder: { id: string | null; name: string }): Promise<Folder>;
   /**
-   * Deja un mail sin leer en la bandeja de entrada del usuario, con la carpeta
-   * puesta. Lo INSERTA en su buzón: nunca lo envía. Devuelve su id.
+   * Leaves an unread email in the user's inbox, with the folder
+   * on it. It INSERTS it in their mailbox: it never sends it. Returns its id.
    */
   insertIntoInbox(mail: MailToInsert): Promise<string>;
 }
 
 /**
- * El proveedor rechazó la conexión (token vencido sin renovación posible,
- * permiso revocado, API deshabilitada). La solución es que el usuario
- * vuelva a conectar su correo; reintentar no sirve.
+ * The provider rejected the connection (expired token that cannot be renewed,
+ * revoked permission, disabled API). The fix is for the user to connect
+ * their mail again; retrying does not help.
  */
 export class MailConnectionError extends Error {
   constructor(message: string, options?: ErrorOptions) {

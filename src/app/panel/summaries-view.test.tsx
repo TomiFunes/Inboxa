@@ -29,13 +29,13 @@ const summary = (id: string, date: string, c = content()): StoredSummary => ({
   createdAt: new Date(`${date}T12:00:00Z`),
 });
 
-describe("VistaResumenes", () => {
-  test("sin resúmenes invita a procesar", () => {
+describe("SummariesView", () => {
+  test("with no summaries it invites to process", () => {
     render(<SummariesView summaries={[]} language="en" texts={en} />);
     expect(screen.getByText(en.summary.noSummaries)).toBeDefined();
   });
 
-  test("muestra el último completo, con sus secciones y enlaces", () => {
+  test("shows the latest one in full, with its sections and links", () => {
     render(
       <SummariesView
         summaries={[summary("r3", "2026-12-08"), summary("r2", "2026-12-07"), summary("r1", "2026-12-06")]}
@@ -52,7 +52,7 @@ describe("VistaResumenes", () => {
     expect(within(latest).getByText("14 Notifications")).toBeDefined();
   });
 
-  test("el historial lista los anteriores, desplegables", () => {
+  test("the history lists the previous ones, collapsible", () => {
     const { container } = render(
       <SummariesView
         summaries={[
@@ -73,12 +73,12 @@ describe("VistaResumenes", () => {
     expect(within(history).getByText(/nothing urgent/)).toBeDefined();
   });
 
-  test("con un solo resumen no muestra historial", () => {
+  test("with a single summary it shows no history", () => {
     render(<SummariesView summaries={[summary("r1", "2026-12-08")]} language="en" texts={en} />);
     expect(screen.queryByRole("region", { name: en.summary.history })).toBeNull();
   });
 
-  test("lo que viene del mail se muestra como texto, nunca como HTML", () => {
+  test("whatever comes from the email is shown as text, never as HTML", () => {
     const { container } = render(
       <SummariesView
         summaries={[summary("r1", "2026-12-08", content("<b>x</b>"))]}
@@ -90,7 +90,7 @@ describe("VistaResumenes", () => {
     expect(screen.getByText(/<b>x<\/b>/)).toBeDefined();
   });
 
-  test("en español, los títulos salen en español", () => {
+  test("in Spanish, the titles are in Spanish", () => {
     render(<SummariesView summaries={[summary("r1", "2026-12-08")]} language="es" texts={es} />);
     expect(screen.getByRole("region", { name: es.summary.latest })).toBeDefined();
     expect(screen.getByText(es.summary.actionRequired)).toBeDefined();

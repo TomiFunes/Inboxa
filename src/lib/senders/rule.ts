@@ -3,22 +3,22 @@ import type { Classification } from "@/lib/ai/classifier";
 
 const isEmail = z.email();
 
-/** La forma en que se guarda y se compara una dirección: minúsculas, sin espacios. null si no es un email. */
+/** How an address is stored and compared: lowercase, no spaces. null if it is not an email. */
 export function normalizeEmail(text: string): string | null {
   const clean = text.trim().toLowerCase();
   return isEmail.safeParse(clean).success ? clean : null;
 }
 
-/** La dirección del remitente de un mail ("Nombre <a@b.com>", `"A, B" <a@b.com>` o "a@b.com"), normalizada. */
+/** The sender address of an email ("Name <a@b.com>", `"A, B" <a@b.com>` or "a@b.com"), normalized. */
 export function addressOf(from: string): string | null {
   const angleBracketMatch = /<([^>]*)>\s*$/.exec(from);
   return normalizeEmail(angleBracketMatch ? angleBracketMatch[1] : from);
 }
 
 /**
- * Lo que eligió el usuario manda sobre la IA: un remitente de su lista va a
- * `personal` con confianza alta. La excepción es `action_required`, que gana
- * porque además aparece primero en el resumen. Se conservan quePide y plazo.
+ * What the user chose rules over the AI: a sender from their list goes to
+ * `personal` with high confidence. The exception is `action_required`, which wins
+ * because it also comes first in the summary. ask and deadline are kept.
  */
 export function applyPersonalSenders(
   classification: Classification,

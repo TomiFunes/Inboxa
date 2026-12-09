@@ -6,12 +6,12 @@ import { escapeHtml } from "./html";
 
 export type BuiltSummary = { subject: string; text: string; html: string };
 
-/** Nombre de la etiqueta de Gmail donde quedan los resúmenes. */
+/** Name of the Gmail label where the summaries go. */
 export function summariesLabelName(language: Language): string {
   return `Inboxa/${textsFor(language).summary.label}`;
 }
 
-/** "8 dic" / "Dec 8". `fecha` ya es el día local: se formatea sin zona. */
+/** "8 dic" / "Dec 8". `date` is already the local day: formatted without a time zone. */
 export function shortDate(date: string, language: Language): string {
   return new Intl.DateTimeFormat(dateLocale(language), {
     day: "numeric",
@@ -20,14 +20,14 @@ export function shortDate(date: string, language: Language): string {
   }).format(new Date(`${date}T12:00:00Z`));
 }
 
-/** "Ana López — aprobar el presupuesto (viernes)". Si no pide nada, el asunto. */
+/** "Ana López — approve the budget (Friday)". If it asks for nothing, the subject. */
 export function lineText(line: SummaryLine): string {
   const asks = line.ask || line.subject;
   const deadline = line.deadline ? ` (${line.deadline})` : "";
   return `${line.sender} — ${asks}${deadline}`;
 }
 
-/** "14 Notificaciones · 9 Newsletters", en el orden de las carpetas. */
+/** "14 Notifications · 9 Newsletters", in folder order. */
 export function sortedText(content: SummaryContent, language: Language): string {
   const names = textsFor(language).folders;
   return DEFAULT_FOLDERS.filter((c) => content.sorted[c.key])
@@ -37,7 +37,7 @@ export function sortedText(content: SummaryContent, language: Language): string 
 
 type Section = { title: string; lines: SummaryLine[] } | { title: string; summary: string };
 
-/** Las secciones con contenido, en orden. Si no hay nada urgente, lo dice. */
+/** The sections with content, in order. If there is nothing urgent, it says so. */
 function sections(content: SummaryContent, language: Language): Section[] {
   const t = textsFor(language).summary;
   const result: Section[] = [];
@@ -55,7 +55,7 @@ function sections(content: SummaryContent, language: Language): Section[] {
   return result;
 }
 
-/** Arma el mail del resumen: asunto, versión en texto y versión en HTML. */
+/** Builds the summary email: subject, text version and HTML version. */
 export function buildSummary(
   content: SummaryContent,
   language: Language,
@@ -80,7 +80,7 @@ export function buildSummary(
     ]),
   ].join("\n");
 
-  // Estilos en línea: algunos clientes de correo ignoran <style>.
+  // Inline styles: some mail clients ignore <style>.
   const titleStyle =
     "margin:24px 0 8px;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:#52525b;";
   const html = [

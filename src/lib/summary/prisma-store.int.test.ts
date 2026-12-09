@@ -6,7 +6,7 @@ import { summaryStoreContract } from "./store-contract";
 const db = getDb();
 const users: string[] = [];
 
-// Al borrar el usuario, la cascada borra sus resúmenes y mails procesados.
+// Deleting the user, the cascade deletes their summaries and processed emails.
 afterEach(async () => {
   await db.user.deleteMany({ where: { id: { in: users.splice(0) } } });
 });
@@ -24,7 +24,7 @@ const recordMail = (userId: string) => async (mailId: string) => {
     data: {
       userId,
       mailId,
-      threadId: `hilo-${mailId}`,
+      threadId: `thread-${mailId}`,
       confidence: "high",
       ask: "",
       moved: false,
@@ -51,7 +51,7 @@ summaryStoreContract("Prisma", async () => {
   };
 });
 
-test("guardar pone resumen_id a los mails procesados de la corrida", async () => {
+test("save sets resumen_id on the run's processed emails", async () => {
   const userId = await createTestUser();
   await recordMail(userId)("m1");
   await recordMail(userId)("m2");

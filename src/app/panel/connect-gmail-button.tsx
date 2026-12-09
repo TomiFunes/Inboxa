@@ -19,8 +19,8 @@ export function ConnectGmailButton({
   async function connect() {
     setLoading(true);
     setError(null);
-    // Pide el permiso de Gmail sobre la MISMA cuenta de Google del login
-    // (autorización incremental). Google muestra qué va a poder hacer Inboxa.
+    // Asks for the Gmail permission on the SAME Google account used to sign in
+    // (incremental authorization). Google shows what Inboxa will be able to do.
     const { error } = await authClient.linkSocial({
       provider: "google",
       scopes: [GMAIL_SCOPE],

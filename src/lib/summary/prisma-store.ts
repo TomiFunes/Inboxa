@@ -4,7 +4,7 @@ import { getDb } from "@/lib/db";
 import type { SummaryStore, SummaryData, StoredSummary } from "./store";
 import { readStoredContent, type StoredContent } from "./stored-content";
 
-/** El almacén real: tabla `resumenes` (y `mails_procesados.resumen_id`). */
+/** The real store: table `resumenes` (and `mails_procesados.resumen_id`). */
 export class PrismaSummaryStore implements SummaryStore {
   constructor(private readonly db: PrismaClient = getDb()) {}
 
@@ -18,7 +18,7 @@ export class PrismaSummaryStore implements SummaryStore {
   }
 
   async save(userId: string, data: SummaryData, mailIds: string[]): Promise<string> {
-    // En una transacción: o queda el resumen con sus mails vinculados, o nada.
+    // In a transaction: either the summary stays with its emails linked, or nothing.
     return this.db.$transaction(async (tx) => {
       const summary = await tx.summary.create({
         // The content is saved as it is (v2); `satisfies` breaks the build if it

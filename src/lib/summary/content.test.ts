@@ -17,22 +17,22 @@ const mail = (
   confidence,
   ask: `Pide ${mailId}`,
   deadline: null,
-  link: `https://correo.test/${mailId}`,
+  link: `https://mail.test/${mailId}`,
 });
 
-describe("contenidoDeResumen", () => {
-  test("requiere acción va a su sección con cualquier confianza", () => {
+describe("buildSummaryContent", () => {
+  test("action required goes to its section with any confidence", () => {
     const c = buildSummaryContent([mail("a", "action_required", "low")]);
     expect(c.actionRequired.map((l) => l.mailId)).toEqual(["a"]);
     expect(c.uncertain).toEqual([]);
   });
 
-  test("por responder va a su sección con cualquier confianza", () => {
+  test("to reply goes to its section with any confidence", () => {
     const c = buildSummaryContent([mail("a", "to_reply", "medium")]);
     expect(c.toReply.map((l) => l.mailId)).toEqual(["a"]);
   });
 
-  test("lo ordenado con confianza alta se cuenta por carpeta", () => {
+  test("what was sorted with high confidence is counted by folder", () => {
     const c = buildSummaryContent([
       mail("a", "notifications", "high"),
       mail("b", "notifications", "high"),
@@ -42,13 +42,13 @@ describe("contenidoDeResumen", () => {
     expect(c.uncertain).toEqual([]);
   });
 
-  test("sin confianza alta o sin carpeta va a dudosos", () => {
+  test("without high confidence or without a folder it goes to uncertain", () => {
     const c = buildSummaryContent([mail("a", "fyi", "medium"), mail("b", null, "low")]);
     expect(c.uncertain.map((l) => l.mailId)).toEqual(["a", "b"]);
     expect(c.sorted).toEqual({});
   });
 
-  test("cada línea lleva el nombre del remitente y los datos del mail", () => {
+  test("each line has the sender's name and the email's data", () => {
     const [line] = buildSummaryContent([mail("a", "action_required", "high")]).actionRequired;
     expect(line).toEqual({
       mailId: "a",
@@ -57,12 +57,12 @@ describe("contenidoDeResumen", () => {
       ask: "Pide a",
       deadline: null,
       folder: "action_required",
-      link: "https://correo.test/a",
+      link: "https://mail.test/a",
     });
   });
 });
 
-describe("nombreDelRemitente", () => {
+describe("senderName", () => {
   test.each([
     ["Ana López <ana@x.com>", "Ana López"],
     ['"Banco" <no@b.com>', "Banco"],
@@ -73,9 +73,9 @@ describe("nombreDelRemitente", () => {
   });
 });
 
-describe("fechaLocal", () => {
-  test("usa el día local del usuario, no el de UTC", () => {
-    // 02:30 UTC del 9 = 23:30 del 8 en Buenos Aires.
+describe("localDate", () => {
+  test("uses the user's local day, not the UTC one", () => {
+    // 02:30 UTC on the 9th = 23:30 on the 8th in Buenos Aires.
     expect(localDate(new Date("2026-12-09T02:30:00Z"), "America/Argentina/Buenos_Aires")).toBe(
       "2026-12-08",
     );

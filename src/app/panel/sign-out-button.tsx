@@ -16,10 +16,10 @@ export function SignOutButton({
 
   async function handleSignOut() {
     setSigningOut(true);
-    // Borra la sesión en la base y la cookie del navegador.
+    // Deletes the session in the database and the browser cookie.
     await authClient.signOut();
     router.replace("/login");
-    // Descarta lo que Next tenga en caché de páginas de la sesión anterior.
+    // Drops whatever Next has cached from the previous session's pages.
     router.refresh();
   }
 

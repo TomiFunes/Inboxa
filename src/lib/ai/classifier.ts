@@ -3,22 +3,22 @@ import type { AiMail } from "./prepare-mail";
 
 export type Confidence = "high" | "medium" | "low";
 
-/** Lo que decide la IA sobre un mail. */
+/** What the AI decides about an email. */
 export type Classification = {
-  /** Clave de la carpeta, o null si no se pudo clasificar (cuenta como dudoso). */
+  /** The folder key, or null if it could not be classified (counts as uncertain). */
   folder: string | null;
   confidence: Confidence;
-  /** Una línea con lo que pide el mail, en el idioma del perfil; vacía si no pide nada. */
+  /** One line with what the email asks for, in the profile language; empty if it asks for nothing. */
   ask: string;
-  /** El plazo, solo si el mail lo menciona. */
+  /** The deadline, only if the email mentions one. */
   deadline: string | null;
 };
 
-/** Lo que la IA necesita saber de cada carpeta. Sin el nombre: decide por clave. */
+/** What the AI needs to know about each folder. No name: it decides by key. */
 export type AiFolder = { key: string; description: string };
 
 export interface Classifier {
-  /** `idioma` es el idioma en el que se escriben `quePide` y `plazo`. */
+  /** `language` is the language `ask` and `deadline` are written in. */
   classify(
     mail: AiMail,
     folders: AiFolder[],
@@ -27,9 +27,9 @@ export interface Classifier {
 }
 
 /**
- * La IA no está bien configurada: falta el modelo, o la API key falta, es
- * inválida o no tiene permiso. Reintentar no sirve: hay que arreglar el
- * servidor, así que la corrida se corta en vez de fallar mail por mail.
+ * The AI is not configured properly: the model is missing, or the API key is
+ * missing, invalid or not allowed. Retrying does not help: the server has to be
+ * fixed, so the run stops instead of failing email by email.
  */
 export class AiConfigurationError extends Error {
   constructor(message: string, options?: ErrorOptions) {
@@ -38,7 +38,7 @@ export class AiConfigurationError extends Error {
   }
 }
 
-/** Clasificador de mentira para testear el núcleo sin llamar a la IA. */
+/** Fake classifier to test the core without calling the AI. */
 export class FakeClassifier implements Classifier {
   readonly calls: AiMail[] = [];
   readonly languages: Language[] = [];

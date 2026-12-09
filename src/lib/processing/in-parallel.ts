@@ -1,7 +1,7 @@
 /**
- * Corre `fn` sobre cada ítem con, como mucho, `limite` a la vez. Devuelve los
- * resultados en el orden de `items`, incluidos los rechazos (como
- * Promise.allSettled), para que un ítem que falla no corte a los demás.
+ * Runs `fn` on each item with at most `limit` at a time. Returns the
+ * results in the order of `items`, rejections included (like
+ * Promise.allSettled), so an item that fails does not stop the others.
  */
 export async function inParallel<T, R>(
   items: T[],
@@ -11,7 +11,7 @@ export async function inParallel<T, R>(
   const results: PromiseSettledResult<R>[] = new Array(items.length);
   let next = 0;
 
-  // Cada "trabajador" toma el próximo ítem libre hasta que no quede ninguno.
+  // Each "worker" takes the next free item until none are left.
   async function worker() {
     while (next < items.length) {
       const i = next++;

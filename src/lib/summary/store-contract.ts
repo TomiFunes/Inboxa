@@ -1,15 +1,15 @@
-// Batería compartida: la misma corre contra AlmacenResumenesEnMemoria
-// (almacen.test.ts) y contra AlmacenResumenesPrisma con la base real
-// (almacen-prisma.int.test.ts). Así el doble en memoria se comporta como la base.
+// Shared battery: the same one runs against InMemorySummaryStore
+// (store.test.ts) and against PrismaSummaryStore with the real database
+// (prisma-store.int.test.ts). That way the in-memory double behaves like the database.
 import { describe, expect, test } from "vitest";
 import type { SummaryStore, SummaryContent } from "./store";
 
 export type CreateSummaryStore = () => Promise<{
   store: SummaryStore;
   userId: string;
-  /** Registra un MailProcesado del usuario, para poder vincularlo a un resumen. */
+  /** Saves a ProcessedMail for the user, so it can be linked to a summary. */
   recordMail: (mailId: string) => Promise<void>;
-  /** Resumen al que quedó vinculado un MailProcesado del usuario (null si ninguno). */
+  /** Summary a user's ProcessedMail was linked to (null if none). */
   summaryOfMail: (mailId: string) => Promise<string | null>;
 }>;
 
@@ -22,7 +22,7 @@ const content = (ask: string): SummaryContent => ({
       ask,
       deadline: "viernes",
       folder: "action_required",
-      link: "https://correo.test/h1",
+      link: "https://mail.test/h1",
     },
   ],
   toReply: [],
@@ -33,13 +33,13 @@ const content = (ask: string): SummaryContent => ({
 const data = (date: string, labelId: string, ask = "Aprobar") => ({
   date,
   content: content(ask),
-  insertedMailId: `insertado-${labelId}-${date}`,
+  insertedMailId: `inserted-${labelId}-${date}`,
   labelId,
 });
 
 export function summaryStoreContract(name: string, create: CreateSummaryStore) {
-  describe(`contrato de AlmacenResumenes: ${name}`, () => {
-    test("ultimaEtiqueta es null sin resúmenes y la del más nuevo después", async () => {
+  describe(`SummaryStore contract: ${name}`, () => {
+    test("latestLabel is null with no summaries and the newest one's afterwards", async () => {
       const { store, userId } = await create();
       expect(await store.latestLabel(userId)).toBeNull();
 
@@ -49,7 +49,7 @@ export function summaryStoreContract(name: string, create: CreateSummaryStore) {
       expect(await store.latestLabel(userId)).toBe("et-2");
     });
 
-    test("guardar devuelve un id y ultimos lo trae con fecha y contenido", async () => {
+    test("save returns an id and latest brings it with date and content", async () => {
       const { store, userId } = await create();
       const id = await store.save(userId, data("2026-12-08", "et-1"), []);
 
@@ -60,7 +60,7 @@ export function summaryStoreContract(name: string, create: CreateSummaryStore) {
       expect(saved.createdAt).toBeInstanceOf(Date);
     });
 
-    test("ultimos va del más nuevo al más viejo y respeta la cantidad", async () => {
+    test("latest goes from newest to oldest and respects the count", async () => {
       const { store, userId } = await create();
       await store.save(userId, data("2026-12-06", "et", "uno"), []);
       await store.save(userId, data("2026-12-07", "et", "dos"), []);
@@ -73,7 +73,7 @@ export function summaryStoreContract(name: string, create: CreateSummaryStore) {
       ]);
     });
 
-    test("ultimos no ve los resúmenes de otro usuario", async () => {
+    test("latest does not see another user's summaries", async () => {
       const one = await create();
       const other = await create();
       await one.store.save(one.userId, data("2026-12-08", "et"), []);
@@ -81,7 +81,7 @@ export function summaryStoreContract(name: string, create: CreateSummaryStore) {
       expect(await other.store.latest(other.userId, 10)).toEqual([]);
     });
 
-    test("guardar vincula al resumen solo los mails indicados del usuario", async () => {
+    test("save links only the given emails of the user to the summary", async () => {
       const one = await create();
       const other = await create();
       for (const id of ["m1", "m2", "m3"]) await one.recordMail(id);
@@ -92,11 +92,11 @@ export function summaryStoreContract(name: string, create: CreateSummaryStore) {
       expect(await one.summaryOfMail("m1")).toBe(id);
       expect(await one.summaryOfMail("m2")).toBe(id);
       expect(await one.summaryOfMail("m3")).toBeNull();
-      // El mismo mailId de otro usuario no se toca.
+      // The same mailId of another user is not touched.
       expect(await other.summaryOfMail("m1")).toBeNull();
     });
 
-    test("mailsInsertados reconoce los mails de resumen que dejó Inboxa", async () => {
+    test("insertedMails recognizes the summary emails Inboxa left", async () => {
       const { store, userId } = await create();
       const other = await create();
       await store.save(userId, { ...data("2026-12-08", "et"), insertedMailId: "ins-1" }, []);

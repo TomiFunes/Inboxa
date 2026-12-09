@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { Texts } from "@/lib/i18n/texts";
 import { GoogleButton } from "./google-button";
 
-/** Aviso cuando Google devolvió un error al volver del login. */
+/** Notice shown when Google returned an error after login. */
 export function LoginErrorNotice({ text }: { text: string }) {
   return (
     <p role="alert" className="text-sm text-red-600">
@@ -12,7 +12,7 @@ export function LoginErrorNotice({ text }: { text: string }) {
 }
 
 /**
- * Pantalla de /login. `children` es el aviso de error, si lo hay.
+ * The /login screen. `children` is the error notice, if there is one.
  */
 export function LoginView({
   texts,

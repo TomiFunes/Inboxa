@@ -14,10 +14,10 @@ export type RunResult = {
 };
 
 /**
- * Una corrida completa: ordena la bandeja y deja el resumen. Lo usan el botón
- * "Procesar ahora" y, en la Fase 4, el worker programado.
- * Los errores al ordenar se propagan como siempre. Si falla solo el resumen,
- * la bandeja ya quedó ordenada: se avisa con `resumen: "failed"`, sin cortar.
+ * A full run: sorts the inbox and leaves the summary. Used by the
+ * "Process now" button and, in Phase 4, by the scheduled worker.
+ * Errors while sorting propagate as usual. If only the summary fails,
+ * the inbox is already sorted: it is reported with `summary: "failed"`, without stopping.
  */
 export async function processAndSummarize(
   user: SummaryUser,
@@ -37,15 +37,15 @@ export async function processAndSummarize(
     });
     return { processing, summary: "delivered" };
   } catch (error) {
-    console.error("[resumen] no se pudo entregar", error);
+    console.error("[summary] could not be delivered", error);
     return { processing, summary: "failed" };
   }
 }
 
 /**
- * Los resúmenes que dejó Inboxa quedan en la bandeja de entrada: para el
- * orquestador cuentan como "ya procesados", así no se clasifican (ni se
- * mueven, ni generan un resumen del resumen).
+ * The summaries Inboxa left stay in the inbox: for the
+ * orchestrator they count as "already processed", so they are not classified (nor
+ * moved, nor do they produce a summary of the summary).
  */
 function withoutSummaries(
   store: ProcessingStore,

@@ -4,10 +4,10 @@ import { GmailConnector } from "./gmail/gmail-connector";
 import type { MailConnector } from "./types";
 
 /**
- * Único lugar que sabe qué proveedor de correo tiene cada usuario.
- * El núcleo pide un MailConnector y no se entera de si es Gmail u Outlook.
+ * The only place that knows which mail provider each user has.
+ * The core asks for a MailConnector and never learns whether it is Gmail or Outlook.
  *
- * Devuelve null si el usuario todavía no conectó ningún correo.
+ * Returns null if the user has not connected any mail yet.
  */
 export async function getMailConnector(
   userId: string,
@@ -15,6 +15,6 @@ export async function getMailConnector(
   if (await hasGmailConnected(userId)) {
     return new GmailConnector({ getToken: gmailTokenProvider(userId) });
   }
-  // Fase 6: acá se suma Outlook.
+  // Phase 6: Outlook gets added here.
   return null;
 }

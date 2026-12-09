@@ -1,7 +1,7 @@
 import type { Texts } from "./en";
 
-// `satisfies Textos`: si falta o sobra una clave respecto de en.ts, o un texto
-// con datos recibe otros parámetros, TypeScript da error y el build falla.
+// `satisfies Texts`: if a key is missing or extra compared to en.ts, or a text
+// with data gets other parameters, TypeScript gives an error and the build fails.
 export const es = {
   home: {
     tagline: "Tu correo leído, ordenado y resumido antes de que empiece tu día.",

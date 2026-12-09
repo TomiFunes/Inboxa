@@ -3,7 +3,7 @@ import type { Mail } from "@/lib/mail/types";
 import { prepareMail } from "@/lib/ai/prepare-mail";
 import { DEFAULT_FOLDERS, FOLDER_KEYS, type FolderKey } from "@/lib/processing/folders";
 
-/** Un mail tal como lo ve la IA, más la carpeta que el usuario dice que corresponde. */
+/** An email as the AI sees it, plus the folder the user says it belongs to. */
 export type EvalMail = {
   id: string;
   from: string;
@@ -11,19 +11,19 @@ export type EvalMail = {
   /** ISO 8601. */
   date: string;
   body: string;
-  /** La completa el usuario a mano; null = todavía sin etiquetar. */
+  /** Filled in by the user by hand; null = not labeled yet. */
   expectedFolder: FolderKey | null;
 };
 
 export type EvalFile = {
-  /** Las carpetas válidas, con su descripción, para saber qué poner. */
+  /** The valid folders, with their description, to know what to put. */
   folders: { key: FolderKey; description: string }[];
   mails: EvalMail[];
 };
 
 export type LabeledCase = EvalMail & { expectedFolder: FolderKey };
 
-/** El archivo no se puede usar: el mensaje dice qué corregir. */
+/** The file cannot be used: the message says what to fix. */
 export class EvalFileError extends Error {
   constructor(message: string, options?: ErrorOptions) {
     super(message, options);
@@ -32,8 +32,8 @@ export class EvalFileError extends Error {
 }
 
 /**
- * Elige qué mails evaluar como lo haría el producto: el más nuevo de cada
- * conversación, sin los de `excluir` (los resúmenes de Inboxa), hasta `cantidad`.
+ * Picks which emails to evaluate the way the product would: the newest of each
+ * thread, without those in `exclude` (Inboxa's summaries), up to `count`.
  */
 export function selectForEvaluation(
   mails: Mail[],
@@ -51,12 +51,12 @@ export function selectForEvaluation(
     .slice(0, count);
 }
 
-/** Arma el archivo para etiquetar: en blanco, para no sesgar al que etiqueta. */
+/** Builds the file to label: blank, so it does not bias whoever labels it. */
 export function buildEvalFile(mails: Mail[]): EvalFile {
   return {
     folders: DEFAULT_FOLDERS.map(({ key, description }) => ({ key, description })),
     mails: mails.map((mail) => {
-      // Lo mismo que recibe la IA en el producto: así se evalúa eso.
+      // The same thing the AI gets in the product: that is what gets evaluated.
       const { from, subject, date, body } = prepareMail(mail);
       return { id: mail.id, from, subject, date: date.toISOString(), body, expectedFolder: null };
     }),
@@ -69,7 +69,7 @@ const evalFileSchema = z.object({
       id: z.string(),
       from: z.string(),
       subject: z.string(),
-      date: z.string().refine((f) => !Number.isNaN(Date.parse(f)), "no es una fecha válida"),
+      date: z.string().refine((f) => !Number.isNaN(Date.parse(f)), "is not a valid date"),
       body: z.string(),
       expectedFolder: z.string().nullable(),
     }),
@@ -77,8 +77,8 @@ const evalFileSchema = z.object({
 });
 
 /**
- * Lee el archivo etiquetado a mano. Los que siguen en null se saltean (se
- * cuentan en `sinEtiqueta`); una clave inválida corta con un mensaje claro.
+ * Reads the hand-labeled file. The ones still at null are skipped (counted
+ * in `unlabeled`); an invalid key stops with a clear message.
  */
 export function readEvalFile(text: string): { cases: LabeledCase[]; unlabeled: number } {
   let data: unknown;
@@ -86,7 +86,7 @@ export function readEvalFile(text: string): { cases: LabeledCase[]; unlabeled: n
     data = JSON.parse(text);
   } catch (error) {
     throw new EvalFileError(
-      `El archivo no es un JSON válido (¿una coma de más o una comilla sin cerrar?): ${(error as Error).message}`,
+      `The file is not valid JSON (an extra comma or an unclosed quote?): ${(error as Error).message}`,
       { cause: error },
     );
   }
@@ -102,7 +102,7 @@ export function readEvalFile(text: string): { cases: LabeledCase[]; unlabeled: n
     }
     if (!FOLDER_KEYS.includes(mail.expectedFolder as FolderKey)) {
       throw new EvalFileError(
-        `El mail ${mail.id} ("${mail.subject}") tiene carpetaEsperada "${mail.expectedFolder}", que no existe. Valen: ${FOLDER_KEYS.join(", ")} (o null para saltearlo).`,
+        `Email ${mail.id} ("${mail.subject}") has expectedFolder "${mail.expectedFolder}", which does not exist. Valid: ${FOLDER_KEYS.join(", ")} (or null to skip it).`,
       );
     }
     cases.push({ ...mail, expectedFolder: mail.expectedFolder as FolderKey });
@@ -110,15 +110,15 @@ export function readEvalFile(text: string): { cases: LabeledCase[]; unlabeled: n
   return { cases, unlabeled };
 }
 
-/** Traduce el primer problema de zod a algo que se pueda corregir a mano. */
+/** Turns zod's first problem into something that can be fixed by hand. */
 function explainError(error: z.ZodError, data: unknown): string {
   const [problem] = error.issues;
   const [list, index, field] = problem.path;
   if (list === "mails" && typeof index === "number") {
     const mail = (data as { mails: { id?: unknown }[] }).mails[index];
     const id = typeof mail?.id === "string" ? ` (id ${mail.id})` : "";
-    const fieldPart = field === undefined ? "" : `, campo "${String(field)}"`;
-    return `El mail #${index + 1}${id}${fieldPart}: ${problem.message}.`;
+    const fieldPart = field === undefined ? "" : `, field "${String(field)}"`;
+    return `Email #${index + 1}${id}${fieldPart}: ${problem.message}.`;
   }
-  return `El archivo no tiene la forma esperada (una lista "mails" con id, de, asunto, fecha, cuerpo y carpetaEsperada): ${z.prettifyError(error)}`;
+  return `The file does not have the expected shape (a "mails" list with id, from, subject, date, body and expectedFolder): ${z.prettifyError(error)}`;
 }

@@ -6,7 +6,7 @@ import { processingStoreContract } from "./store-contract";
 const db = getDb();
 const users: string[] = [];
 
-// Al borrar el usuario, la cascada borra sus carpetas y mails procesados.
+// Deleting the user, the cascade deletes their folders and processed emails.
 afterEach(async () => {
   await db.user.deleteMany({ where: { id: { in: users.splice(0) } } });
 });

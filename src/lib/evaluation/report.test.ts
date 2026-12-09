@@ -29,42 +29,42 @@ const metrics = (m: Partial<Metrics> = {}): Metrics => ({
 
 const tokenUsage = { input: 1000, cacheRead: 20000, cacheWrite: 1200, output: 800 };
 
-describe("formatearReporte", () => {
+describe("formatReport", () => {
   const text = formatReport(metrics(), tokenUsage, { model: "modelo-x", cost: 36.75, unlabeled: 0 });
 
-  test("muestra el modelo, los movidos por error y cuáles son", () => {
+  test("shows the model, the wrongly moved ones and which they are", () => {
     expect(text).toContain("modelo-x");
-    expect(text).toContain("Movidos por error: 1");
+    expect(text).toContain("Wrongly moved: 1");
     expect(text).toContain("Aprobá el presupuesto hoy");
   });
 
-  test("muestra aciertos, precisión de lo movido y dudosos con porcentaje", () => {
+  test("shows hits, precision of what was moved and uncertain ones with percentage", () => {
     expect(text).toContain("2/5 (40%)");
     expect(text).toContain("2/3 (67%)");
     expect(text).toContain("2/5");
   });
 
-  test("muestra tokens y costo", () => {
+  test("shows tokens and cost", () => {
     expect(text).toContain("20000");
     expect(text).toContain("$36.75");
   });
 
-  test("sin precios, lo dice", () => {
+  test("without prices, says so", () => {
     const t = formatReport(metrics(), tokenUsage, { model: "m", cost: null, unlabeled: 0 });
-    expect(t).toMatch(/sin precios/i);
+    expect(t).toMatch(/no prices/i);
   });
 
-  test("avisa los fallidos en la API y los sin etiquetar", () => {
+  test("warns about API failures and unlabeled ones", () => {
     const t = formatReport(metrics({ failed: 2 }), tokenUsage, {
       model: "m",
       cost: null,
       unlabeled: 4,
     });
-    expect(t).toMatch(/2 .*fallaron/);
-    expect(t).toMatch(/4 .*sin etiquetar/);
+    expect(t).toMatch(/2 .*failed/);
+    expect(t).toMatch(/4 .*unlabeled/);
   });
 
-  test("con cero mails evaluados no divide por cero", () => {
+  test("with zero evaluated emails it does not divide by zero", () => {
     const t = formatReport(
       metrics({ total: 0, hits: 0, uncertain: 0, withHighConfidence: 0, hitsWithHighConfidence: 0, wronglyMoved: [] }),
       tokenUsage,

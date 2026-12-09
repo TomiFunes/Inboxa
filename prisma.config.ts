@@ -1,5 +1,5 @@
-// Configuración de la CLI de Prisma (migraciones, generate, studio).
-// La app no usa este archivo: se conecta desde src/lib/db.ts.
+// Prisma CLI configuration (migrations, generate, studio).
+// The app does not use this file: it connects from src/lib/db.ts.
 import "dotenv/config";
 import { defineConfig } from "prisma/config";
 
@@ -9,11 +9,11 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
-    // Las migraciones usan la conexión DIRECTA de Neon (sin -pooler):
-    // el pooler reparte conexiones entre clientes y rompe los bloqueos
-    // que Prisma necesita para aplicar migraciones de forma segura.
-    // Se lee con process.env (y no con env() de Prisma) para que
-    // `prisma generate` funcione aunque no haya base, por ejemplo en CI.
+    // Migrations use Neon's DIRECT connection (without -pooler):
+    // the pooler shares connections between clients and breaks the locks
+    // Prisma needs to apply migrations safely.
+    // It is read with process.env (not Prisma's env()) so that
+    // `prisma generate` works even without a database, for example in CI.
     url: process.env.DIRECT_URL ?? "",
   },
 });

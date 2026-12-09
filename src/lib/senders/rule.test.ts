@@ -2,18 +2,18 @@ import { describe, expect, test } from "vitest";
 import type { Classification } from "@/lib/ai/classifier";
 import { applyPersonalSenders, addressOf, normalizeEmail } from "./rule";
 
-describe("normalizarEmail", () => {
-  test("pasa a minúsculas y saca los espacios", () => {
+describe("normalizeEmail", () => {
+  test("lowercases and removes the spaces", () => {
     expect(normalizeEmail(" Mili@Gmail.com ")).toBe("mili@gmail.com");
   });
 
-  test("lo que no es un email da null", () => {
+  test("whatever is not an email gives null", () => {
     expect(normalizeEmail("no-es-mail")).toBeNull();
     expect(normalizeEmail("")).toBeNull();
   });
 });
 
-describe("direccionDe", () => {
+describe("addressOf", () => {
   test.each([
     ["Milagros <Mili@Gmail.com>", "mili@gmail.com"],
     ['"Niro, Milagros" <mili@gmail.com>', "mili@gmail.com"],
@@ -23,13 +23,13 @@ describe("direccionDe", () => {
     expect(addressOf(from)).toBe(expected);
   });
 
-  test("sin una dirección válida da null", () => {
+  test("without a valid address gives null", () => {
     expect(addressOf("Sistema")).toBeNull();
     expect(addressOf("Alguien <>")).toBeNull();
   });
 });
 
-describe("aplicarRemitentesPersonales", () => {
+describe("applyPersonalSenders", () => {
   const personalSenders = new Set(["mili@gmail.com"]);
   const from = "Milagros <mili@gmail.com>";
   const classification = (
@@ -37,25 +37,25 @@ describe("aplicarRemitentesPersonales", () => {
     confidence: Classification["confidence"],
   ): Classification => ({ folder, confidence, ask: "Revisar los CV", deadline: "viernes" });
 
-  test("un remitente de la lista va a personal con confianza alta y conserva lo que pide", () => {
+  test("a sender from the list goes to personal with high confidence and keeps what it asks", () => {
     expect(applyPersonalSenders(classification("fyi", "low"), from, personalSenders)).toEqual(
       { folder: "personal", confidence: "high", ask: "Revisar los CV", deadline: "viernes" },
     );
   });
 
-  test("si la IA dijo action_required, gana la IA", () => {
+  test("if the AI said action_required, the AI wins", () => {
     const original = classification("action_required", "medium");
     expect(applyPersonalSenders(original, from, personalSenders)).toEqual(original);
   });
 
-  test("si la IA no pudo clasificar, igual va a personal", () => {
+  test("if the AI could not classify it, it still goes to personal", () => {
     expect(applyPersonalSenders(classification(null, "low"), from, personalSenders)).toMatchObject({
       folder: "personal",
       confidence: "high",
     });
   });
 
-  test("un remitente fuera de la lista no cambia nada", () => {
+  test("a sender outside the list changes nothing", () => {
     const original = classification("newsletters", "high");
     expect(applyPersonalSenders(original, "Promo <promo@tienda.com>", personalSenders)).toEqual(
       original,

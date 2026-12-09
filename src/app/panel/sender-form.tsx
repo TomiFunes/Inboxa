@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import type { AddSenderState } from "./sender-actions";
 
-/** Agregar una dirección personal. Recibe solo sus textos. */
+/** Add a personal address. It receives only its texts. */
 export function AddSenderForm({
   action,
   placeholder,

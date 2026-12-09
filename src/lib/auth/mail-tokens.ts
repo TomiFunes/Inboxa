@@ -4,7 +4,7 @@ import { includesGmailScope } from "@/lib/auth/scopes";
 import { MailConnectionError } from "@/lib/mail/types";
 import { getDb } from "@/lib/db";
 
-/** Renovar el token un poco antes de que venza, para no usarlo justo al límite. */
+/** Renew the token a little before it expires, so it is not used right at the limit. */
 const MARGIN_MS = 60_000;
 
 async function googleAccount(userId: string) {
@@ -14,18 +14,18 @@ async function googleAccount(userId: string) {
   });
 }
 
-/** ¿El usuario autorizó a Inboxa a leer su Gmail? */
+/** Did the user authorize Inboxa to read their Gmail? */
 export async function hasGmailConnected(userId: string): Promise<boolean> {
   return includesGmailScope((await googleAccount(userId))?.scope);
 }
 
 /**
- * Devuelve una función que entrega un access token de Gmail vigente para el
- * usuario. Es lo que recibe GmailConnector como `obtenerToken`.
+ * Returns a function that hands out a valid Gmail access token for the
+ * user. It is what GmailConnector receives as `getToken`.
  *
- * Guarda el token en memoria mientras sigue vigente: así, listar 10 mails no
- * consulta la base (y descifra el token) 11 veces. Cuando está por vencer,
- * Better Auth lo renueva con el refresh token y guarda el nuevo, cifrado.
+ * Keeps the token in memory while it is valid: that way, listing 10 emails does
+ * not query the database (and decrypt the token) 11 times. When it is about to
+ * expire, Better Auth renews it with the refresh token and saves the new one, encrypted.
  */
 export function gmailTokenProvider(userId: string): () => Promise<string> {
   let token: string | undefined;
@@ -36,20 +36,20 @@ export function gmailTokenProvider(userId: string): () => Promise<string> {
 
     const account = await googleAccount(userId);
     if (!account || !includesGmailScope(account.scope)) {
-      throw new MailConnectionError("El usuario no conectó su Gmail.");
+      throw new MailConnectionError("The user has not connected their Gmail.");
     }
     try {
       const response = await getAuth().api.getAccessToken({
         body: { accountId: account.id, userId: userId },
       });
       token = response.accessToken;
-      // Si Google no informa vencimiento, lo usamos una sola vez.
+      // If Google does not report an expiry, we use it only once.
       expiresAtMs = response.accessTokenExpiresAt?.getTime() ?? 0;
       return token;
     } catch (error) {
-      // Típicamente: el usuario revocó el acceso desde su cuenta de Google.
+      // Typically: the user revoked access from their Google account.
       throw new MailConnectionError(
-        "No se pudo renovar el acceso a Gmail. Hay que volver a conectarlo.",
+        "Could not renew access to Gmail. It has to be connected again.",
         { cause: error },
       );
     }

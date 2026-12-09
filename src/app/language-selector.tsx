@@ -6,10 +6,10 @@ import { LANGUAGES, type Language } from "@/lib/i18n/languages";
 
 type Props = {
   current: Language;
-  /** Nombre accesible del grupo ("Language" / "Idioma"). */
+  /** Accessible name of the group ("Language" / "Idioma"). */
   label: string;
   names: Record<Language, string>;
-  /** Server Action que guarda el idioma (cookie y perfil). */
+  /** Server Action that saves the language (cookie and profile). */
   action: (language: Language) => Promise<void>;
 };
 
@@ -17,8 +17,8 @@ export function LanguageSelector({ current, label, names, action }: Props) {
   const router = useRouter();
   const [pending, start] = useTransition();
 
-  // <html lang> queda fijo en el layout (leer la cookie ahí volvería dinámica
-  // toda la app). Se corrige acá, en el navegador, para lectores de pantalla.
+  // <html lang> stays fixed in the layout (reading the cookie there would make
+  // the whole app dynamic). It is fixed here, in the browser, for screen readers.
   useEffect(() => {
     document.documentElement.lang = current;
   }, [current]);

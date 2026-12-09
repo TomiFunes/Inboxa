@@ -6,7 +6,7 @@ import { senderStoreContract } from "./store-contract";
 const db = getDb();
 const users: string[] = [];
 
-// Al borrar el usuario, la cascada borra sus remitentes.
+// Deleting the user, the cascade deletes their senders.
 afterEach(async () => {
   await db.user.deleteMany({ where: { id: { in: users.splice(0) } } });
 });

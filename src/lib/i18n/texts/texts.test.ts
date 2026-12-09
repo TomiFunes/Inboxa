@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { textsFor } from ".";
 
-/** Rutas de todas las hojas del diccionario, p. ej. "login.titulo". */
+/** Paths of every leaf of the dictionary, e.g. "login.title". */
 function keyPaths(obj: object, prefix = ""): string[] {
   return Object.entries(obj).flatMap(([key, value]) =>
     typeof value === "object" && value !== null
@@ -16,14 +16,14 @@ function leaves(obj: object): unknown[] {
   );
 }
 
-describe("diccionarios", () => {
-  // TypeScript ya lo garantiza en el build (satisfies Textos); el test lo
-  // deja documentado y lo cubre aunque alguien use `as`.
-  it("español tiene las mismas claves que inglés", () => {
+describe("dictionaries", () => {
+  // TypeScript already guarantees it in the build (satisfies Texts); the test
+  // documents it and covers it even if someone uses `as`.
+  it("Spanish has the same keys as English", () => {
     expect(keyPaths(textsFor("es")).sort()).toEqual(keyPaths(textsFor("en")).sort());
   });
 
-  it("ningún texto está vacío", () => {
+  it("no text is empty", () => {
     for (const language of ["en", "es"] as const) {
       for (const leaf of leaves(textsFor(language))) {
         const text = typeof leaf === "function" ? leaf("x") : leaf;
@@ -32,7 +32,7 @@ describe("diccionarios", () => {
     }
   });
 
-  it("los textos con datos los interpolan", () => {
+  it("texts with data interpolate them", () => {
     expect(textsFor("es").panel.greeting("Ana")).toBe("Hola, Ana");
     expect(textsFor("en").panel.greeting("Ana")).toBe("Hello, Ana");
   });

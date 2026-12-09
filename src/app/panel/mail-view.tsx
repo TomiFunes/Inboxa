@@ -4,8 +4,8 @@ import type { Texts } from "@/lib/i18n/texts";
 import { ConnectGmailButton } from "./connect-gmail-button";
 
 /**
- * "Ana Pérez <ana@empresa.com>" → "Ana Pérez"; si no hay nombre, el email;
- * si no hay nada, `desconocido` (ya traducido).
+ * "Ana Pérez <ana@empresa.com>" → "Ana Pérez"; with no name, the email;
+ * with nothing, `unknownText` (already translated).
  */
 export function displaySender(from: string, unknownText: string): string {
   const withName = /^\s*"?([^"<]+?)"?\s*<[^>]+>\s*$/.exec(from);
@@ -13,7 +13,7 @@ export function displaySender(from: string, unknownText: string): string {
   return from.replace(/[<>]/g, "").trim() || unknownText;
 }
 
-/** Sin Gmail conectado (o con el acceso revocado): invita a conectarlo. */
+/** No Gmail connected (or access revoked): invites to connect it. */
 export function ConnectGmail({
   reason = "new",
   texts,
@@ -45,7 +45,7 @@ export function ConnectGmail({
   );
 }
 
-/** Últimos mails de la bandeja de entrada. */
+/** Latest emails in the inbox. */
 export function MailList({
   mails,
   timeZone,

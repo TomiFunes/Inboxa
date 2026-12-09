@@ -7,7 +7,7 @@ const signOut = vi.hoisted(() => vi.fn());
 const router = vi.hoisted(() => ({ replace: vi.fn(), refresh: vi.fn() }));
 
 vi.mock("@/lib/auth/client", () => ({ authClient: { signOut } }));
-// useRouter solo funciona dentro de la app de Next; acá lo simulamos.
+// useRouter only works inside the Next app; here we fake it.
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 const { panel } = textsFor("en");
@@ -18,8 +18,8 @@ beforeEach(() => {
   router.refresh.mockReset();
 });
 
-describe("VistaPanel", () => {
-  test("saluda por nombre y muestra la hora de entrada", () => {
+describe("PanelView", () => {
+  test("greets by name and shows the work start time", () => {
     render(<PanelView name="Tomás" workStartTime="08:30" texts={panel} />);
     expect(
       screen.getByRole("heading", { level: 1, name: panel.greeting("Tomás") }),
@@ -27,13 +27,13 @@ describe("VistaPanel", () => {
     expect(screen.getByText(panel.summaryReady("08:30"))).toBeDefined();
   });
 
-  test("en español saluda en español", () => {
+  test("in Spanish it greets in Spanish", () => {
     render(<PanelView name="Tomás" workStartTime="08:30" texts={textsFor("es").panel} />);
     expect(screen.getByRole("heading", { level: 1, name: "Hola, Tomás" })).toBeDefined();
     expect(screen.getByText(/antes de las 08:30/)).toBeDefined();
   });
 
-  test("cerrar sesión borra la sesión y vuelve a /login", async () => {
+  test("signing out deletes the session and goes back to /login", async () => {
     signOut.mockResolvedValue({ data: { success: true } });
     render(<PanelView name="Tomás" workStartTime="09:00" texts={panel} />);
 

@@ -5,27 +5,27 @@ import type { LabeledCase } from "./eval-file";
 
 export type CaseResult = {
   evalCase: LabeledCase;
-  /** null = la llamada a la API falló (no es un error del modelo). */
+  /** null = the API call failed (it is not a model error). */
   got: Classification | null;
 };
 
 export type Metrics = {
-  /** Casos que el modelo llegó a clasificar (sin los fallidos). */
+  /** Cases the model managed to classify (failed ones excluded). */
   total: number;
   failed: number;
   hits: number;
   byFolder: Partial<Record<FolderKey, { total: number; hits: number }>>;
-  /** Confianza distinta de "high": en el producto quedan en la bandeja. */
+  /** Confidence other than "high": in the product they stay in the inbox. */
   uncertain: number;
   /**
-   * Debían quedar en la bandeja (action_required, personal) y la IA los habría
-   * sacado: el peor error, porque esconde un mail importante.
+   * They had to stay in the inbox (action_required, personal) and the AI would have
+   * taken them out: the worst error, because it hides an important email.
    */
   wronglyMoved: CaseResult[];
-  /** Lo que el producto sacaría de la bandeja: confianza alta en una carpeta que no se queda en ella. */
+  /** What the product would take out of the inbox: high confidence in a folder that does not stay in it. */
   withHighConfidence: number;
   hitsWithHighConfidence: number;
-  /** Carpeta distinta de la esperada, para revisar uno por uno. */
+  /** Folder other than the expected one, to review one by one. */
   errors: CaseResult[];
 };
 
@@ -71,8 +71,8 @@ export function computeMetrics(results: CaseResult[]): Metrics {
 }
 
 /**
- * La misma regla que el producto (decidirAccion): solo sale de la bandeja lo
- * que tiene carpeta y esa carpeta no se queda en la bandeja.
+ * The same rule as the product (decideAction): only what has a folder, and a
+ * folder that does not stay in the inbox, leaves the inbox.
  */
 function folderMoves(folder: string | null): boolean {
   const definition = DEFAULT_FOLDERS.find((c) => c.key === folder);
@@ -80,13 +80,13 @@ function folderMoves(folder: string | null): boolean {
 }
 
 /**
- * Escribir en la caché de 5 minutos (la que usa el clasificador) cuesta 1,25×
- * la entrada en todos los modelos. Leerla tiene un precio propio por modelo:
- * por eso llega como argumento.
+ * Writing to the 5-minute cache (the one the classifier uses) costs 1.25×
+ * the input on every model. Reading it has its own price per model:
+ * that is why it comes as an argument.
  */
 const CACHE_WRITE = 1.25;
 
-/** Costo en USD; los precios son por millón de tokens. */
+/** Cost in USD; prices are per million tokens. */
 export function costInDollars(
   tokenUsage: TokenUsage,
   prices: { input: number; cacheRead: number; output: number },

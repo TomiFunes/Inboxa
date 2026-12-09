@@ -1,6 +1,6 @@
 /**
- * Lee argumentos de consola del estilo `--clave valor` y `--flag`.
- * Alcanza para los scripts de evaluación sin sumar una dependencia.
+ * Reads command-line arguments like `--key value` and `--flag`.
+ * Enough for the evaluation scripts without adding a dependency.
  */
 export function readCliArgs(argv: string[]): Record<string, string | true> {
   const parsedArgs: Record<string, string | true> = {};
@@ -18,7 +18,7 @@ export function readCliArgs(argv: string[]): Record<string, string | true> {
   return parsedArgs;
 }
 
-/** Un argumento con un valor que no sirve: el mensaje dice cuál y por qué. */
+/** An argument with a value that does not work: the message says which and why. */
 export class CliArgsError extends Error {
   constructor(message: string) {
     super(message);
@@ -26,7 +26,7 @@ export class CliArgsError extends Error {
   }
 }
 
-/** `--nombre` como número mayor que 0, o `porDefecto` si no se pasó. */
+/** `--name` as a number greater than 0, or `fallback` if it was not passed. */
 export function positiveNumber(
   args: Record<string, string | true>,
   name: string,
@@ -36,7 +36,7 @@ export function positiveNumber(
   if (value === undefined) return fallback;
   const parsedNumber = typeof value === "string" ? Number(value) : NaN;
   if (!Number.isFinite(parsedNumber) || parsedNumber <= 0) {
-    throw new CliArgsError(`--${name} tiene que ser un número mayor que 0 (recibí "${value}").`);
+    throw new CliArgsError(`--${name} must be a number greater than 0 (got "${value}").`);
   }
   return parsedNumber;
 }
@@ -44,10 +44,10 @@ export function positiveNumber(
 const PRICES = ["input-price", "cache-read-price", "output-price"] as const;
 
 /**
- * Precios en USD por millón de tokens: los tres o ninguno. La caché leída va
- * aparte porque su precio cambia según el modelo (no es un múltiplo fijo de
- * la entrada). Se validan antes de llamar a la API, para no gastar plata y
- * después mostrar "$NaN".
+ * Prices in USD per million tokens: all three or none. Cache reads go
+ * separately because their price depends on the model (it is not a fixed multiple of
+ * the input). They are validated before calling the API, so no money is spent
+ * only to show "$NaN" afterwards.
  */
 export function readPrices(
   args: Record<string, string | true>,
@@ -56,7 +56,7 @@ export function readPrices(
   if (given.length === 0) return null;
   if (given.length < PRICES.length) {
     throw new CliArgsError(
-      `Pasá los tres precios (${PRICES.map((p) => `--${p}`).join(", ")}) o ninguno.`,
+      `Pass all three prices (${PRICES.map((p) => `--${p}`).join(", ")}) or none.`,
     );
   }
   return {

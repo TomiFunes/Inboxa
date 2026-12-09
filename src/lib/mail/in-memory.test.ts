@@ -11,11 +11,11 @@ const mail = (id: string, date: string, folders = ["INBOX"]): Mail => ({
   snippet: "",
   bodyText: "",
   folders,
-  link: `https://correo.test/h-${id}`,
+  link: `https://mail.test/h-${id}`,
 });
 
-describe("ConectorEnMemoria", () => {
-  test("lista solo la bandeja de entrada desde la fecha, más recientes primero", async () => {
+describe("InMemoryConnector", () => {
+  test("lists only the inbox since the date, most recent first", async () => {
     const connector = new InMemoryConnector([
       mail("viejo", "2026-12-01T08:00:00Z"),
       mail("nuevo", "2026-12-07T08:00:00Z"),
@@ -28,7 +28,7 @@ describe("ConectorEnMemoria", () => {
     expect(mails.map((m) => m.id)).toEqual(["nuevo", "medio"]);
   });
 
-  test("respeta el límite", async () => {
+  test("respects the limit", async () => {
     const connector = new InMemoryConnector([
       mail("a", "2026-12-07T08:00:00Z"),
       mail("b", "2026-12-07T09:00:00Z"),
@@ -37,7 +37,7 @@ describe("ConectorEnMemoria", () => {
     expect(mails.map((m) => m.id)).toEqual(["b"]);
   });
 
-  test("moverConversacionACarpeta mueve todos los mensajes del hilo", async () => {
+  test("moveThreadToFolder moves every message of the thread", async () => {
     const connector = new InMemoryConnector([
       { ...mail("a", "2026-12-07T08:00:00Z"), threadId: "h1" },
       { ...mail("b", "2026-12-07T09:00:00Z"), threadId: "h1" },
@@ -52,7 +52,7 @@ describe("ConectorEnMemoria", () => {
     expect(connector.foldersOf("c")).toEqual(["INBOX"]);
   });
 
-  test("marcarConversacionConCarpeta deja el hilo en la bandeja", async () => {
+  test("tagThreadWithFolder leaves the thread in the inbox", async () => {
     const connector = new InMemoryConnector([mail("a", "2026-12-07T08:00:00Z")]);
     const folder = await connector.ensureFolder({ id: null, name: "Urgente" });
 
@@ -62,7 +62,7 @@ describe("ConectorEnMemoria", () => {
     expect(connector.foldersOf("a")).toEqual(["INBOX", folder.id]);
   });
 
-  test("falla con un hilo inexistente", async () => {
+  test("fails with a missing thread", async () => {
     const connector = new InMemoryConnector([mail("a", "2026-12-07T08:00:00Z")]);
     const folder = await connector.ensureFolder({ id: null, name: "X" });
     await expect(
@@ -73,22 +73,22 @@ describe("ConectorEnMemoria", () => {
     ).rejects.toThrow();
   });
 
-  test("no deja mover a una carpeta que no existe", async () => {
+  test("does not allow moving to a folder that does not exist", async () => {
     const connector = new InMemoryConnector([mail("a", "2026-12-07T08:00:00Z")]);
     await expect(
       connector.moveThreadToFolder("h-a", "inventada"),
-    ).rejects.toThrow(/carpeta/);
+    ).rejects.toThrow(/Folder/);
   });
 
-  describe("asegurarCarpeta", () => {
-    test("sin id, crea la carpeta", async () => {
+  describe("ensureFolder", () => {
+    test("without an id, creates the folder", async () => {
       const connector = new InMemoryConnector();
       const folder = await connector.ensureFolder({ id: null, name: "Facturas" });
       expect(folder.name).toBe("Facturas");
       expect(connector.folders()).toEqual([folder]);
     });
 
-    test("sin id, devuelve la existente con el mismo nombre (sin distinguir mayúsculas)", async () => {
+    test("without an id, returns the existing one with the same name (case-insensitive)", async () => {
       const connector = new InMemoryConnector();
       const invoices = await connector.ensureFolder({ id: null, name: "Facturas" });
       expect(
@@ -97,7 +97,7 @@ describe("ConectorEnMemoria", () => {
       expect(connector.folders()).toHaveLength(1);
     });
 
-    test("con id y otro nombre, la renombra y conserva el id y los mails", async () => {
+    test("with an id and another name, renames it and keeps the id and the emails", async () => {
       const connector = new InMemoryConnector([mail("a", "2026-12-07T08:00:00Z")]);
       const old = await connector.ensureFolder({ id: null, name: "Informativo" });
       await connector.moveThreadToFolder("h-a", old.id);
@@ -109,7 +109,7 @@ describe("ConectorEnMemoria", () => {
       expect(connector.foldersOf("a")).toEqual([old.id]);
     });
 
-    test("con id y un nombre que ya usa otra carpeta, devuelve esa otra", async () => {
+    test("with an id and a name another folder already uses, returns that other one", async () => {
       const connector = new InMemoryConnector();
       const old = await connector.ensureFolder({ id: null, name: "Informativo" });
       const other = await connector.ensureFolder({ id: null, name: "FYI" });
@@ -118,7 +118,7 @@ describe("ConectorEnMemoria", () => {
       expect(connector.folders()).toEqual([old, other]);
     });
 
-    test("con un id borrado, la recrea", async () => {
+    test("with a deleted id, creates it again", async () => {
       const connector = new InMemoryConnector();
       const old = await connector.ensureFolder({ id: null, name: "Facturas" });
       connector.deleteFolder(old.id);
@@ -130,7 +130,7 @@ describe("ConectorEnMemoria", () => {
     });
   });
 
-  test("lo que devuelve es una copia: modificarlo no cambia el conector", async () => {
+  test("what it returns is a copy: changing it does not change the connector", async () => {
     const connector = new InMemoryConnector([mail("a", "2026-12-07T08:00:00Z")]);
     const [copy] = await connector.listMailsSince(new Date(0));
     copy.folders.push("trampa");
@@ -138,14 +138,14 @@ describe("ConectorEnMemoria", () => {
   });
 });
 
-describe("ConectorEnMemoria: enlaces e inserción", () => {
-  test("cada mail tiene un enlace a su conversación", async () => {
+describe("InMemoryConnector: links and insertion", () => {
+  test("each email has a link to its thread", async () => {
     const connector = new InMemoryConnector([mail("a", "2026-12-07T08:00:00Z")]);
     const [listing] = await connector.listMailsSince(new Date(0));
-    expect(listing.link).toBe("https://correo.test/h-a");
+    expect(listing.link).toBe("https://mail.test/h-a");
   });
 
-  test("insertarEnBandeja devuelve un id y queda en insertados()", async () => {
+  test("insertIntoInbox returns an id and the email shows up in inserted()", async () => {
     const connector = new InMemoryConnector();
     const data = { subject: "Resumen", text: "t", html: "<p>h</p>", folderId: "c-1" };
 
@@ -156,8 +156,8 @@ describe("ConectorEnMemoria: enlaces e inserción", () => {
   });
 });
 
-describe("ConectorEnMemoria: archivados", () => {
-  test("con incluirArchivados lista también lo que no está en la bandeja", async () => {
+describe("InMemoryConnector: archived", () => {
+  test("with includeArchived it also lists what is not in the inbox", async () => {
     const connector = new InMemoryConnector([
       mail("bandeja", "2026-12-07T08:00:00Z"),
       mail("archivado", "2026-12-07T09:00:00Z", ["Label_1"]),

@@ -11,7 +11,7 @@ export function GoogleButton({ texts }: { texts: Texts["login"] }) {
   async function signIn() {
     setLoading(true);
     setError(null);
-    // Better Auth redirige el navegador a Google; al volver, a callbackURL.
+    // Better Auth redirects the browser to Google; on the way back, to callbackURL.
     const { error } = await authClient.signIn.social({
       provider: "google",
       callbackURL: "/panel",

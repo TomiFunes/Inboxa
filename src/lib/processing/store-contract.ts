@@ -1,7 +1,7 @@
-// Batería de tests compartida: la misma se corre contra AlmacenEnMemoria
-// (almacen.test.ts) y contra AlmacenPrisma con la base real
-// (almacen-prisma.int.test.ts). Si las dos pasan, el doble en memoria que
-// usan los tests del orquestador se comporta como la base.
+// Shared test battery: the same one runs against InMemoryProcessingStore
+// (store.test.ts) and against PrismaProcessingStore with the real database
+// (prisma-store.int.test.ts). If both pass, the in-memory double the
+// orchestrator tests use behaves like the database.
 import { describe, expect, test } from "vitest";
 import type { ProcessingStore, ProcessedRecord } from "./store";
 
@@ -28,8 +28,8 @@ const record = (
 });
 
 export function processingStoreContract(name: string, create: CreateProcessingStore) {
-  describe(`contrato de AlmacenProcesamiento: ${name}`, () => {
-    test("asegurarCarpetas crea las 7 y es idempotente", async () => {
+  describe(`ProcessingStore contract: ${name}`, () => {
+    test("ensureFolders creates the 7 and is idempotent", async () => {
       const { store, userId } = await create();
       const first = await store.ensureFolders(userId);
       const second = await store.ensureFolders(userId);
@@ -48,7 +48,7 @@ export function processingStoreContract(name: string, create: CreateProcessingSt
       expect(first[3].description).toContain("facturas");
     });
 
-    test("mailsYaProcesados devuelve solo los guardados", async () => {
+    test("alreadyProcessedIds returns only the saved ones", async () => {
       const { store, userId } = await create();
       await store.saveProcessed(userId, record("m1", "h1", null));
 
@@ -58,7 +58,7 @@ export function processingStoreContract(name: string, create: CreateProcessingSt
       expect(await store.alreadyProcessedIds(userId, [])).toEqual(new Set());
     });
 
-    test("guardarProcesado dos veces el mismo mail no falla ni duplica", async () => {
+    test("saveProcessed twice for the same email neither fails nor duplicates", async () => {
       const { store, userId } = await create();
       await store.saveProcessed(userId, record("m1", "h1", null));
       await store.saveProcessed(userId, record("m1", "h1", null));
@@ -66,7 +66,7 @@ export function processingStoreContract(name: string, create: CreateProcessingSt
       expect(await store.alreadyProcessedIds(userId, ["m1"])).toEqual(new Set(["m1"]));
     });
 
-    test("hilosProtegidos: conversaciones que pasaron por una carpeta que queda en la bandeja", async () => {
+    test("protectedThreads: threads that went through a folder that stays in the inbox", async () => {
       const { store, userId } = await create();
       const folders = await store.ensureFolders(userId);
       const id = (key: string) => folders.find((c) => c.key === key)!.id;
@@ -80,7 +80,7 @@ export function processingStoreContract(name: string, create: CreateProcessingSt
       ).toEqual(new Set(["h1", "h5"]));
     });
 
-    test("guardarIdEnProveedor se ve en la próxima asegurarCarpetas", async () => {
+    test("saveExternalId shows up in the next ensureFolders", async () => {
       const { store, userId } = await create();
       const [first] = await store.ensureFolders(userId);
       await store.saveExternalId(first.id, "Label_1");

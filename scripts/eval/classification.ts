@@ -1,5 +1,5 @@
-// Clasifica los mails etiquetados con un modelo real y reporta cómo le fue.
-// GASTA PLATA (centavos por corrida). Uso:
+// Classifies the labeled emails with a real model and reports how it did.
+// SPENDS MONEY (cents per run). Usage:
 //   npm run eval:classification -- --model <id> [--input-price N --cache-read-price N --output-price N] [--language es]
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { readEvalFile, EvalFileError, type LabeledCase } from "@/lib/evaluation/eval-file";
@@ -18,13 +18,13 @@ async function main() {
   const args = readCliArgs(process.argv.slice(2));
   if (typeof args.model !== "string") {
     console.error(
-      "Uso: npm run eval:classification -- --model <id> [--input-price N --cache-read-price N --output-price N] [--language es]",
+      "Usage: npm run eval:classification -- --model <id> [--input-price N --cache-read-price N --output-price N] [--language es]",
     );
     process.exit(1);
   }
   const model = args.model;
   const language = parseLanguage(args.language ?? "es") ?? "es";
-  // Antes de gastar: si un precio está mal, que corte ahora y no muestre "$NaN" al final.
+  // Before spending: if a price is wrong, stop now instead of showing "$NaN" at the end.
   const prices = readPrices(args);
 
   let loaded;
@@ -36,18 +36,18 @@ async function main() {
       process.exit(1);
     }
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      console.error(`No existe ${EVAL_FILE_PATH}. Primero corré npm run eval:export.`);
+      console.error(`${EVAL_FILE_PATH} does not exist. Run npm run eval:export first.`);
       process.exit(1);
     }
     throw error;
   }
   const { cases, unlabeled } = loaded;
   if (cases.length === 0) {
-    console.error("No hay mails etiquetados: completá carpetaEsperada en el archivo.");
+    console.error("No labeled emails: fill in expectedFolder in the file.");
     process.exit(1);
   }
 
-  // El log de caché del clasificador taparía el reporte.
+  // The classifier's cache log would hide the report.
   console.info = () => {};
   const classifier = new ClaudeClassifier({ model });
   const folders = DEFAULT_FOLDERS.map(({ key, description }) => ({ key, description }));
@@ -58,12 +58,12 @@ async function main() {
       language,
     );
 
-  console.log(`Clasificando ${cases.length} mails con ${model}…`);
+  console.log(`Classifying ${cases.length} emails with ${model}…`);
   const results = await evaluateCases(cases, async (evalCase) => {
     try {
       return await classify(evalCase);
     } catch (error) {
-      console.error(`Falló ${evalCase.id}:`, error instanceof Error ? error.message : error);
+      console.error(`Failed ${evalCase.id}:`, error instanceof Error ? error.message : error);
       throw error;
     }
   });
@@ -78,8 +78,8 @@ async function main() {
   const date = new Date().toISOString().replace(/:/g, "-");
   const outputPath = `${RESULTS_DIR}/${model}-${date}.local.json`;
   writeFileSync(outputPath, `${JSON.stringify({ model, metrics, tokenUsage, cost }, null, 2)}\n`);
-  console.log(`\nDetalle (con los errores uno por uno) en ${outputPath}`);
-  // Si no se pudo clasificar ninguno, no es un resultado: que el comando falle.
+  console.log(`\nDetails (with each error) in ${outputPath}`);
+  // If none could be classified, it is not a result: make the command fail.
   if (metrics.total === 0) process.exit(1);
 }
 

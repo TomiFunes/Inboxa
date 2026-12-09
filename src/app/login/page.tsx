@@ -5,8 +5,8 @@ import { getTexts } from "@/lib/i18n/server";
 import { Skeleton } from "../skeleton";
 import { LoginErrorNotice, LoginView } from "./login-view";
 
-// Con Cache Components, lo que lee la request (sesión, idioma, searchParams)
-// va dentro de <Suspense>; mientras tanto se ve el esqueleto, sin palabras.
+// With Cache Components, whatever reads the request (session, language, searchParams)
+// goes inside <Suspense>; meanwhile the skeleton shows, with no words.
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <Suspense fallback={<Skeleton />}>
@@ -16,8 +16,8 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
 }
 
 async function Login({ searchParams }: Pick<PageProps<"/login">, "searchParams">) {
-  // Consulta la base (no solo la cookie): si la sesión venció, te quedás
-  // acá en vez de rebotar entre /login y /panel.
+  // Queries the database (not just the cookie): if the session expired, you stay
+  // here instead of bouncing between /login and /panel.
   if (await getSession()) {
     redirect("/panel");
   }

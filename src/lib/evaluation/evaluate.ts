@@ -3,15 +3,15 @@ import { inParallel } from "@/lib/processing/in-parallel";
 import type { LabeledCase } from "./eval-file";
 import type { CaseResult } from "./metrics";
 
-/** Cuántos mails se clasifican a la vez después del primero (como el producto). */
+/** How many emails are classified at once after the first one (like the product). */
 const CONCURRENCY = 5;
 
-/** Falló el primer mail: casi seguro es el modelo o la clave, no ese mail. */
+/** The first email failed: almost certainly the model or the key, not that email. */
 export class EvaluationAbortedError extends Error {
   constructor(cause: unknown) {
     const detail = cause instanceof Error ? cause.message : String(cause);
     super(
-      `Falló el primer mail, así que corté la evaluación (revisá --model y ANTHROPIC_API_KEY): ${detail}`,
+      `The first email failed, so the evaluation stopped (check --model and ANTHROPIC_API_KEY): ${detail}`,
       { cause: cause },
     );
     this.name = "EvaluationAbortedError";
@@ -19,10 +19,10 @@ export class EvaluationAbortedError extends Error {
 }
 
 /**
- * Clasifica los casos como el producto: el primero solo (escribe el caché) y
- * el resto de a 5. Si el primero falla, corta: si no, una clave o un modelo
- * mal puesto daría un reporte vacío que parece un éxito. Después, un mail que
- * falla queda con `obtenido: null` y la evaluación sigue.
+ * Classifies the cases like the product: the first one alone (it writes the cache) and
+ * the rest 5 at a time. If the first one fails, it stops: otherwise a wrong key or
+ * model would give an empty report that looks like a success. After that, an email
+ * that fails ends up with `got: null` and the evaluation goes on.
  */
 export async function evaluateCases(
   cases: LabeledCase[],

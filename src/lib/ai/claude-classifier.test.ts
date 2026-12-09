@@ -22,7 +22,7 @@ type CapturedRequest = Record<string, unknown> & {
   messages: { role: string; content: string }[];
 };
 
-/** Cliente falso: guarda los pedidos y responde lo que le digamos. */
+/** Fake client: stores the requests and answers whatever we tell it. */
 function fakeClient(response: () => unknown) {
   const requests: CapturedRequest[] = [];
   const client = {
@@ -42,14 +42,14 @@ const response = (parsed_output: unknown, stop_reason = "end_turn") => ({
   usage: { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
 });
 
-// Lo que responde Claude: las claves del wire están fijadas (ver claude-classifier.ts).
+// What Claude answers: the wire keys are pinned (see wire.ts).
 const VALID_WIRE = {
   "carpeta": "administracion",
   "confianza": "alta",
   "quePide": "Pagar la factura",
   "plazo": "15/12",
 };
-// Lo que devuelve el clasificador.
+// What the classifier returns.
 const VALID = {
   folder: "admin",
   confidence: "high",
@@ -67,28 +67,28 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("ClasificadorClaude", () => {
-  test("usa el modelo de la variable de entorno", async () => {
+describe("ClaudeClassifier", () => {
+  test("uses the model from the environment variable", async () => {
     const { client, requests } = fakeClient(() => response(VALID_WIRE));
     await new ClaudeClassifier({ client }).classify(mail("Factura"), folders, "es");
     expect(requests[0].model).toBe("modelo-x");
   });
 
-  test("sin variable de entorno lanza ErrorDeConfiguracionIA", () => {
+  test("without the environment variable it throws AiConfigurationError", () => {
     vi.stubEnv("CLAUDE_CLASSIFICATION_MODEL", "");
     const { client } = fakeClient(() => response(VALID_WIRE));
     expect(() => new ClaudeClassifier({ client })).toThrow(AiConfigurationError);
     expect(() => new ClaudeClassifier({ client })).toThrow(/CLAUDE_CLASSIFICATION_MODEL/);
   });
 
-  test("el error por falta de modelo remite a .env.example, sin IDs de modelo", () => {
+  test("the missing-model error points to .env.example, with no model IDs", () => {
     vi.stubEnv("CLAUDE_CLASSIFICATION_MODEL", "");
     const { client } = fakeClient(() => response(VALID_WIRE));
     expect(() => new ClaudeClassifier({ client })).toThrow(/.env.example/);
     expect(() => new ClaudeClassifier({ client })).not.toThrow(/claude-/);
   });
 
-  test("pide effort low y no manda thinking ni temperature", async () => {
+  test("asks for low effort and sends neither thinking nor temperature", async () => {
     const { client, requests } = fakeClient(() => response(VALID_WIRE));
     await new ClaudeClassifier({ client }).classify(mail("Factura"), folders, "es");
     expect(requests[0].output_config).toMatchObject({ effort: "low" });
@@ -96,7 +96,7 @@ describe("ClasificadorClaude", () => {
     expect(requests[0]).not.toHaveProperty("temperature");
   });
 
-  test("las instrucciones van en system con cache_control y el mail en el mensaje", async () => {
+  test("the instructions go in system with cache_control and the email in the message", async () => {
     const { client, requests } = fakeClient(() => response(VALID_WIRE));
     await new ClaudeClassifier({ client }).classify(
       mail("Factura noviembre", "Cuerpo único 123"),
@@ -115,7 +115,7 @@ describe("ClasificadorClaude", () => {
     expect(system[0].text).not.toContain("Cuerpo único 123");
   });
 
-  test("el system no cambia entre mails", async () => {
+  test("the system prompt does not change between emails", async () => {
     const { client, requests } = fakeClient(() => response(VALID_WIRE));
     const classifier = new ClaudeClassifier({ client });
     await classifier.classify(mail("Uno", "a"), folders, "en");
@@ -123,7 +123,7 @@ describe("ClasificadorClaude", () => {
     expect(requests[1].system).toEqual(requests[0].system);
   });
 
-  test("pide quePide y plazo en el idioma del usuario", async () => {
+  test("asks for quePide and plazo in the user's language", async () => {
     const { client, requests } = fakeClient(() => response(VALID_WIRE));
     const classifier = new ClaudeClassifier({ client });
     await classifier.classify(mail("Uno"), folders, "en");
@@ -132,14 +132,14 @@ describe("ClasificadorClaude", () => {
     expect(requests[1].system[0].text).toContain("en español");
   });
 
-  test("devuelve la clasificación parseada", async () => {
+  test("returns the parsed classification", async () => {
     const { client } = fakeClient(() => response(VALID_WIRE));
     expect(
       await new ClaudeClassifier({ client }).classify(mail("Factura"), folders, "es"),
     ).toEqual(VALID);
   });
 
-  test("una clave inventada se trata como dudosa", async () => {
+  test("a made-up key is treated as uncertain", async () => {
     const { client } = fakeClient(() =>
       response({ ...VALID_WIRE, "carpeta": "inventada" }),
     );
@@ -199,18 +199,18 @@ describe("ClasificadorClaude", () => {
     ["refusal", response(VALID_WIRE, "refusal")],
     ["max_tokens", response(VALID_WIRE, "max_tokens")],
     ["parsed_output null", response(null)],
-  ])("%s → dudoso", async (_evalCase, r) => {
+  ])("%s → uncertain", async (_evalCase, r) => {
     const { client } = fakeClient(() => r);
     expect(
       await new ClaudeClassifier({ client }).classify(mail("X"), folders, "es"),
     ).toEqual(UNCERTAIN);
   });
 
-  test("AuthenticationError y PermissionDeniedError se convierten en ErrorDeConfiguracionIA", async () => {
+  test("AuthenticationError and PermissionDeniedError become AiConfigurationError", async () => {
     for (const error of [
-      new Anthropic.AuthenticationError(401, undefined, "clave inválida", new Headers()),
-      new Anthropic.PermissionDeniedError(403, undefined, "sin permiso", new Headers()),
-      new Anthropic.CredentialsError("sin credenciales"),
+      new Anthropic.AuthenticationError(401, undefined, "invalid key", new Headers()),
+      new Anthropic.PermissionDeniedError(403, undefined, "no permission", new Headers()),
+      new Anthropic.CredentialsError("no credentials"),
     ]) {
       const { client } = fakeClient(() => {
         throw error;
@@ -221,8 +221,8 @@ describe("ClasificadorClaude", () => {
     }
   });
 
-  test("cualquier otro error se relanza tal cual", async () => {
-    const error = new Anthropic.RateLimitError(429, undefined, "despacio", new Headers());
+  test("any other error is rethrown as it is", async () => {
+    const error = new Anthropic.RateLimitError(429, undefined, "slow down", new Headers());
     const { client } = fakeClient(() => {
       throw error;
     });
@@ -232,8 +232,8 @@ describe("ClasificadorClaude", () => {
   });
 });
 
-describe("consumo de tokens", () => {
-  test("acumula los tokens de todas las llamadas; null en caché cuenta como 0", async () => {
+describe("token usage", () => {
+  test("adds up the tokens of every call; null cache counts as 0", async () => {
     const uses = [
       { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
       { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 900, cache_creation_input_tokens: null },

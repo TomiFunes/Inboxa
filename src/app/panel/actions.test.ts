@@ -27,7 +27,7 @@ const run = (summary: "delivered" | "no-mails" | "failed") => ({
   summary,
 });
 
-describe("procesarAhora", () => {
+describe("processNow", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     session.verifySession.mockResolvedValue({
@@ -37,7 +37,7 @@ describe("procesarAhora", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
-  it("procesa con el idioma del perfil y responde en el de la interfaz", async () => {
+  it("processes in the profile language and answers in the interface language", async () => {
     createMock.processUserInbox.mockResolvedValue(run("delivered"));
 
     expect(await processNow()).toEqual({ status: "ok", message: "Sorted 1 email: 1 Admin" });
@@ -47,13 +47,13 @@ describe("procesarAhora", () => {
     );
   });
 
-  it("después de procesar, refresca la página para que la lista no muestre lo movido", async () => {
+  it("after processing, refreshes the page so the list does not show what was moved", async () => {
     createMock.processUserInbox.mockResolvedValue(run("delivered"));
     await processNow();
     expect(cache.refresh).toHaveBeenCalledOnce();
   });
 
-  it("si no se pudo dejar el resumen, lo avisa sin decir que todo falló", async () => {
+  it("if the summary could not be delivered, says so without saying everything failed", async () => {
     createMock.processUserInbox.mockResolvedValue(run("failed"));
 
     expect(await processNow()).toEqual({
@@ -62,23 +62,23 @@ describe("procesarAhora", () => {
     });
   });
 
-  it("si falla, no refresca", async () => {
+  it("if it fails, it does not refresh", async () => {
     createMock.processUserInbox.mockRejectedValue(new Error("500"));
     await processNow();
     expect(cache.refresh).not.toHaveBeenCalled();
   });
 
-  it("sin correo conectado, pide conectarlo", async () => {
+  it("with no mail connected, asks to connect it", async () => {
     createMock.processUserInbox.mockResolvedValue(null);
     expect(await processNow()).toEqual({ status: "reconnect" });
   });
 
-  it("ErrorDeConexionCorreo → reconectar", async () => {
-    createMock.processUserInbox.mockRejectedValue(new MailConnectionError("revocado"));
+  it("MailConnectionError → reconnect", async () => {
+    createMock.processUserInbox.mockRejectedValue(new MailConnectionError("revoked"));
     expect(await processNow()).toEqual({ status: "reconnect" });
   });
 
-  it("ErrorDeConfiguracionIA → error de configuración, sin el detalle interno", async () => {
+  it("AiConfigurationError → configuration error, without the internal details", async () => {
     createMock.processUserInbox.mockRejectedValue(
       new AiConfigurationError("Missing CLAUDE_CLASSIFICATION_MODEL"),
     );
@@ -88,8 +88,8 @@ describe("procesarAhora", () => {
     });
   });
 
-  it("cualquier otro error → error genérico", async () => {
-    createMock.processUserInbox.mockRejectedValue(new Error("Gmail respondió 500"));
+  it("any other error → generic error", async () => {
+    createMock.processUserInbox.mockRejectedValue(new Error("Gmail answered 500"));
     expect(await processNow()).toEqual({
       status: "error",
       message: textsFor("en").processNow.genericError,

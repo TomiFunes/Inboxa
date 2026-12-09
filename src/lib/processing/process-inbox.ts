@@ -13,38 +13,38 @@ import type { ProcessingStore, StoredFolder } from "./store";
 import { labelName, type FolderKey } from "./folders";
 import { inParallel } from "./in-parallel";
 
-/** Solo se miran los mails de las últimas 72 h (ventana fija, sin cursor). */
+/** Only the emails from the last 72 h are looked at (fixed window, no cursor). */
 export const RECENT_WINDOW_HOURS = 72;
-/** Tope de mails por corrida: lo que exceda queda para la próxima. */
+/** Cap on emails per run: whatever goes over is left for the next one. */
 export const MAX_MAILS_PER_RUN = 200;
-/** Llamadas a la IA en paralelo (después de la primera). */
+/** Calls to the AI in parallel (after the first one). */
 export const CONCURRENCY = 5;
 
 export type ProcessingDeps = {
   connector: MailConnector;
   classifier: Classifier;
   store: ProcessingStore;
-  /** Las direcciones que el usuario marcó como personales. Sin él, no hay ninguna. */
+  /** The addresses the user marked as personal. Without it, there are none. */
   senders?: Pick<SenderStore, "list">;
   now?: () => Date;
 };
 
 export type ProcessingResult = {
-  /** Mails clasificados y registrados en esta corrida. */
+  /** Emails classified and saved in this run. */
   processed: number;
-  /** Conversaciones que salieron de la bandeja de entrada. */
+  /** Threads that left the inbox. */
   moved: number;
-  /** Clasificados sin confianza alta o sin carpeta: quedaron en la bandeja. */
+  /** Classified without high confidence or without a folder: they stayed in the inbox. */
   uncertain: number;
-  /** Fallaron (por ejemplo, la IA no respondió): se reintentan en la próxima corrida. */
+  /** Failed (for example, the AI did not answer): retried on the next run. */
   failed: number;
-  /** Mails clasificados con confianza alta, por carpeta. La interfaz traduce la clave. */
+  /** Emails classified with high confidence, by folder. The interface translates the key. */
   byFolder: Partial<Record<FolderKey, number>>;
-  /** Los mails registrados en esta corrida, el más nuevo primero. */
+  /** The emails saved in this run, newest first. */
   mails: RunMail[];
 };
 
-/** Lo que hace falta de cada mail de la corrida para armar el resumen. */
+/** What is needed from each email of the run to build the summary. */
 export type RunMail = {
   mailId: string;
   sender: string;
@@ -59,10 +59,10 @@ export type RunMail = {
 type Action = "move" | "tag" | "none";
 
 /**
- * Clasifica con IA los mails nuevos de la bandeja de entrada y los ordena.
- * `idioma` es el del PERFIL: define el nombre de las etiquetas y el idioma de
- * "qué pide". Errores de conexión o de configuración cortan la corrida; un
- * error en un mail solo lo deja para la próxima.
+ * Classifies the new inbox emails with AI and sorts them.
+ * `language` is the PROFILE's: it sets the label names and the language of
+ * "what it asks". Connection or configuration errors stop the run; an
+ * error on one email only leaves it for the next run.
  */
 export async function processInbox(
   userId: string,
@@ -86,7 +86,7 @@ export async function processInbox(
     pending.map((m) => m.threadId),
   );
   const forAi = folders.map(({ key, description }) => ({ key, description }));
-  // Una sola lectura por corrida, no una por mail.
+  // A single read per run, not one per email.
   const personalSenders = new Set(
     (await senders?.list(userId))?.map((r) => r.email) ?? [],
   );
@@ -103,12 +103,12 @@ export async function processInbox(
     return { classification, folder, action };
   };
 
-  // El primero va solo: escribe el caché de las instrucciones, así los demás
-  // ya lo leen. Si fueran todos juntos, cada uno pagaría el prompt completo.
+  // The first one goes alone: it writes the instructions cache, so the others
+  // already read it. If they all went together, each one would pay for the full prompt.
   const [first, ...rest] = pending;
   const firstResult = await inParallel([first], 1, processNow);
-  // Si el primero ya mostró que falta configuración o conexión, no tiene
-  // sentido intentar con los demás.
+  // If the first one already showed missing configuration or connection, there is no
+  // point in trying the others.
   if (firstResult[0].status === "rejected" && abortsRun(firstResult[0].reason)) {
     throw firstResult[0].reason;
   }
@@ -121,7 +121,7 @@ export async function processInbox(
     if (r.status === "rejected") {
       if (abortsRun(r.reason)) throw r.reason;
       result.failed++;
-      console.warn("[procesamiento] falló", pending[i].id, r.reason);
+      console.warn("[processing] failed", pending[i].id, r.reason);
       return;
     }
     const { classification, folder, action } = r.value;
@@ -148,9 +148,9 @@ export async function processInbox(
 }
 
 /**
- * Crea las carpetas en la base y las etiquetas en el proveedor. Se hace en
- * cada corrida: así se recrea una etiqueta borrada a mano y se renombran
- * todas si cambió el idioma del perfil.
+ * Creates the folders in the database and the labels at the provider. Done on
+ * every run: that way a label deleted by hand is created again and all of them
+ * are renamed if the profile language changed.
  */
 async function ensureLabels(
   userId: string,
@@ -160,7 +160,7 @@ async function ensureLabels(
 ): Promise<StoredFolder[]> {
   const folders = await store.ensureFolders(userId);
   const result: StoredFolder[] = [];
-  // Una por una: el proveedor puede chocar si se crean dos etiquetas a la vez.
+  // One by one: the provider can clash if two labels are created at once.
   for (const folder of folders) {
     const externalFolder = await connector.ensureFolder({
       id: folder.externalId,
@@ -174,7 +174,7 @@ async function ensureLabels(
   return result;
 }
 
-/** Mails de la ventana, el más nuevo de cada conversación, sin los ya procesados. */
+/** Emails in the window, the newest of each thread, without the ones already processed. */
 async function toClassify(
   userId: string,
   connector: MailConnector,
@@ -184,7 +184,7 @@ async function toClassify(
   const since = new Date(now.getTime() - RECENT_WINDOW_HOURS * 3_600_000);
   const mails = await connector.listMailsSince(since, { limit: MAX_MAILS_PER_RUN });
 
-  // La conversación recibe una sola acción: decide el mensaje más nuevo.
+  // The thread gets a single action: the newest message decides.
   const newestByThread = new Map<string, Mail>();
   for (const mail of mails) {
     const current = newestByThread.get(mail.threadId);
@@ -201,8 +201,8 @@ async function toClassify(
 }
 
 /**
- * Solo sale de la bandeja lo que es seguro: confianza alta, en una carpeta que
- * no se queda en la bandeja, y en una conversación que nunca pasó por una carpeta que queda en la bandeja.
+ * Only what is safe leaves the inbox: high confidence, in a folder that
+ * does not stay in the inbox, and in a thread that never went through a folder that stays in the inbox.
  */
 function decideAction(
   classification: Classification,
@@ -224,8 +224,8 @@ async function applyAndSave(
   connector: MailConnector,
   store: ProcessingStore,
 ) {
-  // Primero el proveedor y después el registro: si el proveedor falla, el mail
-  // no queda registrado y la próxima corrida lo reintenta.
+  // First the provider and then the record: if the provider fails, the email
+  // is not saved and the next run retries it.
   if (folder?.externalId) {
     if (action === "move") {
       await connector.moveThreadToFolder(mail.threadId, folder.externalId);

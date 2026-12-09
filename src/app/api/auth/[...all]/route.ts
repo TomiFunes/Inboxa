@@ -1,5 +1,5 @@
 import { authHandlers } from "@/lib/auth/handler";
 
-// Better Auth atiende todo /api/auth/*: inicio del login con Google, el
-// callback al que Google vuelve, obtener la sesión y cerrar sesión.
+// Better Auth handles all of /api/auth/*: starting the Google login, the
+// callback Google returns to, getting the session and signing out.
 export const { GET, POST } = authHandlers;

@@ -1,11 +1,11 @@
 import type { Mail } from "@/lib/mail/types";
 
-/** Lo único que la IA ve de un mail: sin extracto, carpetas ni IDs. */
+/** All the AI sees of an email: no snippet, folders or IDs. */
 export type AiMail = { from: string; subject: string; date: Date; body: string };
 
 /**
- * Tope del cuerpo que se manda a la IA. Clasificar no necesita el mail entero
- * y cada carácter cuesta tokens.
+ * Cap on the body sent to the AI. Classifying does not need the whole email
+ * and every character costs tokens.
  */
 export const MAX_BODY_LENGTH = 4000;
 
@@ -13,29 +13,29 @@ const NO_TEXT = "(sin texto)";
 const TRUNCATED_MARK = "\n[…recortado]";
 
 /**
- * Líneas donde empieza el mensaje anterior citado o la firma: desde ahí, todo
- * se descarta. Cada una se prueba contra una línea sola.
+ * Lines where the quoted previous message or the signature starts: from there on,
+ * everything is dropped. Each one is tested against a single line.
  */
 const CUT_MARKERS: RegExp[] = [
   // "El lun, 1 dic 2026 a las 10:00, Ana <a@x.com> escribió:"
   /^El .+ escribió:\s*$/,
   // "On Mon, Dec 1, 2026 at 10:00 AM Ana <a@x.com> wrote:"
   /^On .+ wrote:\s*$/,
-  // "-----Original Message-----" (Outlook) o "-----Mensaje original-----"
+  // "-----Original Message-----" (Outlook) or "-----Mensaje original-----"
   /^-{2,}\s*(Original Message|Mensaje original)\s*-{2,}\s*$/i,
-  // "-- " (firma estándar: dos guiones y un espacio, solos en la línea)
+  // "-- " (standard signature: two dashes and a space, alone on the line)
   /^-- ?$/,
 ];
 
-// Encabezado de Outlook al responder: "De: Ana <a@x.com>" y abajo
-// "Enviado: lunes, 1 de diciembre de 2026 10:00" (o "From:" / "Sent:").
+// Outlook reply header: "De: Ana <a@x.com>" and below it
+// "Enviado: lunes, 1 de diciembre de 2026 10:00" (or "From:" / "Sent:").
 const FROM_HEADER = /^(De|From):\s/;
 const SENT_HEADER = /^(Enviado|Sent):\s/;
 
-// "> Hola" (línea citada)
+// "> Hola" (quoted line)
 const QUOTED_LINE = /^\s*>/;
 
-/** Deja solo lo que el remitente escribió en este mail, con un tope de largo. */
+/** Keeps only what the sender wrote in this email, with a length cap. */
 export function prepareMail(mail: Mail): AiMail {
   return {
     from: mail.from,

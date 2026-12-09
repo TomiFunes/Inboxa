@@ -24,7 +24,7 @@ const mail = (id: string, options: Partial<Mail> = {}): Mail => ({
   snippet: "",
   bodyText: `Cuerpo de ${id}`,
   folders: ["INBOX"],
-  link: `https://correo.test/h-${id}`,
+  link: `https://mail.test/h-${id}`,
   ...options,
 });
 
@@ -62,8 +62,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("procesarBandeja", () => {
-  test("crea las etiquetas Inboxa/… en el idioma del perfil", async () => {
+describe("processInbox", () => {
+  test("creates the Inboxa/… labels in the profile language", async () => {
     const es = setup([]);
     await processInbox(USER, "es", es.deps);
     expect(es.connector.folders().map((c) => c.name)).toEqual([
@@ -89,7 +89,7 @@ describe("procesarBandeja", () => {
     ]);
   });
 
-  test("si cambia el idioma, renombra las etiquetas y los mails siguen etiquetados", async () => {
+  test("if the language changes, renames the labels and the emails stay labeled", async () => {
     const { connector, deps } = setup([mail("news1")]);
     await processInbox(USER, "es", deps);
     const before = connector.folders();
@@ -104,10 +104,10 @@ describe("procesarBandeja", () => {
     expect(connector.foldersOf("news1")).toEqual([idNews]);
   });
 
-  test("si el nombre nuevo ya lo tiene otra etiqueta, la corrida sigue y la adopta", async () => {
+  test("if another label already has the new name, the run goes on and adopts it", async () => {
     const { connector, store, deps } = setup([]);
     await processInbox(USER, "es", deps);
-    // Quedó una etiqueta en inglés de antes (por ejemplo, la base se reinició).
+    // An English label was left from before (for example, the database was reset).
     const old = await connector.ensureFolder({ id: null, name: "Inboxa/FYI" });
 
     const result = await processInbox(USER, "en", deps);
@@ -119,13 +119,13 @@ describe("procesarBandeja", () => {
     expect(fyi?.externalId).toBe(old.id);
   });
 
-  test("el clasificador recibe el idioma del perfil", async () => {
+  test("the classifier gets the profile language", async () => {
     const { classifier, deps } = setup([mail("a")]);
     await processInbox(USER, "es", deps);
     expect(classifier.languages).toEqual(["es"]);
   });
 
-  test("mueve lo clasificado con confianza alta", async () => {
+  test("moves what was classified with high confidence", async () => {
     const { connector, deps } = setup([mail("news1")]);
     const result = await processInbox(USER, "en", deps);
     expect(connector.foldersOf("news1")).toEqual([
@@ -134,7 +134,7 @@ describe("procesarBandeja", () => {
     expect(result).toMatchObject({ processed: 1, moved: 1, uncertain: 0, failed: 0 });
   });
 
-  test("requiere acción nunca sale de la bandeja, aunque la confianza sea alta", async () => {
+  test("action required never leaves the inbox, even with high confidence", async () => {
     const { connector, deps } = setup([mail("action1")]);
     const result = await processInbox(USER, "en", deps);
     expect(connector.foldersOf("action1")).toEqual([
@@ -144,7 +144,7 @@ describe("procesarBandeja", () => {
     expect(result).toMatchObject({ moved: 0, uncertain: 0 });
   });
 
-  test("un mail personal se etiqueta y no sale de la bandeja, aunque la confianza sea alta", async () => {
+  test("a personal email is labeled and does not leave the inbox, even with high confidence", async () => {
     const classifier = classifierBySubject({ cv: classifiedAs("personal") });
     const { connector, deps } = setup([mail("cv")], classifier);
     const result = await processInbox(USER, "en", deps);
@@ -152,7 +152,7 @@ describe("procesarBandeja", () => {
     expect(result).toMatchObject({ moved: 0, uncertain: 0, byFolder: { personal: 1 } });
   });
 
-  describe("remitentes personales", () => {
+  describe("personal senders", () => {
     const fromMili = (id: string) => mail(id, { from: "Milagros <Mili@gmail.com>" });
 
     async function withSenders(mails: Mail[], classifier = classifierBySubject()) {
@@ -162,7 +162,7 @@ describe("procesarBandeja", () => {
       return { ...base, senders, deps: { ...base.deps, senders } };
     }
 
-    test("un mail de la lista va a Personal y queda en la bandeja, aunque la IA dijera otra cosa", async () => {
+    test("an email from the list goes to Personal and stays in the inbox, whatever the AI said", async () => {
       const { connector, store, deps } = await withSenders([fromMili("cv")]);
       const result = await processInbox(USER, "en", deps);
       expect(connector.foldersOf("cv")).toEqual(["INBOX", labelIdOf(connector, "Inboxa/Personal")]);
@@ -173,7 +173,7 @@ describe("procesarBandeja", () => {
       expect(store.records[0]).toMatchObject({ folderId: personalFolder.id, confidence: "high" });
     });
 
-    test("si la IA dice action_required, gana la IA", async () => {
+    test("if the AI says action_required, the AI wins", async () => {
       const { connector, deps } = await withSenders([fromMili("action-cv")]);
       await processInbox(USER, "en", deps);
       expect(connector.foldersOf("action-cv")).toEqual([
@@ -182,14 +182,14 @@ describe("procesarBandeja", () => {
       ]);
     });
 
-    test("la lista se lee una sola vez por corrida", async () => {
+    test("the list is read only once per run", async () => {
       const { senders, deps } = await withSenders([fromMili("a"), fromMili("b"), mail("news1")]);
       const list = vi.spyOn(senders, "list");
       await processInbox(USER, "en", deps);
       expect(list).toHaveBeenCalledTimes(1);
     });
 
-    test("sin almacén de remitentes, todo sigue como antes", async () => {
+    test("without a sender store, everything works as before", async () => {
       const { connector, deps } = setup([fromMili("news2")]);
       await processInbox(USER, "en", deps);
       expect(connector.foldersOf("news2")).toEqual([
@@ -198,7 +198,7 @@ describe("procesarBandeja", () => {
     });
   });
 
-  test("confianza media queda en la bandeja con la etiqueta", async () => {
+  test("medium confidence stays in the inbox with the label", async () => {
     const { connector, deps } = setup(
       [mail("unsure")],
       classifierBySubject({ unsure: classifiedAs("admin", "medium") }),
@@ -212,7 +212,7 @@ describe("procesarBandeja", () => {
     expect(result.byFolder).toEqual({});
   });
 
-  test("carpeta null no toca Gmail y se registra como dudoso", async () => {
+  test("a null folder does not touch Gmail and is saved as uncertain", async () => {
     const { connector, store, deps } = setup(
       [mail("odd")],
       classifierBySubject({ odd: classifiedAs(null, "low") }),
@@ -224,7 +224,7 @@ describe("procesarBandeja", () => {
     expect(result.uncertain).toBe(1);
   });
 
-  test("un hilo personal no sale de la bandeja aunque el mensaje nuevo sea una promo", async () => {
+  test("a personal thread does not leave the inbox even if the new message is a promo", async () => {
     const { connector, store, deps } = setup([mail("news3", { threadId: "familia" })]);
     const folders = await store.ensureFolders(USER);
     await store.saveProcessed(USER, {
@@ -246,7 +246,7 @@ describe("procesarBandeja", () => {
     expect(result.moved).toBe(0);
   });
 
-  test("un hilo con action_required previo no sale de la bandeja", async () => {
+  test("a thread that was action_required before does not leave the inbox", async () => {
     const { connector, store, deps } = setup([mail("news2", { threadId: "h1" })]);
     const folders = await store.ensureFolders(USER);
     await store.saveProcessed(USER, {
@@ -267,7 +267,7 @@ describe("procesarBandeja", () => {
     expect(connector.foldersOf("news2")).toContain("INBOX");
   });
 
-  test("varios mensajes del mismo hilo: se clasifica solo el más nuevo", async () => {
+  test("several messages of the same thread: only the newest is classified", async () => {
     const { classifier, store, deps } = setup([
       mail("viejo", { threadId: "h1", date: hoursAgo(5) }),
       mail("nuevo", { threadId: "h1", date: hoursAgo(2) }),
@@ -277,7 +277,7 @@ describe("procesarBandeja", () => {
     expect(store.records.map((r) => r.mailId)).toEqual(["nuevo"]);
   });
 
-  test("segunda corrida no vuelve a clasificar", async () => {
+  test("a second run does not classify again", async () => {
     const { classifier, deps } = setup([mail("action1"), mail("b")]);
     await processInbox(USER, "en", deps);
     const calls = classifier.calls.length;
@@ -295,7 +295,7 @@ describe("procesarBandeja", () => {
     });
   });
 
-  test("ignora mails fuera de la ventana de 72 h", async () => {
+  test("ignores emails outside the 72 h window", async () => {
     const { classifier, deps } = setup([
       mail("viejo", { date: hoursAgo(73) }),
       mail("nuevo", { date: hoursAgo(71) }),
@@ -304,7 +304,7 @@ describe("procesarBandeja", () => {
     expect(classifier.calls.map((m) => m.subject)).toEqual(["nuevo"]);
   });
 
-  test("si falla un mail, los demás siguen y el fallido se reintenta", async () => {
+  test("if an email fails, the others go on and the failed one is retried", async () => {
     let healthy = false;
     const classifier = new FakeClassifier((m) => {
       if (m.subject === "b" && !healthy) throw new Error("529");
@@ -329,11 +329,11 @@ describe("procesarBandeja", () => {
     expect(classifier.calls.slice(before).map((m) => m.subject)).toEqual(["b"]);
   });
 
-  test("ErrorDeConfiguracionIA corta la corrida", async () => {
+  test("AiConfigurationError stops the run", async () => {
     const { deps } = setup(
       [mail("a"), mail("b")],
       new FakeClassifier(() => {
-        throw new AiConfigurationError("sin modelo");
+        throw new AiConfigurationError("no model");
       }),
     );
     await expect(processInbox(USER, "en", deps)).rejects.toBeInstanceOf(
@@ -341,9 +341,9 @@ describe("procesarBandeja", () => {
     );
   });
 
-  test("si el primer mail muestra un error de configuración, no se intenta con los demás", async () => {
+  test("if the first email shows a configuration error, the others are not tried", async () => {
     const classifier = new FakeClassifier(() => {
-      throw new AiConfigurationError("clave inválida");
+      throw new AiConfigurationError("invalid key");
     });
     const { deps } = setup([mail("a"), mail("b"), mail("c")], classifier);
     await expect(processInbox(USER, "en", deps)).rejects.toBeInstanceOf(
@@ -352,7 +352,7 @@ describe("procesarBandeja", () => {
     expect(classifier.calls).toHaveLength(1);
   });
 
-    test("etiqueta borrada a mano se recrea", async () => {
+    test("a label deleted by hand is created again", async () => {
     const { connector, store, deps } = setup([]);
     await processInbox(USER, "en", deps);
     const oldId = labelIdOf(connector, "Inboxa/FYI");
@@ -368,7 +368,7 @@ describe("procesarBandeja", () => {
     expect(saved?.externalId).toBe(newId);
   });
 
-  test("el primer mail se clasifica antes que el resto", async () => {
+  test("the first email is classified before the rest", async () => {
     const events: string[] = [];
     const classifier = new FakeClassifier(async (m) => {
       events.push(`inicio ${m.subject}`);
@@ -391,7 +391,7 @@ describe("procesarBandeja", () => {
     expect(events).toHaveLength(6);
   });
 
-  test("porCarpeta cuenta por clave", async () => {
+  test("byFolder counts by key", async () => {
     const { deps } = setup([mail("news1"), mail("news2"), mail("action1"), mail("info")]);
     const result = await processInbox(USER, "en", deps);
     expect(result.byFolder).toEqual({
@@ -402,7 +402,7 @@ describe("procesarBandeja", () => {
     expect(result).toMatchObject({ processed: 4, moved: 3, uncertain: 0 });
   });
 
-  test("registra remitente, asunto, fecha y lo que pide, sin el cuerpo", async () => {
+  test("saves sender, subject, date and what it asks, without the body", async () => {
     const { store, deps } = setup(
       [mail("action1")],
       classifierBySubject({
@@ -423,8 +423,8 @@ describe("procesarBandeja", () => {
     expect(JSON.stringify(store.records[0])).not.toContain("Cuerpo de");
   });
 
-  describe("mails de la corrida", () => {
-    test("devuelve cada mail registrado con su clasificación y su enlace", async () => {
+  describe("emails of the run", () => {
+    test("returns each saved email with its classification and its link", async () => {
       const classifier = new FakeClassifier((m) =>
         m.subject === "action"
           ? { folder: "action_required", confidence: "medium", ask: "Aprobar", deadline: "viernes" }
@@ -449,7 +449,7 @@ describe("procesarBandeja", () => {
           confidence: "medium",
           ask: "Aprobar",
           deadline: "viernes",
-          link: "https://correo.test/h-action",
+          link: "https://mail.test/h-action",
         },
         {
           mailId: "info",
@@ -459,12 +459,12 @@ describe("procesarBandeja", () => {
           confidence: "high",
           ask: "",
           deadline: null,
-          link: "https://correo.test/h-info",
+          link: "https://mail.test/h-info",
         },
       ]);
     });
 
-    test("un mail que falló no aparece", async () => {
+    test("an email that failed does not show up", async () => {
       const classifier = new FakeClassifier((m) => {
         if (m.subject === "b") throw new Error("529");
         return classifiedAs("fyi");
@@ -479,7 +479,7 @@ describe("procesarBandeja", () => {
       expect(result.mails.map((m) => m.mailId)).toEqual(["a"]);
     });
 
-    test("sin pendientes, la lista está vacía", async () => {
+    test("with nothing pending, the list is empty", async () => {
       const { deps } = setup([]);
       expect((await processInbox(USER, "en", deps)).mails).toEqual([]);
     });

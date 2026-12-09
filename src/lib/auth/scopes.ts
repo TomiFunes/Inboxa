@@ -1,13 +1,13 @@
-// Permisos de Google que pide Inboxa además del login.
-// Sin "server-only": lo usan el botón (navegador) y el servidor.
+// Google permissions Inboxa asks for besides the login.
+// No "server-only": the button (browser) and the server both use it.
 
 /**
- * Leer, etiquetar y mover mails. No permite enviar ni borrar definitivamente:
- * es el permiso más chico que alcanza para clasificar el correo.
+ * Read, label and move emails. It does not allow sending or deleting for good:
+ * it is the smallest permission that is enough to classify the mail.
  */
 export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.modify";
 
-/** ¿La lista de permisos guardada (separada por comas o espacios) incluye Gmail? */
+/** Does the stored permission list (separated by commas or spaces) include Gmail? */
 export function includesGmailScope(scope: string | null | undefined): boolean {
   return (scope ?? "").split(/[\s,]+/).includes(GMAIL_SCOPE);
 }

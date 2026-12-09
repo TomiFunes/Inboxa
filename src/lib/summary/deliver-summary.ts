@@ -14,9 +14,9 @@ export type SummaryDeps = {
 export type SummaryUser = { id: string; timeZone: string };
 
 /**
- * Deja en la bandeja del usuario el resumen de los mails de una corrida y lo
- * guarda. `idioma` es el del PERFIL. Sin mails no hace nada (devuelve null).
- * Si el proveedor falla, el error se propaga y no se guarda nada.
+ * Leaves the summary of a run's emails in the user's inbox and
+ * saves it. `language` is the PROFILE's. With no emails it does nothing (returns null).
+ * If the provider fails, the error propagates and nothing is saved.
  */
 export async function deliverSummary(
   user: SummaryUser,
@@ -26,8 +26,8 @@ export async function deliverSummary(
 ): Promise<string | null> {
   if (mails.length === 0) return null;
 
-  // Con la etiqueta del último resumen: si cambió el idioma, se renombra esa
-  // misma en vez de crear una segunda.
+  // With the label of the latest summary: if the language changed, that same one
+  // is renamed instead of creating a second one.
   const label = await connector.ensureFolder({
     id: await store.latestLabel(user.id),
     name: summariesLabelName(language),

@@ -4,12 +4,12 @@ import { buildMime, encodeSubject } from "./mime";
 const decode = (base64: string) =>
   Buffer.from(base64.replace(/\r\n/g, ""), "base64").toString("utf8");
 
-describe("codificarAsunto", () => {
-  test("deja igual un asunto ASCII", () => {
+describe("encodeSubject", () => {
+  test("leaves an ASCII subject as it is", () => {
     expect(encodeSubject("Hola")).toBe("Hola");
   });
 
-  test("codifica en RFC 2047 un asunto con acentos o símbolos", () => {
+  test("encodes a subject with accents or symbols in RFC 2047", () => {
     const subject = "Inboxa — 3 para hacer hoy · 8 dic";
     const encoded = encodeSubject(subject);
 
@@ -18,7 +18,7 @@ describe("codificarAsunto", () => {
   });
 });
 
-describe("armarMime", () => {
+describe("buildMime", () => {
   const mime = buildMime({
     from: "yo@x.com",
     to: "yo@x.com",
@@ -28,7 +28,7 @@ describe("armarMime", () => {
     date: new Date("2026-12-08T12:00:00Z"),
   });
 
-  test("tiene los encabezados de un mail de Inboxa al propio usuario", () => {
+  test("has the headers of an Inboxa email to the user themself", () => {
     expect(mime).toContain("From: Inboxa <yo@x.com>\r\n");
     expect(mime).toContain("To: Inboxa <yo@x.com>\r\n");
     expect(mime).toContain("MIME-Version: 1.0\r\n");
@@ -36,7 +36,7 @@ describe("armarMime", () => {
     expect(mime).toMatch(/Content-Type: multipart\/alternative; boundary="[^"]+"\r\n/);
   });
 
-  test("trae la parte de texto y la HTML en UTF-8 y base64, sin perder caracteres", () => {
+  test("has the text part and the HTML part in UTF-8 and base64, without losing characters", () => {
     const boundary = /boundary="([^"]+)"/.exec(mime)![1];
     const parts = mime.split(`--${boundary}`).slice(1, 3);
 
@@ -50,7 +50,7 @@ describe("armarMime", () => {
     expect(decode(body(parts[1]))).toBe("<p>Resúmenes 📎 en HTML</p>");
   });
 
-  test("corta el base64 en líneas de 76 caracteres como máximo", () => {
+  test("splits the base64 into lines of 76 characters at most", () => {
     const longMime = buildMime({
       from: "yo@x.com",
       to: "yo@x.com",
@@ -63,7 +63,7 @@ describe("armarMime", () => {
     expect(Math.max(...lines.map((l) => l.length))).toBeLessThanOrEqual(76);
   });
 
-  test("cierra el multipart", () => {
+  test("closes the multipart", () => {
     const boundary = /boundary="([^"]+)"/.exec(mime)![1];
     expect(mime.trimEnd().endsWith(`--${boundary}--`)).toBe(true);
   });

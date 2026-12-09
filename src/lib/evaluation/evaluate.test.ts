@@ -13,7 +13,7 @@ const evalCase = (id: string): LabeledCase => ({
 });
 const ok: Classification = { folder: "newsletters", confidence: "high", ask: "", deadline: null };
 
-test("clasifica el primero solo y después el resto, en orden", async () => {
+test("classifies the first one alone and then the rest, in order", async () => {
   const order: string[] = [];
   const results = await evaluateCases([evalCase("a"), evalCase("b"), evalCase("c")], async (c) => {
     order.push(c.id);
@@ -28,7 +28,7 @@ test("clasifica el primero solo y después el resto, en orden", async () => {
   ]);
 });
 
-test("un mail que falla después del primero queda como fallido y no corta", async () => {
+test("an email that fails after the first one is marked failed and does not stop", async () => {
   const results = await evaluateCases([evalCase("a"), evalCase("b")], async (c) => {
     if (c.id === "b") throw new Error("529");
     return ok;
@@ -36,7 +36,7 @@ test("un mail que falla después del primero queda como fallido y no corta", asy
   expect(results.map((r) => r.got)).toEqual([ok, null]);
 });
 
-test("si falla el primero, corta: seguramente es el modelo o la clave", async () => {
+test("if the first one fails, it stops: it is most likely the model or the key", async () => {
   let calls = 0;
   const evaluate = evaluateCases([evalCase("a"), evalCase("b"), evalCase("c")], async () => {
     calls++;

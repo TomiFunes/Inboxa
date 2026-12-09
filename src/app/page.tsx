@@ -3,7 +3,7 @@ import { getTexts } from "@/lib/i18n/server";
 import { Skeleton } from "./skeleton";
 import { HomeView } from "./home-view";
 
-// El texto depende del idioma (cookie): va dentro de <Suspense>.
+// The text depends on the language (cookie): it goes inside <Suspense>.
 export default function Home() {
   return (
     <Suspense fallback={<Skeleton />}>

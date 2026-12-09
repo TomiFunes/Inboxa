@@ -16,12 +16,12 @@ const mail = (id: string, hour: number, options: Partial<Mail> = {}): Mail => ({
   snippet: "",
   bodyText: `Cuerpo ${id}`,
   folders: ["INBOX"],
-  link: `https://correo.test/${id}`,
+  link: `https://mail.test/${id}`,
   ...options,
 });
 
-describe("seleccionarParaEvaluar", () => {
-  test("se queda con el más nuevo de cada conversación, los más nuevos primero", () => {
+describe("selectForEvaluation", () => {
+  test("keeps the newest of each thread, newest first", () => {
     const selected = selectForEvaluation(
       [
         mail("viejo", 8, { threadId: "h1" }),
@@ -34,19 +34,19 @@ describe("seleccionarParaEvaluar", () => {
     expect(selected.map((m) => m.id)).toEqual(["nuevo", "otro"]);
   });
 
-  test("excluye los ids indicados (los resúmenes de Inboxa)", () => {
+  test("excludes the given ids (Inboxa's summaries)", () => {
     const selected = selectForEvaluation([mail("a", 8), mail("resumen", 9)], new Set(["resumen"]), 10);
     expect(selected.map((m) => m.id)).toEqual(["a"]);
   });
 
-  test("respeta la cantidad", () => {
+  test("respects the count", () => {
     const selected = selectForEvaluation([mail("a", 8), mail("b", 9), mail("c", 10)], new Set(), 2);
     expect(selected.map((m) => m.id)).toEqual(["c", "b"]);
   });
 });
 
-describe("armarArchivo", () => {
-  test("trae las carpetas con su descripción y cada mail sin etiquetar", () => {
+describe("buildEvalFile", () => {
+  test("brings the folders with their description and every email unlabeled", () => {
     const evalFile = buildEvalFile([mail("a", 8)]);
 
     expect(evalFile.folders.map((c) => c.key)).toEqual([
@@ -71,7 +71,7 @@ describe("armarArchivo", () => {
     ]);
   });
 
-  test("el cuerpo es lo que vería la IA: sin la respuesta citada", () => {
+  test("the body is what the AI would see: without the quoted reply", () => {
     const evalFile = buildEvalFile([
       mail("a", 8, { bodyText: "Dale, nos vemos.\n\nEl lun, Ana escribió:\n> hola" }),
     ]);
@@ -79,7 +79,7 @@ describe("armarArchivo", () => {
   });
 });
 
-describe("leerArchivo", () => {
+describe("readEvalFile", () => {
   const evalFile = (mails: unknown) =>
     JSON.stringify({ ...buildEvalFile([]), mails });
   const evaluated = (id: string, expectedFolder: string | null) => ({
@@ -91,7 +91,7 @@ describe("leerArchivo", () => {
     expectedFolder,
   });
 
-  test("separa los etiquetados y cuenta los que faltan", () => {
+  test("splits the labeled ones and counts the missing ones", () => {
     const { cases, unlabeled } = readEvalFile(
       evalFile([evaluated("m1", "newsletters"), evaluated("m2", null), evaluated("m3", "personal")]),
     );
@@ -102,16 +102,16 @@ describe("leerArchivo", () => {
     expect(unlabeled).toBe(1);
   });
 
-  test("un JSON roto da un error que lo dice", () => {
+  test("broken JSON gives an error that says so", () => {
     expect(() => readEvalFile("{ mails: [")).toThrow(EvalFileError);
     expect(() => readEvalFile("{ mails: [")).toThrow(/JSON/);
   });
 
-  test("sin la lista de mails, error", () => {
+  test("without the list of emails, an error", () => {
     expect(() => readEvalFile(JSON.stringify({ folders: [] }))).toThrow(EvalFileError);
   });
 
-  test("un campo que falta dice en qué mail, con su id", () => {
+  test("a missing field says in which email, with its id", () => {
     const noFolder: Partial<ReturnType<typeof evaluated>> = evaluated("m4", "newsletters");
     delete noFolder.expectedFolder;
     const read = () => readEvalFile(evalFile([evaluated("m1", null), noFolder]));
@@ -121,15 +121,15 @@ describe("leerArchivo", () => {
     expect(read).toThrow(/expectedFolder/);
   });
 
-  test("una fecha inválida se rechaza al leer, no como falla de la API", () => {
+  test("an invalid date is rejected when reading, not as an API failure", () => {
     const read = () =>
       readEvalFile(evalFile([{ ...evaluated("m5", "newsletters"), date: "ayer" }]));
     expect(read).toThrow(EvalFileError);
     expect(read).toThrow(/m5/);
-    expect(read).toThrow(/fecha/);
+    expect(read).toThrow(/valid date/);
   });
 
-  test("una carpeta inválida dice en qué mail está y cuáles valen", () => {
+  test("an invalid folder says which email it is in and which ones are valid", () => {
     const read = () => readEvalFile(evalFile([evaluated("m7", "facturas")]));
     expect(read).toThrow(EvalFileError);
     expect(read).toThrow(/m7/);

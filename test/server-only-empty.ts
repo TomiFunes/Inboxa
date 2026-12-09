@@ -1,3 +1,3 @@
-// Reemplazo de "server-only" en los tests. El paquete real lanza un error
-// fuera del servidor de Next a propósito; en Vitest no aplica.
+// Stand-in for "server-only" in the tests. The real package throws an error
+// outside the Next server on purpose; in Vitest that does not apply.
 export {};

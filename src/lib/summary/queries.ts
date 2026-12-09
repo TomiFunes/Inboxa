@@ -2,7 +2,7 @@ import "server-only";
 import type { StoredSummary } from "./store";
 import { PrismaSummaryStore } from "./prisma-store";
 
-/** El último resumen más los 14 anteriores, para el panel. */
+/** The latest summary plus the 14 before it, for the panel. */
 export const PANEL_SUMMARY_COUNT = 15;
 
 export function latestSummaries(userId: string): Promise<StoredSummary[]> {

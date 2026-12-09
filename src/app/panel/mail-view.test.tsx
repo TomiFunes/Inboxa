@@ -15,7 +15,7 @@ beforeEach(() => {
   linkSocial.mockReset();
 });
 
-describe("nombreRemitente", () => {
+describe("displaySender", () => {
   test.each([
     ["Ana Pérez <ana@empresa.com>", "Ana Pérez"],
     ['"Pérez, Ana" <ana@empresa.com>', "Pérez, Ana"],
@@ -27,8 +27,8 @@ describe("nombreRemitente", () => {
   });
 });
 
-describe("ConectarGmail", () => {
-  test("invita a conectar y pide el permiso de Gmail sobre la cuenta de Google", () => {
+describe("ConnectGmail", () => {
+  test("invites to connect and asks for the Gmail permission on the Google account", () => {
     linkSocial.mockReturnValue(new Promise(() => {}));
     render(<ConnectGmail texts={en} />);
 
@@ -44,25 +44,25 @@ describe("ConectarGmail", () => {
     );
   });
 
-  test("si se perdió el acceso, avisa y ofrece reconectar", () => {
+  test("if access was lost, warns and offers to reconnect", () => {
     render(<ConnectGmail reason="reconnect" texts={en} />);
     expect(screen.getByRole("alert").textContent).toBe(en.mail.reconnectNotice);
     expect(screen.getByRole("button", { name: en.mail.reconnectGmail })).toBeDefined();
   });
 
-  test("aclara que Inboxa nunca envía ni borra", () => {
+  test("makes clear that Inboxa never sends or deletes", () => {
     render(<ConnectGmail texts={en} />);
     expect(screen.getByText(en.mail.permissions)).toBeDefined();
   });
 
-  test("en español muestra los textos en español", () => {
+  test("in Spanish it shows the texts in Spanish", () => {
     render(<ConnectGmail reason="reconnect" texts={es} />);
     expect(screen.getByRole("alert").textContent).toMatch(/Perdimos el acceso/);
     expect(screen.getByRole("button", { name: "Volver a conectar Gmail" })).toBeDefined();
   });
 });
 
-describe("ListaMails", () => {
+describe("MailList", () => {
   const mail = (id: string, from: string, subject: string, date: string): Mail => ({
     id,
     threadId: id,
@@ -72,11 +72,11 @@ describe("ListaMails", () => {
     snippet: "",
     bodyText: "",
     folders: ["INBOX"],
-    link: `https://correo.test/${id}`,
+    link: `https://mail.test/${id}`,
   });
   const oneMail = [mail("1", "Ana Pérez <ana@empresa.com>", "Factura", "2026-12-07T12:30:00Z")];
 
-  /** El mismo formato que debería usar la vista, armado aparte. */
+  /** The same format the view should use, built separately. */
   function expectedTime(locale: string) {
     return new Intl.DateTimeFormat(locale, {
       timeZone: "America/Argentina/Buenos_Aires",
@@ -86,7 +86,7 @@ describe("ListaMails", () => {
     }).format(new Date("2026-12-07T12:30:00Z"));
   }
 
-  test("muestra remitente, asunto y hora en la zona del usuario", () => {
+  test("shows sender, subject and time in the user's time zone", () => {
     render(
       <MailList
         timeZone="America/Argentina/Buenos_Aires"
@@ -99,12 +99,12 @@ describe("ListaMails", () => {
     const row = screen.getByRole("listitem");
     expect(within(row).getByText("Ana Pérez")).toBeDefined();
     expect(within(row).getByText("Factura")).toBeDefined();
-    // 12:30 UTC = 09:30 en Buenos Aires, con formato estadounidense.
+    // 12:30 UTC = 09:30 in Buenos Aires, in US format.
     expect(within(row).getByText(expectedTime("en-US"))).toBeDefined();
     expect(screen.getByRole("heading", { name: en.mail.latestMails })).toBeDefined();
   });
 
-  test("en español usa el formato de fecha argentino", () => {
+  test("in Spanish it uses the Argentine date format", () => {
     render(
       <MailList
         timeZone="America/Argentina/Buenos_Aires"
@@ -117,7 +117,7 @@ describe("ListaMails", () => {
     expect(expectedTime("es-AR")).not.toBe(expectedTime("en-US"));
   });
 
-  test("sin mails lo dice en vez de mostrar una lista vacía", () => {
+  test("with no emails it says so instead of showing an empty list", () => {
     render(<MailList mails={[]} timeZone="UTC" language="en" texts={en.mail} />);
     expect(screen.queryByRole("list")).toBeNull();
     expect(screen.getByText(en.mail.noMails)).toBeDefined();

@@ -16,9 +16,9 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-// Se pre-genera: no puede saber el idioma de cada visitante. "Inboxa" es la
-// marca (no se traduce) y la descripción, que leen buscadores y vistas
-// previas de enlaces, va en inglés.
+// Prerendered: it cannot know each visitor's language. "Inboxa" is the
+// brand (not translated) and the description, read by search engines and link
+// previews, is in English.
 export const metadata: Metadata = {
   title: "Inboxa",
   description:
@@ -27,15 +27,15 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // lang="en" es el valor pre-generado; el selector lo corrige en el
-    // navegador según el idioma elegido (ver language-selector.tsx).
+    // lang="en" is the prerendered value; the selector fixes it in the
+    // browser to the chosen language (see language-selector.tsx).
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="relative min-h-full flex flex-col">
         <div className="absolute right-4 top-4">
-          {/* Lee la cookie: va en Suspense para no volver dinámica toda la app. */}
+          {/* Reads the cookie: it goes in Suspense so the whole app does not become dynamic. */}
           <Suspense fallback={null}>
             <Selector />
           </Suspense>

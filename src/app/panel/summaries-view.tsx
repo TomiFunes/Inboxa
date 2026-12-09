@@ -6,9 +6,9 @@ import { shortDate, lineText, sortedText } from "@/lib/summary/build-summary";
 type SummaryTexts = Pick<Texts, "summary" | "folders">;
 
 /**
- * El último resumen completo y, debajo, los anteriores desplegables.
- * `idioma` es el de la INTERFAZ: el contenido guarda datos, no frases, así
- * que se muestra en el idioma que el usuario está mirando.
+ * The latest summary in full and, below, the previous ones collapsible.
+ * `language` is the INTERFACE's: the content stores data, not sentences, so
+ * it is shown in the language the user is looking at.
  */
 export function SummariesView({
   summaries,
@@ -49,7 +49,7 @@ export function SummariesView({
           <ul className="divide-y divide-black/5 rounded-xl bg-white dark:divide-white/10 dark:bg-zinc-900">
             {older.map((r) => (
               <li key={r.id}>
-                {/* <details> se despliega sin JavaScript. */}
+                {/* <details> opens without JavaScript. */}
                 <details className="px-4 py-3">
                   <summary className="cursor-pointer">
                     {`${shortDate(r.date, language)} · ${t.shortSummary(r.content.actionRequired.length)}`}
@@ -65,7 +65,7 @@ export function SummariesView({
   );
 }
 
-/** Las mismas secciones que el mail del resumen. */
+/** The same sections as the summary email. */
 function Sections({
   content,
   language,

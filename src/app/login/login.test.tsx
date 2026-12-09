@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { textsFor } from "@/lib/i18n/texts";
 import { LoginErrorNotice, LoginView } from "./login-view";
 
-// Simulamos el cliente de Better Auth: en un test no queremos ir a Google.
+// We fake the Better Auth client: a test must not go to Google.
 const signInSocial = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/auth/client", () => ({
   authClient: { signIn: { social: signInSocial } },
@@ -15,8 +15,8 @@ beforeEach(() => {
   signInSocial.mockReset();
 });
 
-describe("VistaLogin", () => {
-  test("muestra el título y el botón de Google", () => {
+describe("LoginView", () => {
+  test("shows the title and the Google button", () => {
     render(<LoginView texts={login} />);
     expect(
       screen.getByRole("heading", { level: 1, name: login.title }),
@@ -27,7 +27,7 @@ describe("VistaLogin", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  test("en español muestra los textos en español", () => {
+  test("in Spanish it shows the texts in Spanish", () => {
     render(<LoginView texts={textsFor("es").login} />);
     expect(
       screen.getByRole("heading", { level: 1, name: "Entrar a Inboxa" }),
@@ -35,7 +35,7 @@ describe("VistaLogin", () => {
     expect(screen.getByRole("button", { name: "Continuar con Google" })).toBeDefined();
   });
 
-  test("avisa si Google devolvió un error", () => {
+  test("warns if Google returned an error", () => {
     render(
       <LoginView texts={login}>
         <LoginErrorNotice text={login.googleError} />
@@ -44,8 +44,8 @@ describe("VistaLogin", () => {
     expect(screen.getByRole("alert").textContent).toBe(login.googleError);
   });
 
-  test("el botón inicia el login con Google y vuelve al panel", () => {
-    signInSocial.mockReturnValue(new Promise(() => {})); // queda redirigiendo
+  test("the button starts the Google login and comes back to the panel", () => {
+    signInSocial.mockReturnValue(new Promise(() => {})); // still redirecting
     render(<LoginView texts={login} />);
 
     fireEvent.click(screen.getByRole("button", { name: login.continueWithGoogle }));
@@ -53,13 +53,13 @@ describe("VistaLogin", () => {
     expect(signInSocial).toHaveBeenCalledWith(
       expect.objectContaining({ provider: "google", callbackURL: "/panel" }),
     );
-    // Mientras redirige, el botón se deshabilita para evitar doble clic.
+    // While it redirects, the button is disabled to avoid a double click.
     const button = screen.getByRole("button", { name: login.redirecting });
     expect((button as HTMLButtonElement).disabled).toBe(true);
   });
 
-  test("si falla, muestra el error y reactiva el botón", async () => {
-    signInSocial.mockResolvedValue({ error: { message: "falló" } });
+  test("if it fails, it shows the error and enables the button again", async () => {
+    signInSocial.mockResolvedValue({ error: { message: "failed" } });
     render(<LoginView texts={login} />);
 
     fireEvent.click(screen.getByRole("button", { name: login.continueWithGoogle }));

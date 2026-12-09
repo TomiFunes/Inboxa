@@ -10,14 +10,14 @@ vi.mock("@/lib/i18n/profile", () => profile);
 
 const { changeLanguage } = await import("./actions");
 
-describe("cambiarIdioma", () => {
+describe("changeLanguage", () => {
   beforeEach(() => {
     fakeCookies.set.mockReset();
     session.getSession.mockReset();
     profile.saveUserLanguage.mockReset();
   });
 
-  it("con sesión, escribe la cookie y el perfil", async () => {
+  it("with a session, writes the cookie and the profile", async () => {
     session.getSession.mockResolvedValue({ user: { id: "u1" } });
 
     await changeLanguage("es");
@@ -30,7 +30,7 @@ describe("cambiarIdioma", () => {
     expect(profile.saveUserLanguage).toHaveBeenCalledWith("u1", "es");
   });
 
-  it("sin sesión, solo escribe la cookie", async () => {
+  it("without a session, only writes the cookie", async () => {
     session.getSession.mockResolvedValue(null);
 
     await changeLanguage("es");
@@ -39,9 +39,9 @@ describe("cambiarIdioma", () => {
     expect(profile.saveUserLanguage).not.toHaveBeenCalled();
   });
 
-  it("si falla guardar el perfil, igual queda la cookie y no rompe la página", async () => {
+  it("if saving the profile fails, the cookie stays and the page does not break", async () => {
     session.getSession.mockResolvedValue({ user: { id: "u1" } });
-    profile.saveUserLanguage.mockRejectedValue(new Error("base caída"));
+    profile.saveUserLanguage.mockRejectedValue(new Error("database down"));
     const notice = vi.spyOn(console, "warn").mockImplementation(() => {});
 
     await expect(changeLanguage("es")).resolves.toBeUndefined();
@@ -51,7 +51,7 @@ describe("cambiarIdioma", () => {
     notice.mockRestore();
   });
 
-  it("un idioma inválido no escribe nada y no falla", async () => {
+  it("an invalid language writes nothing and does not fail", async () => {
     session.getSession.mockResolvedValue({ user: { id: "u1" } });
 
     await expect(changeLanguage("xx")).resolves.toBeUndefined();

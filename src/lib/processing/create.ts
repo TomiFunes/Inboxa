@@ -9,9 +9,9 @@ import { processAndSummarize, type RunResult } from "@/lib/summary/process-and-s
 import { PrismaProcessingStore } from "./prisma-store";
 
 /**
- * Ordena la bandeja y deja el resumen, con las dependencias reales (Gmail,
- * Claude, la base). `idioma` es el del perfil. Devuelve null si el usuario no
- * conectó su correo.
+ * Sorts the inbox and leaves the summary, with the real dependencies (Gmail,
+ * Claude, the database). `language` is the profile's. Returns null if the user has not
+ * connected their mail.
  */
 export async function processUserInbox(
   user: SummaryUser,

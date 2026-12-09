@@ -12,11 +12,11 @@ import { buildMime } from "./mime";
 const API = "https://gmail.googleapis.com/gmail/v1/users/me";
 const INBOX = "INBOX";
 const UNREAD = "UNREAD";
-/** Máximo que acepta Gmail por página en messages.list. */
+/** The most Gmail accepts per page in messages.list. */
 const MAX_PER_PAGE = 500;
 /**
- * Errores 403 que NO se arreglan reconectando: límites de uso (esperar) y la
- * API deshabilitada en Google Cloud (configuración nuestra, no del usuario).
+ * 403 errors that are NOT fixed by reconnecting: usage limits (wait) and the
+ * API disabled in Google Cloud (our configuration, not the user's).
  */
 const NOT_FIXED_BY_RECONNECTING = [
   "rateLimitExceeded",
@@ -26,18 +26,18 @@ const NOT_FIXED_BY_RECONNECTING = [
 
 export type GmailOptions = {
   /**
-   * Devuelve un access token vigente. El conector no sabe de dónde sale
-   * (OAuth del usuario hoy, cuenta de servicio del dominio mañana).
-   * Se llama en cada pedido: quien lo provee se encarga de renovarlo.
+   * Returns a valid access token. The connector does not know where it comes from
+   * (the user's OAuth today, a domain service account tomorrow).
+   * Called on every request: whoever provides it takes care of renewing it.
    */
   getToken: () => Promise<string>;
-  /** Inyectable para los tests; por defecto, el fetch global. */
+  /** Injectable for the tests; by default, the global fetch. */
   fetch?: typeof fetch;
-  /** Cuántos mails se piden en paralelo al leer el detalle. */
+  /** How many emails are requested in parallel when reading the details. */
   batchSize?: number;
   /**
-   * Dirección de la cuenta, si ya se conoce. Si no, se pide al perfil de Gmail
-   * (una sola vez): así es seguro que es la cuenta conectada.
+   * The account's address, if already known. Otherwise it is asked from the Gmail profile
+   * (only once): that way it is surely the connected account.
    */
   email?: string;
 };
@@ -67,7 +67,7 @@ export class GmailConnector implements MailConnector {
     { limit, includeArchived = false }: ListOptions = {},
   ): Promise<Mail[]> {
     const searchScope = includeArchived ? "-in:sent -in:drafts -in:spam -in:trash" : "in:inbox";
-    // Gmail acepta `after:` con segundos desde 1970.
+    // Gmail accepts `after:` with seconds since 1970.
     const q = `${searchScope} after:${Math.floor(since.getTime() / 1000)}`;
     const ids: string[] = [];
     let pageToken: string | undefined;
@@ -85,8 +85,8 @@ export class GmailConnector implements MailConnector {
       pageToken = page.nextPageToken;
     } while (pageToken && (limit === undefined || ids.length < limit));
 
-    // El listado solo trae IDs: el detalle se pide de a lotes, en paralelo,
-    // para ir rápido sin superar el límite de uso de la API.
+    // The listing only brings IDs: the details are requested in batches, in parallel,
+    // to go fast without going over the API usage limit.
     const mails: Mail[] = [];
     const email = ids.length > 0 ? await this.accountEmail() : "";
     for (let i = 0; i < ids.length; i += this.batchSize) {
@@ -124,8 +124,8 @@ export class GmailConnector implements MailConnector {
     id: string | null;
     name: string;
   }): Promise<Folder> {
-    // En Gmail las "carpetas" son etiquetas. Una sola lectura de la lista
-    // alcanza para los tres casos (existe por id, existe por nombre, no existe).
+    // In Gmail, "folders" are labels. A single read of the list
+    // is enough for the three cases (exists by id, exists by name, does not exist).
     const { labels = [] } = await this.request<{ labels?: GmailLabel[] }>("/labels");
 
     const sameName = (e: GmailLabel) =>
@@ -134,11 +134,11 @@ export class GmailConnector implements MailConnector {
     const byId = id === null ? undefined : labels.find((e) => e.id === id);
     if (byId) {
       if (byId.name === name) return { id: byId.id, name: byId.name };
-      // Si OTRA etiqueta ya usa el nombre nuevo, Gmail rechazaría el cambio de
-      // nombre (409) en cada corrida. Se adopta esa: los mails nuevos van ahí.
+      // If ANOTHER label already uses the new name, Gmail would reject the
+      // rename (409) on every run. That one is adopted: new emails go there.
       const other = labels.find((e) => e.id !== byId.id && sameName(e));
       if (other) return { id: other.id, name: other.name };
-      // Renombrar (y no crear otra) conserva los mails que ya tenía la etiqueta.
+      // Renaming (instead of creating another) keeps the emails the label already had.
       const renamed = await this.request<GmailLabel>(
         `/labels/${encodeURIComponent(byId.id)}`,
         { method: "PATCH", body: JSON.stringify({ name: name }) },
@@ -146,8 +146,8 @@ export class GmailConnector implements MailConnector {
       return { id: renamed.id, name: renamed.name };
     }
 
-    // Los nombres de etiqueta no distinguen mayúsculas: crear "facturas" si
-    // existe "Facturas" da error.
+    // Label names are case-insensitive: creating "facturas" when
+    // "Facturas" exists gives an error.
     const byName = labels.find(sameName);
     if (byName) return { id: byName.id, name: byName.name };
 
@@ -162,7 +162,7 @@ export class GmailConnector implements MailConnector {
       });
       return { id: created.id, name: created.name };
     } catch (error) {
-      // 409: otra corrida la creó entre la lectura y el POST. Se usa esa.
+      // 409: another run created it between the read and the POST. That one is used.
       if (!(error instanceof GmailResponseError && error.status === 409)) throw error;
       const { labels: existingLabels = [] } = await this.request<{ labels?: GmailLabel[] }>(
         "/labels",
@@ -176,10 +176,10 @@ export class GmailConnector implements MailConnector {
   async insertIntoInbox({ subject, text, html, folderId }: MailToInsert): Promise<string> {
     const email = await this.accountEmail();
     const mime = buildMime({ from: email, to: email, subject, text, html, date: new Date() });
-    // messages/insert lo deja en el buzón como si hubiera llegado: no pasa por
-    // un servidor de salida ni le llega a nadie más (send sería otra cosa).
-    // messages.insert es POST a /messages: el nombre del método no va en la URL
-    // (a diferencia de /messages/send y /messages/import).
+    // messages/insert leaves it in the mailbox as if it had arrived: it does not go through
+    // an outgoing server and nobody else gets it (send would be something else).
+    // messages.insert is a POST to /messages: the method name does not go in the URL
+    // (unlike /messages/send and /messages/import).
     const inserted = await this.request<{ id: string }>("/messages", {
       method: "POST",
       body: JSON.stringify({
@@ -190,12 +190,12 @@ export class GmailConnector implements MailConnector {
     return inserted.id;
   }
 
-  /** Dirección de la cuenta conectada; se pide al perfil una sola vez. */
+  /** The connected account's address; asked from the profile only once. */
   private accountEmail(): Promise<string> {
     this.email ??= this.request<{ emailAddress: string }>("/profile").then(
       (profile) => profile.emailAddress,
       (error: unknown) => {
-        // Si falló, que el próximo pedido lo intente de nuevo.
+        // If it failed, let the next request try again.
         this.email = undefined;
         throw error;
       },
@@ -213,7 +213,7 @@ export class GmailConnector implements MailConnector {
     });
   }
 
-  /** Hace un pedido autenticado a la API y traduce los errores. */
+  /** Makes an authenticated request to the API and translates the errors. */
   private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const token = await this.getToken();
     const response = await this.fetch(`${API}${path}`, {
@@ -235,22 +235,22 @@ export class GmailConnector implements MailConnector {
       (response.status === 403 && !NOT_FIXED_BY_RECONNECTING.includes(reason))
     ) {
       throw new MailConnectionError(
-        `Gmail rechazó el acceso (${response.status} ${reason}). Hay que volver a conectar el correo.`,
+        `Gmail rejected the access (${response.status} ${reason}). The mail has to be connected again.`,
       );
     }
     throw new GmailResponseError(
       response.status,
-      `Gmail respondió ${response.status} (${reason}) en ${path}`,
+      `Gmail answered ${response.status} (${reason}) on ${path}`,
     );
   }
 }
 
-/** Abre la conversación en Gmail web, en la cuenta correcta si hay varias abiertas. */
+/** Opens the thread in Gmail on the web, in the right account if several are open. */
 function threadLink(email: string, threadId: string): string {
   return `https://mail.google.com/mail/?authuser=${encodeURIComponent(email)}#all/${threadId}`;
 }
 
-/** Error HTTP de Gmail que no se arregla reconectando; guarda el código. */
+/** Gmail HTTP error that is not fixed by reconnecting; keeps the code. */
 class GmailResponseError extends Error {
   constructor(
     readonly status: number,
@@ -261,14 +261,14 @@ class GmailResponseError extends Error {
   }
 }
 
-/** Lee el motivo que Google pone en el cuerpo de un error, si lo hay. */
+/** Reads the reason Google puts in the body of an error, if there is one. */
 async function errorReason(response: Response): Promise<string> {
   try {
     const body = (await response.json()) as {
       error?: { errors?: { reason?: string }[]; status?: string };
     };
-    return body.error?.errors?.[0]?.reason ?? body.error?.status ?? "desconocido";
+    return body.error?.errors?.[0]?.reason ?? body.error?.status ?? "unknown";
   } catch {
-    return "desconocido";
+    return "unknown";
   }
 }

@@ -1,7 +1,7 @@
 /**
- * Lo que se ve mientras carga. Sin palabras, a propósito: se pre-genera antes
- * de saber el idioma del visitante, y un "Loading…" le mostraría un instante
- * de inglés a quien eligió español.
+ * What shows while loading. No words, on purpose: it is prerendered before
+ * knowing the visitor's language, and a "Loading…" would flash English
+ * to someone who chose Spanish.
  */
 export function Skeleton({ variant = "page" }: { variant?: "page" | "block" }) {
   const blocks = (

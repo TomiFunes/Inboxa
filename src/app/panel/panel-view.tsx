@@ -6,7 +6,7 @@ type Props = {
   name: string;
   workStartTime: string;
   texts: Texts["panel"];
-  /** Sección del correo; la página la pone dentro de un <Suspense>. */
+  /** The mail section; the page puts it inside a <Suspense>. */
   children?: ReactNode;
 };
 

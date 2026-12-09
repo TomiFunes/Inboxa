@@ -1,26 +1,26 @@
 import { describe, expect, test } from "vitest";
 import { includesGmailScope, GMAIL_SCOPE } from "./scopes";
 
-describe("incluyePermisoGmail", () => {
-  test("lo encuentra en la lista separada por comas que guarda Better Auth", () => {
+describe("includesGmailScope", () => {
+  test("finds it in the comma-separated list Better Auth stores", () => {
     expect(includesGmailScope(`openid,email,profile,${GMAIL_SCOPE}`)).toBe(true);
   });
 
-  test("también separada por espacios (formato de Google)", () => {
+  test("also separated by spaces (Google's format)", () => {
     expect(includesGmailScope(`openid ${GMAIL_SCOPE}`)).toBe(true);
   });
 
-  test("solo con el login no hay Gmail", () => {
+  test("with just the login there is no Gmail", () => {
     expect(includesGmailScope("openid,email,profile")).toBe(false);
   });
 
-  test("un permiso parecido no cuenta (gmail.readonly no alcanza)", () => {
+  test("a similar permission does not count (gmail.readonly is not enough)", () => {
     expect(
       includesGmailScope("https://www.googleapis.com/auth/gmail.readonly"),
     ).toBe(false);
   });
 
-  test("sin permisos guardados → false", () => {
+  test("no stored permissions → false", () => {
     expect(includesGmailScope(null)).toBe(false);
     expect(includesGmailScope(undefined)).toBe(false);
   });

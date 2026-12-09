@@ -15,12 +15,12 @@ export type ProcessingState =
   | { status: "reconnect" }
   | { status: "error"; message: string };
 
-/** Botón "Procesar ahora": clasifica y ordena la bandeja del usuario. */
+/** "Process now" button: classifies and sorts the user's inbox. */
 export async function processNow(): Promise<ProcessingState> {
   const { user } = await verifySession();
-  // Dos idiomas distintos, a propósito: las etiquetas de Gmail siguen al
-  // PERFIL (las ve también cuando Inboxa corre sin él), y el mensaje de
-  // respuesta sigue a la INTERFAZ que está mirando ahora.
+  // Two different languages, on purpose: the Gmail labels follow the
+  // PROFILE (the user also sees them when Inboxa runs without them), and the
+  // reply message follows the INTERFACE they are looking at now.
   const profileLanguage = parseLanguage(user.language) ?? DEFAULT_LANGUAGE;
   const uiLanguage = await getLanguage();
   const texts = textsFor(uiLanguage).processNow;
@@ -31,11 +31,11 @@ export async function processNow(): Promise<ProcessingState> {
       profileLanguage,
     );
     if (!run) return { status: "reconnect" };
-    // Vuelve a renderizar el panel: la lista no debe mostrar lo que se movió,
-    // y el resumen nuevo tiene que aparecer.
+    // Renders the panel again: the list must not show what was moved,
+    // and the new summary has to appear.
     refresh();
     const message = resultMessage(run.processing, uiLanguage);
-    // Si solo falló el resumen, la bandeja quedó ordenada: es un aviso, no un error.
+    // If only the summary failed, the inbox is sorted: it is a notice, not an error.
     return {
       status: "ok",
       message:
@@ -45,9 +45,9 @@ export async function processNow(): Promise<ProcessingState> {
     };
   } catch (error) {
     if (error instanceof MailConnectionError) return { status: "reconnect" };
-    // El detalle (qué variable falta, qué respondió la API) va solo al log del
-    // servidor: al usuario le sirve saber qué pasó, no el mensaje interno.
-    console.error("[procesamiento] no se pudo procesar la bandeja", error);
+    // The details (which variable is missing, what the API answered) go only to the
+    // server log: the user needs to know what happened, not the internal message.
+    console.error("[processing] could not process the inbox", error);
     if (error instanceof AiConfigurationError) {
       return { status: "error", message: texts.configError };
     }

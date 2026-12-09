@@ -1,6 +1,6 @@
 import { getSessionCookie } from "better-auth/cookies";
 
-/** Rutas que exigen haber iniciado sesión (incluye sus subrutas). */
+/** Routes that require being signed in (subroutes included). */
 export const PROTECTED_ROUTES = ["/panel"] as const;
 
 export function requiresLogin(pathname: string): boolean {
@@ -10,15 +10,15 @@ export function requiresLogin(pathname: string): boolean {
 }
 
 /**
- * Decisión del proxy: ¿mandar a /login?
- * Es un chequeo OPTIMISTA: solo mira si existe la cookie, no si la sesión
- * sigue vigente (eso lo hace verificarSesion() contra la base).
+ * The proxy's decision: send to /login?
+ * It is an OPTIMISTIC check: it only looks at whether the cookie exists, not at
+ * whether the session is still valid (verifySession() does that against the database).
  */
 export function shouldRedirectToLogin(pathname: string, hasCookie: boolean): boolean {
   return requiresLogin(pathname) && !hasCookie;
 }
 
-/** ¿El navegador mandó la cookie de sesión de Better Auth? */
+/** Did the browser send Better Auth's session cookie? */
 export function hasSessionCookie(request: Request): boolean {
   return getSessionCookie(request) !== null;
 }

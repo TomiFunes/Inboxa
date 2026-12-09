@@ -1,22 +1,22 @@
-/** Cuántas direcciones personales puede marcar cada usuario. */
+/** How many personal addresses each user can mark. */
 export const MAX_PERSONAL_SENDERS = 200;
 
 export type PersonalSender = { id: string; email: string };
 
 export type AddResult = "added" | "already-added" | "limit";
 
-/** Las direcciones que el usuario marcó como personales. Los emails llegan ya normalizados. */
+/** The addresses the user marked as personal. The emails arrive already normalized. */
 export interface SenderStore {
-  /** Ordenadas por email. */
+  /** Sorted by email. */
   list(userId: string): Promise<PersonalSender[]>;
   add(userId: string, email: string): Promise<AddResult>;
-  /** Solo borra si el id es de ese usuario. */
+  /** Only deletes if the id belongs to that user. */
   remove(userId: string, id: string): Promise<void>;
 }
 
 type Row = PersonalSender & { userId: string };
 
-/** Doble en memoria para los tests: cumple el mismo contrato que AlmacenRemitentesPrisma. */
+/** In-memory double for the tests: it meets the same contract as PrismaSenderStore. */
 export class InMemorySenderStore implements SenderStore {
   private rows: Row[] = [];
   private readonly limit: number;

@@ -1,30 +1,30 @@
 import type { FolderKey } from "@/lib/processing/folders";
 
-/** Un mail dentro de una sección del resumen. Sin el cuerpo, a propósito. */
+/** An email inside a summary section. Without the body, on purpose. */
 export type SummaryLine = {
   mailId: string;
-  /** Solo el nombre del remitente (o su dirección, si no tiene nombre). */
+  /** Only the sender's name (or their address, if they have no name). */
   sender: string;
   subject: string;
   ask: string;
   deadline: string | null;
   folder: FolderKey | null;
-  /** Enlace para abrir la conversación; lo arma el conector. */
+  /** Link to open the thread; the connector builds it. */
   link: string;
 };
 
-/** Las secciones del resumen como datos: el texto lo pone cada idioma. */
+/** The summary sections as data: each language supplies the text. */
 export type SummaryContent = {
   actionRequired: SummaryLine[];
   toReply: SummaryLine[];
-  /** Cuántos se ordenaron solos (confianza alta), por carpeta. */
+  /** How many were sorted on their own (high confidence), by folder. */
   sorted: Partial<Record<FolderKey, number>>;
   uncertain: SummaryLine[];
 };
 
 export type StoredSummary = {
   id: string;
-  /** Día local del usuario, "YYYY-MM-DD". */
+  /** The user's local day, "YYYY-MM-DD". */
   date: string;
   content: SummaryContent;
   createdAt: Date;
@@ -37,26 +37,26 @@ export type SummaryData = {
   labelId: string;
 };
 
-/** Dónde se guardan los resúmenes (la base, o memoria en los tests). */
+/** Where the summaries are stored (the database, or memory in the tests). */
 export interface SummaryStore {
-  /** Etiqueta usada por el último resumen del usuario, o null si nunca hubo. */
+  /** Label used by the user's latest summary, or null if there never was one. */
   latestLabel(userId: string): Promise<string | null>;
-  /** Crea el resumen y le asigna los mails procesados de `mailIds`; devuelve su id. */
+  /** Creates the summary and assigns it the processed emails in `mailIds`; returns its id. */
   save(userId: string, data: SummaryData, mailIds: string[]): Promise<string>;
-  /** Los últimos `cantidad` resúmenes, el más nuevo primero. */
+  /** The latest `count` summaries, newest first. */
   latest(userId: string, count: number): Promise<StoredSummary[]>;
   /**
-   * De `mailIds`, los que son resúmenes que dejó Inboxa. El resumen queda en la
-   * bandeja de entrada: sin esto, la corrida siguiente lo clasificaría.
+   * Of `mailIds`, the ones that are summaries Inboxa left. The summary stays in the
+   * inbox: without this, the next run would classify it.
    */
   insertedMails(userId: string, mailIds: string[]): Promise<Set<string>>;
 }
 
 type InMemorySummary = StoredSummary & SummaryData & { userId: string };
 
-/** Almacén de mentira para testear sin base. */
+/** Fake store to test without a database. */
 export class InMemorySummaryStore implements SummaryStore {
-  /** "usuarioId mailId" → resumenId: qué mails entraron en cada resumen. */
+  /** "userId mailId" → summaryId: which emails went into each summary. */
   private linked = new Map<string, string>();
   private summaries: InMemorySummary[] = [];
   private nextId = 1;
@@ -66,8 +66,8 @@ export class InMemorySummaryStore implements SummaryStore {
   }
 
   async save(userId: string, data: SummaryData, mailIds: string[]) {
-    const id = `resumen-${this.nextId++}`;
-    // creadoEn creciente aunque se guarden dos en el mismo milisegundo.
+    const id = `summary-${this.nextId++}`;
+    // createdAt increasing even if two are saved in the same millisecond.
     const createdAt = new Date(Date.now() + this.nextId);
     this.summaries.push({ ...data, id, userId, createdAt });
     for (const mailId of mailIds) this.linked.set(`${userId} ${mailId}`, id);
@@ -85,7 +85,7 @@ export class InMemorySummaryStore implements SummaryStore {
     return new Set(mailIds.filter((id) => inserted.has(id)));
   }
 
-  /** Solo para tests: el resumen al que quedó vinculado un mail. */
+  /** Only for tests: the summary an email was linked to. */
   summaryOf(userId: string, mailId: string): string | null {
     return this.linked.get(`${userId} ${mailId}`) ?? null;
   }

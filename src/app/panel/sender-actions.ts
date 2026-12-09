@@ -13,8 +13,8 @@ export type AddSenderState =
   | { status: "error"; message: string };
 
 /**
- * Agrega una dirección a los remitentes personales del usuario de la SESIÓN
- * (nunca de un id que venga del formulario). Repetida no es un error.
+ * Adds an address to the personal senders of the SESSION user
+ * (never of an id that comes from the form). A repeated one is not an error.
  */
 export async function addSender(
   _previous: AddSenderState,
@@ -33,11 +33,11 @@ export async function addSender(
   return { status: "ok" };
 }
 
-/** Quita una dirección; el almacén solo borra si es del usuario de la sesión. */
+/** Removes an address; the store only deletes it if it belongs to the session user. */
 export async function removeSender(id: string): Promise<void> {
   const { user } = await verifySession();
-  // Una Server Action se puede llamar a mano con cualquier valor: un objeto
-  // llegaría a Prisma como filtro (por ejemplo, { not: "" } borraría todas).
+  // A Server Action can be called by hand with any value: an object would
+  // reach Prisma as a filter (for example, { not: "" } would delete them all).
   if (typeof id !== "string" || id === "") return;
   await new PrismaSenderStore().remove(user.id, id);
   refresh();

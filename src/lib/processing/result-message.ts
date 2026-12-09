@@ -4,7 +4,7 @@ import { DEFAULT_FOLDERS, folderName } from "./folders";
 import type { ProcessingResult } from "./process-inbox";
 
 /**
- * Resumen de una corrida para mostrar en el panel, por ejemplo
+ * Summary of a run to show in the panel, for example
  * "Sorted 3 emails: 1 Admin, 2 Newsletters & promotions".
  */
 export function resultMessage(r: ProcessingResult, language: Language): string {

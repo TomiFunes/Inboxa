@@ -12,13 +12,13 @@ const mail = (id: string, date: string): Mail => ({
   snippet: "",
   bodyText: "",
   folders: ["INBOX"],
-  link: `https://correo.test/${id}`,
+  link: `https://mail.test/${id}`,
 });
 
 const now = new Date("2026-12-07T12:00:00Z");
 
-describe("mailsDeLasUltimas24Horas", () => {
-  test("trae solo lo del último día, respetando el límite", async () => {
+describe("mailsFromLast24Hours", () => {
+  test("brings only the last day, respecting the limit", async () => {
     const connector = new InMemoryConnector([
       mail("hace-2-dias", "2026-12-05T12:00:00Z"),
       mail("ayer-tarde", "2026-12-06T18:00:00Z"),
@@ -34,10 +34,10 @@ describe("mailsDeLasUltimas24Horas", () => {
     });
   });
 
-  test("si el proveedor rechaza el acceso, pide reconectar", async () => {
+  test("if the provider rejects the access, asks to reconnect", async () => {
     const broken: MailConnector = {
       listMailsSince: async () => {
-        throw new MailConnectionError("revocado");
+        throw new MailConnectionError("revoked");
       },
       moveThreadToFolder: async () => {},
       tagThreadWithFolder: async () => {},
@@ -49,10 +49,10 @@ describe("mailsDeLasUltimas24Horas", () => {
     });
   });
 
-  test("otros errores no se esconden", async () => {
+  test("other errors are not hidden", async () => {
     const down: MailConnector = {
       listMailsSince: async () => {
-        throw new Error("Gmail respondió 500");
+        throw new Error("Gmail answered 500");
       },
       moveThreadToFolder: async () => {},
       tagThreadWithFolder: async () => {},

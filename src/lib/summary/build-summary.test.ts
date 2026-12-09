@@ -21,8 +21,8 @@ const content = (c: Partial<SummaryContent> = {}): SummaryContent => ({
   ...c,
 });
 
-describe("armarResumen", () => {
-  test("en inglés: asunto con la cantidad y la fecha, y la línea con su enlace", () => {
+describe("buildSummary", () => {
+  test("in English: subject with the count and the date, and the line with its link", () => {
     const r = buildSummary(content({ actionRequired: [line()] }), "en", "2026-12-08");
 
     expect(r.subject).toBe("Inboxa — 1 to act on today · Dec 8");
@@ -31,17 +31,17 @@ describe("armarResumen", () => {
     expect(r.text).toContain(line().link);
   });
 
-  test("sin plazo, la línea no lleva paréntesis", () => {
+  test("without a deadline, the line has no parentheses", () => {
     const r = buildSummary(content({ actionRequired: [line({ deadline: null })] }), "en", "2026-12-08");
     expect(r.text).toContain("Ana López — approve the budget\n");
   });
 
-  test("si no pide nada concreto, la línea usa el asunto", () => {
+  test("if it asks for nothing specific, the line uses the subject", () => {
     const r = buildSummary(content({ uncertain: [line({ ask: "", deadline: null })] }), "en", "2026-12-08");
     expect(r.text).toContain("Ana López — Presupuesto Q1");
   });
 
-  test("en español: asunto y títulos en español", () => {
+  test("in Spanish: subject and titles in Spanish", () => {
     const r = buildSummary(
       content({ actionRequired: [line(), line({ mailId: "m2" })] }),
       "es",
@@ -57,7 +57,7 @@ describe("armarResumen", () => {
     expect(r.text).toContain("Requiere acción hoy");
   });
 
-  test("sin nada urgente: asunto y una sola línea que lo dicen", () => {
+  test("with nothing urgent: a subject and a single line that say so", () => {
     const r = buildSummary(content({ sorted: { notifications: 3 } }), "en", "2026-12-08");
 
     expect(r.subject).toBe("Inboxa — nothing urgent · Dec 8");
@@ -65,24 +65,24 @@ describe("armarResumen", () => {
     expect(r.html).toContain("Nothing urgent today.");
   });
 
-  test("las secciones vacías no aparecen", () => {
+  test("empty sections do not show up", () => {
     const r = buildSummary(content({ actionRequired: [line()] }), "en", "2026-12-08");
     expect(r.text).not.toContain("Not sure");
     expect(r.text).not.toContain("To reply");
     expect(r.text).not.toContain("Nothing urgent");
   });
 
-  test("lo ordenado solo muestra cantidades con el nombre de cada carpeta", () => {
+  test("what was sorted only shows counts with each folder's name", () => {
     const r = buildSummary(
       content({ sorted: { newsletters: 9, notifications: 14 } }),
       "en",
       "2026-12-08",
     );
-    // En el orden de las carpetas, no en el del objeto.
+    // In folder order, not in the object's order.
     expect(r.text).toContain("14 Notifications · 9 Newsletters & promotions");
   });
 
-  test("el HTML escapa lo que viene de los mails: no se puede inyectar HTML", () => {
+  test("the HTML escapes whatever comes from the emails: no HTML can be injected", () => {
     const r = buildSummary(
       content({
         actionRequired: [
@@ -101,7 +101,7 @@ describe("armarResumen", () => {
     expect(r.html).toContain("&lt;script&gt;");
   });
 
-  test("el HTML trae un enlace por línea y solo estilos en línea", () => {
+  test("the HTML has one link per line and only inline styles", () => {
     const r = buildSummary(content({ actionRequired: [line()] }), "en", "2026-12-08");
 
     expect(r.html).toContain(
@@ -112,7 +112,7 @@ describe("armarResumen", () => {
   });
 });
 
-test("nombreEtiquetaResumenes va en el idioma del perfil", () => {
+test("summariesLabelName is in the profile language", () => {
   expect(summariesLabelName("es")).toBe("Inboxa/Resúmenes");
   expect(summariesLabelName("en")).toBe("Inboxa/Summaries");
 });

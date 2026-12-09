@@ -1,6 +1,6 @@
-// Baja tus mails, ya preparados como los ve la IA, a un JSON local para
-// etiquetarlos a mano. Uso:
-//   npm run eval:export -- --email tu@gmail.com [--count 50] [--days 30] [--replace]
+// Downloads your emails, already prepared the way the AI sees them, to a local
+// JSON file to label them by hand. Usage:
+//   npm run eval:export -- --email you@gmail.com [--count 50] [--days 30] [--replace]
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { getMailConnector } from "@/lib/mail/connector";
@@ -15,34 +15,34 @@ async function main() {
   const args = readCliArgs(process.argv.slice(2));
   if (typeof args.email !== "string") {
     console.error(
-      "Uso: npm run eval:export -- --email tu@gmail.com [--count 50] [--days 30] [--replace]",
+      "Usage: npm run eval:export -- --email you@gmail.com [--count 50] [--days 30] [--replace]",
     );
     process.exit(1);
   }
   const count = positiveNumber(args, "count", 50);
   const days = positiveNumber(args, "days", 30);
 
-  // Antes de leer Gmail: no pisar un archivo que ya puede estar etiquetado.
+  // Before reading Gmail: don't overwrite a file that may already be labeled.
   if (existsSync(EVAL_FILE_PATH) && args.replace !== true) {
     console.error(
-      `Ya existe ${EVAL_FILE_PATH} (puede tener tu etiquetado). Para generarlo de nuevo, agregá --replace.`,
+      `${EVAL_FILE_PATH} already exists (it may have your labels). To generate it again, add --replace.`,
     );
     process.exit(1);
   }
 
   const user = await getDb().user.findUnique({ where: { email: args.email } });
   if (!user) {
-    console.error(`No hay ningún usuario con el email ${args.email}. Entrá una vez a Inboxa.`);
+    console.error(`There is no user with the email ${args.email}. Sign in to Inboxa once.`);
     process.exit(1);
   }
   const connector = await getMailConnector(user.id);
   if (!connector) {
-    console.error("Ese usuario no conectó Gmail: conectalo desde el panel de Inboxa.");
+    console.error("That user has not connected Gmail: connect it from the Inboxa panel.");
     process.exit(1);
   }
 
   const since = new Date(Date.now() - days * 24 * 3_600_000);
-  // De más: después se descartan los resúmenes y los mensajes viejos de cada hilo.
+  // More than needed: summaries and older messages of each thread are dropped afterwards.
   const mails = await connector.listMailsSince(since, {
     includeArchived: true,
     limit: count * 4,
@@ -55,9 +55,9 @@ async function main() {
 
   mkdirSync(dirname(EVAL_FILE_PATH), { recursive: true });
   writeFileSync(EVAL_FILE_PATH, `${JSON.stringify(evalFile, null, 2)}\n`);
-  console.log(`Exporté ${evalFile.mails.length} mails a ${EVAL_FILE_PATH}.`);
+  console.log(`Exported ${evalFile.mails.length} emails to ${EVAL_FILE_PATH}.`);
   console.log(
-    'Siguiente paso: completá "carpetaEsperada" en cada mail con una de las claves de "carpetas" (o dejá null para saltearlo).',
+    'Next step: fill in "expectedFolder" in each email with one of the keys in "folders" (or leave null to skip it).',
   );
 }
 

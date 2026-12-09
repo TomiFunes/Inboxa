@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { LANGUAGE_COOKIE, pickLanguage, parseLanguage, dateLocale } from "./languages";
 
-describe("idiomaValido", () => {
-  it("acepta los idiomas soportados", () => {
+describe("parseLanguage", () => {
+  it("accepts the supported languages", () => {
     expect(parseLanguage("en")).toBe("en");
     expect(parseLanguage("es")).toBe("es");
   });
 
-  it("rechaza cualquier otro valor", () => {
+  it("rejects any other value", () => {
     expect(parseLanguage("EN")).toBeNull();
     expect(parseLanguage("fr")).toBeNull();
     expect(parseLanguage(42)).toBeNull();
@@ -15,27 +15,27 @@ describe("idiomaValido", () => {
   });
 });
 
-describe("elegirIdioma", () => {
-  it("la cookie gana sobre el perfil", () => {
+describe("pickLanguage", () => {
+  it("the cookie wins over the profile", () => {
     expect(pickLanguage("es", "en")).toBe("es");
   });
 
-  it("sin cookie usa el perfil", () => {
+  it("without a cookie it uses the profile", () => {
     expect(pickLanguage(undefined, "es")).toBe("es");
   });
 
-  it("una cookie inválida se ignora", () => {
+  it("an invalid cookie is ignored", () => {
     expect(pickLanguage("fr", "es")).toBe("es");
   });
 
-  it("sin nada válido, inglés", () => {
+  it("with nothing valid, English", () => {
     expect(pickLanguage("", undefined)).toBe("en");
     expect(pickLanguage(undefined, null)).toBe("en");
   });
 });
 
-describe("localeDeFechas", () => {
-  it("usa formato estadounidense en inglés y argentino en español", () => {
+describe("dateLocale", () => {
+  it("uses US format in English and Argentine format in Spanish", () => {
     expect(dateLocale("en")).toBe("en-US");
     expect(dateLocale("es")).toBe("es-AR");
   });

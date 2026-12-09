@@ -9,9 +9,9 @@ import type {
 const INBOX = "INBOX";
 
 /**
- * Conector falso que guarda todo en memoria. Sirve para testear el núcleo
- * (clasificación, scheduler) sin Gmail ni red. Se comporta como el contrato
- * de MailConnector: si un test pasa con este, el núcleo no depende de Gmail.
+ * Fake connector that keeps everything in memory. It is for testing the core
+ * (classification, scheduler) without Gmail or the network. It behaves like the
+ * MailConnector contract: if a test passes with this one, the core does not depend on Gmail.
  */
 export class InMemoryConnector implements MailConnector {
   private mails: Mail[];
@@ -19,11 +19,11 @@ export class InMemoryConnector implements MailConnector {
   private insertedList: (MailToInsert & { id: string })[] = [];
   private nextId = 1;
 
-  /** Si un mail no trae enlace, se le inventa uno por conversación. */
+  /** If an email has no link, one is made up per thread. */
   constructor(mails: (Omit<Mail, "link"> & { link?: string })[] = []) {
     this.mails = mails.map((mail) => ({
       ...mail,
-      link: mail.link ?? `https://correo.test/${mail.threadId}`,
+      link: mail.link ?? `https://mail.test/${mail.threadId}`,
       folders: [...mail.folders],
     }));
   }
@@ -61,7 +61,7 @@ export class InMemoryConnector implements MailConnector {
     const sameName = (c: Folder) =>
       c.name.toLocaleLowerCase() === name.toLocaleLowerCase();
     if (byId) {
-      // Igual que Gmail: no puede haber dos carpetas con el mismo nombre.
+      // Same as Gmail: there cannot be two folders with the same name.
       const other = this.folderList.find((c) => c.id !== byId.id && sameName(c));
       if (other) return { ...other };
       byId.name = name;
@@ -69,46 +69,46 @@ export class InMemoryConnector implements MailConnector {
     }
     const byName = this.folderList.find(sameName);
     if (byName) return { ...byName };
-    const folder = { id: `carpeta-${this.nextId++}`, name };
+    const folder = { id: `folder-${this.nextId++}`, name };
     this.folderList.push(folder);
     return { ...folder };
   }
 
   async insertIntoInbox(mail: MailToInsert) {
-    const id = `insertado-${this.nextId++}`;
+    const id = `inserted-${this.nextId++}`;
     this.insertedList.push({ ...mail, id });
-    // Como en Gmail: queda en la bandeja de entrada, así que el próximo
-    // listado lo ve. El núcleo tiene que saber no volver a procesarlo.
+    // Like in Gmail: it stays in the inbox, so the next
+    // listing sees it. The core has to know not to process it again.
     this.mails.push({
       id,
-      threadId: `hilo-${id}`,
-      from: "Inboxa <yo@correo.test>",
+      threadId: `thread-${id}`,
+      from: "Inboxa <me@mail.test>",
       subject: mail.subject,
       date: new Date(),
       snippet: "",
       bodyText: mail.text,
       folders: [INBOX, mail.folderId],
-      link: `https://correo.test/hilo-${id}`,
+      link: `https://mail.test/thread-${id}`,
     });
     return id;
   }
 
-  /** Solo para tests: los mails que Inboxa dejó en la bandeja. */
+  /** Only for tests: the emails Inboxa left in the inbox. */
   inserted() {
     return this.insertedList.map((m) => ({ ...m }));
   }
 
-  /** Solo para tests: ver el estado interno. */
+  /** Only for tests: see the internal state. */
   foldersOf(mailId: string): string[] {
     return [...(this.mails.find((m) => m.id === mailId)?.folders ?? [])];
   }
 
-  /** Solo para tests: las carpetas que existen. */
+  /** Only for tests: the folders that exist. */
   folders(): Folder[] {
     return this.folderList.map((c) => ({ ...c }));
   }
 
-  /** Solo para tests: simula que el usuario borró la carpeta a mano. */
+  /** Only for tests: fakes the user deleting the folder by hand. */
   deleteFolder(id: string) {
     this.folderList = this.folderList.filter((c) => c.id !== id);
     for (const mail of this.mails) {
@@ -118,10 +118,10 @@ export class InMemoryConnector implements MailConnector {
 
   private threadMails(threadId: string, folderId: string): Mail[] {
     if (!this.folderList.some((c) => c.id === folderId)) {
-      throw new Error(`No existe la carpeta ${folderId}`);
+      throw new Error(`Folder ${folderId} does not exist`);
     }
     const mails = this.mails.filter((m) => m.threadId === threadId);
-    if (mails.length === 0) throw new Error(`No existe la conversación ${threadId}`);
+    if (mails.length === 0) throw new Error(`Thread ${threadId} does not exist`);
     return mails;
   }
 }

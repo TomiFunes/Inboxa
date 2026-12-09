@@ -24,22 +24,22 @@ function button(name: string) {
   return screen.getByRole<HTMLButtonElement>("button", { name: name });
 }
 
-describe("SelectorIdioma", () => {
-  it("muestra los dos idiomas, cada uno en su idioma", () => {
+describe("LanguageSelector", () => {
+  it("shows both languages, each in its own language", () => {
     renderSelector();
     screen.getByRole("navigation", { name: "Language" });
     button("English");
     button("Español");
   });
 
-  it("marca el idioma actual y no deja volver a elegirlo", () => {
+  it("marks the current language and does not let you choose it again", () => {
     renderSelector();
     expect(button("English").getAttribute("aria-current")).toBe("true");
     expect(button("English").disabled).toBe(true);
     expect(button("Español").getAttribute("aria-current")).toBeNull();
   });
 
-  it("al elegir Español, llama a la acción y refresca la página", async () => {
+  it("choosing Español calls the action and refreshes the page", async () => {
     const action = renderSelector();
 
     fireEvent.click(button("Español"));
@@ -48,7 +48,7 @@ describe("SelectorIdioma", () => {
     expect(action).toHaveBeenCalledWith("es");
   });
 
-  it("actualiza el idioma del documento (accesibilidad)", () => {
+  it("updates the document language (accessibility)", () => {
     document.documentElement.lang = "xx";
     renderSelector();
     expect(document.documentElement.lang).toBe("en");

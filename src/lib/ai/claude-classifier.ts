@@ -17,7 +17,7 @@ import {
   toWireFolderKey,
 } from "./wire";
 
-/** Tokens usados, separados por cómo se cobran. */
+/** Tokens used, split by how they are billed. */
 export type TokenUsage = {
   input: number;
   cacheRead: number;
@@ -28,18 +28,18 @@ export type TokenUsage = {
 const UNCERTAIN: Classification = { folder: null, confidence: "low", ask: "", deadline: null };
 
 /**
- * Clasifica con la API de Claude, una llamada por mail, con salida
- * estructurada (el SDK valida la respuesta contra un esquema de zod).
+ * Classifies with the Claude API, one call per email, with structured
+ * output (the SDK validates the answer against a zod schema).
  */
 export class ClaudeClassifier implements Classifier {
   private readonly model: string;
   private readonly client: Anthropic;
-  /** Suma de todas las llamadas de esta instancia (para medir el costo). */
+  /** Sum of every call of this instance (to measure the cost). */
   readonly tokenUsage: TokenUsage = { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 };
 
   constructor({ model, client }: { model?: string; client?: Anthropic } = {}) {
-    // El modelo se elige por entorno (no hay ningún ID de modelo en el código)
-    // para poder comparar Opus y Haiku sin tocar nada.
+    // The model is chosen by environment (there is no model ID in the code)
+    // so Opus and Haiku can be compared without changing anything.
     const chosen = model ?? process.env.CLAUDE_CLASSIFICATION_MODEL;
     if (!chosen) {
       throw new AiConfigurationError(
@@ -47,7 +47,7 @@ export class ClaudeClassifier implements Classifier {
       );
     }
     this.model = chosen;
-    // Sin opciones, el SDK lee ANTHROPIC_API_KEY del entorno.
+    // Without options, the SDK reads ANTHROPIC_API_KEY from the environment.
     this.client = client ?? new Anthropic();
   }
 
@@ -59,8 +59,8 @@ export class ClaudeClassifier implements Classifier {
     // Claude sees the folders with their wire keys (see wire.ts).
     const wireFolders = folders.map((c) => ({ ...c, key: toWireFolderKey(c.key) }));
     const wireKeys = wireFolders.map((c) => c.key);
-    // El enum se arma con las carpetas de esta llamada: así la API solo puede
-    // devolver claves que existen.
+    // The enum is built from this call's folders: that way the API can only
+    // return keys that exist.
     // The schema keys are strings on purpose: they are part of what Claude
     // sees, so renaming the code must not rename them.
     const schema = z.object({
@@ -79,13 +79,13 @@ export class ClaudeClassifier implements Classifier {
           {
             type: "text",
             text: instructions(wireFolders, language),
-            // Las instrucciones son iguales para todos los mails: con caché,
-            // desde el segundo mail se cobran a una fracción del precio.
+            // The instructions are the same for every email: with the cache,
+            // from the second email on they are billed at a fraction of the price.
             cache_control: { type: "ephemeral" },
           },
         ],
         messages: [{ role: "user", content: mailAsText(mail) }],
-        // Clasificar no necesita pensar mucho: menos effort, menos tokens.
+        // Classifying does not need much thinking: less effort, fewer tokens.
         output_config: { effort: "low", format: zodOutputFormat(schema) },
       });
     } catch (error) {
@@ -95,7 +95,7 @@ export class ClaudeClassifier implements Classifier {
         error instanceof Anthropic.CredentialsError
       ) {
         throw new AiConfigurationError(
-          "La API de Claude rechazó la credencial (revisá ANTHROPIC_API_KEY).",
+          "The Claude API rejected the credential (check ANTHROPIC_API_KEY).",
           { cause: error },
         );
       }
@@ -108,16 +108,16 @@ export class ClaudeClassifier implements Classifier {
     this.tokenUsage.cacheWrite += usage.cache_creation_input_tokens ?? 0;
     this.tokenUsage.output += usage.output_tokens;
     console.info(
-      "[ia] caché:",
+      "[ai] cache:",
       usage.cache_read_input_tokens ?? 0,
-      "tokens leídos,",
+      "tokens read,",
       usage.cache_creation_input_tokens ?? 0,
-      "escritos,",
+      "written,",
       usage.input_tokens,
-      "sin caché",
+      "uncached",
     );
 
-    // Respuesta cortada o rechazada: mejor dejar el mail en la bandeja.
+    // Cut-off or refused answer: better to leave the email in the inbox.
     if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") {
       return { ...UNCERTAIN };
     }

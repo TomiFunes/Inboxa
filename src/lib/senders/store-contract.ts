@@ -1,6 +1,6 @@
-// Batería compartida: la misma corre contra AlmacenRemitentesEnMemoria
-// (almacen.test.ts) y contra AlmacenRemitentesPrisma con la base real
-// (almacen-prisma.int.test.ts). Así el doble en memoria se comporta como la base.
+// Shared battery: the same one runs against InMemorySenderStore
+// (store.test.ts) and against PrismaSenderStore with the real database
+// (prisma-store.int.test.ts). That way the in-memory double behaves like the database.
 import { describe, expect, test } from "vitest";
 import type { SenderStore } from "./store";
 
@@ -11,13 +11,13 @@ export type CreateSenderStore = (options?: { limit?: number }) => Promise<{
 }>;
 
 export function senderStoreContract(name: string, create: CreateSenderStore) {
-  describe(`contrato de AlmacenRemitentes: ${name}`, () => {
-    test("sin remitentes, la lista está vacía", async () => {
+  describe(`SenderStore contract: ${name}`, () => {
+    test("with no senders, the list is empty", async () => {
       const { store, userId } = await create();
       expect(await store.list(userId)).toEqual([]);
     });
 
-    test("agrega y lista ordenado por email", async () => {
+    test("adds and lists sorted by email", async () => {
       const { store, userId } = await create();
       expect(await store.add(userId, "zoe@x.com")).toBe("added");
       expect(await store.add(userId, "ana@x.com")).toBe("added");
@@ -27,14 +27,14 @@ export function senderStoreContract(name: string, create: CreateSenderStore) {
       ]);
     });
 
-    test("uno repetido no se duplica", async () => {
+    test("a repeated one is not duplicated", async () => {
       const { store, userId } = await create();
       await store.add(userId, "ana@x.com");
       expect(await store.add(userId, "ana@x.com")).toBe("already-added");
       expect(await store.list(userId)).toHaveLength(1);
     });
 
-    test("dos agregados iguales a la vez dejan una sola fila y ninguno falla", async () => {
+    test("two identical adds at once leave a single row and neither fails", async () => {
       const { store, userId } = await create();
       const results = await Promise.all([
         store.add(userId, "ana@x.com"),
@@ -44,17 +44,17 @@ export function senderStoreContract(name: string, create: CreateSenderStore) {
       expect(await store.list(userId)).toHaveLength(1);
     });
 
-    test("respeta el tope", async () => {
+    test("respects the limit", async () => {
       const { store, userId } = await create({ limit: 2 });
       await store.add(userId, "a@x.com");
       await store.add(userId, "b@x.com");
       expect(await store.add(userId, "c@x.com")).toBe("limit");
-      // Uno que ya estaba no choca con el tope.
+      // One that was already there does not hit the limit.
       expect(await store.add(userId, "a@x.com")).toBe("already-added");
       expect(await store.list(userId)).toHaveLength(2);
     });
 
-    test("quitar borra solo el del usuario", async () => {
+    test("remove deletes only the user's own", async () => {
       const { store, userId, otherUserId } = await create();
       await store.add(userId, "ana@x.com");
       await store.add(otherUserId, "ana@x.com");
@@ -68,7 +68,7 @@ export function senderStoreContract(name: string, create: CreateSenderStore) {
       expect(await store.list(userId)).toEqual([]);
     });
 
-    test("cada usuario ve solo lo suyo", async () => {
+    test("each user sees only their own", async () => {
       const { store, userId, otherUserId } = await create();
       await store.add(userId, "ana@x.com");
       expect(await store.list(otherUserId)).toEqual([]);

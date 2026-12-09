@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { DEFAULT_FOLDERS, folderName, labelName, parseFolderKey } from "./folders";
 
-describe("carpetas por defecto", () => {
-  test("hay 7 carpetas con claves únicas, en el orden de la tabla", () => {
+describe("default folders", () => {
+  test("there are 7 folders with unique keys, in the table's order", () => {
     expect(DEFAULT_FOLDERS.map((c) => c.key)).toEqual([
       "action_required",
       "to_reply",
@@ -15,19 +15,19 @@ describe("carpetas por defecto", () => {
     expect(DEFAULT_FOLDERS.map((c) => c.position)).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 
-  test("solo requiere_accion y personal quedan en la bandeja de entrada", () => {
+  test("only action_required and personal stay in the inbox", () => {
     expect(
       DEFAULT_FOLDERS.filter((c) => c.staysInInbox).map((c) => c.key),
     ).toEqual(["action_required", "personal"]);
   });
 
-  test("todas tienen una descripción para la IA", () => {
+  test("all of them have a description for the AI", () => {
     for (const folder of DEFAULT_FOLDERS) {
       expect(folder.description.length).toBeGreaterThan(10);
     }
   });
 
-  test("el nombre sale del idioma", () => {
+  test("the name comes from the language", () => {
     expect(folderName("action_required", "en")).toBe("Action required");
     expect(folderName("action_required", "es")).toBe("Requiere acción");
     expect(labelName("fyi", "es")).toBe("Inboxa/Informativo");

@@ -7,7 +7,7 @@ import {
   type AddResult,
 } from "./store";
 
-/** El almacén real: tabla `remitentes_personales`. */
+/** The real store: table `remitentes_personales`. */
 export class PrismaSenderStore implements SenderStore {
   private readonly limit: number;
 
@@ -35,12 +35,12 @@ export class PrismaSenderStore implements SenderStore {
     if ((await this.db.personalSender.count({ where: { userId } })) >= this.limit) {
       return "limit";
     }
-    // El tope es aproximado si dos pedidos llegan a la vez (puede pasarse por uno).
+    // The limit is approximate if two requests arrive at once (it can go over by one).
     try {
       await this.db.personalSender.create({ data: { userId, email } });
       return "added";
     } catch (error) {
-      // P2002 = otro pedido simultáneo la agregó primero: el índice único evitó el duplicado.
+      // P2002 = another simultaneous request added it first: the unique index prevented the duplicate.
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
         return "already-added";
       }

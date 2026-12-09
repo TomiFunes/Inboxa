@@ -3,10 +3,10 @@ import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
 
 export default defineConfig({
-  // react: compila JSX/TSX para que los componentes se puedan renderizar.
+  // react: compiles JSX/TSX so the components can be rendered.
   plugins: [react()],
-  // Lee los alias de tsconfig.json (como @/*) para que los tests los entiendan
-  // igual que la app. Vite lo hace solo; ya no hace falta un plugin.
+  // Reads the tsconfig.json aliases (like @/*) so the tests understand them
+  // the same way as the app. Vite does it on its own; a plugin is no longer needed.
   resolve: {
     tsconfigPaths: true,
     alias: {
@@ -16,11 +16,11 @@ export default defineConfig({
     },
   },
   test: {
-    // jsdom simula un navegador (DOM) dentro de Node.
+    // jsdom fakes a browser (DOM) inside Node.
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
-    // Los tests de integración (*.int.test.ts) usan la base real:
-    // se corren aparte con `npm run test:integration`.
+    // The integration tests (*.int.test.ts) use the real database:
+    // they run separately with `npm run test:integration`.
     exclude: ["**/node_modules/**", "**/*.int.test.ts"],
   },
 });

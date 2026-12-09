@@ -1,30 +1,30 @@
-// Idiomas de la interfaz. Funciones puras: no dependen de Next ni de React,
-// así se usan igual en el servidor, en el hook de login y en los tests.
+// Interface languages. Pure functions: they do not depend on Next or React,
+// so they work the same on the server, in the login hook and in the tests.
 
 export type Language = "en" | "es";
 
 export const LANGUAGES: readonly Language[] = ["en", "es"];
 
-/** Inglés por defecto: Inboxa se muestra en un portfolio para reclutadores. */
+/** English by default: Inboxa is shown in a portfolio for recruiters. */
 export const DEFAULT_LANGUAGE: Language = "en";
 
-/** Cookie donde se guarda el idioma elegido (funciona sin iniciar sesión). */
+/** Cookie where the chosen language is stored (it works without signing in). */
 export const LANGUAGE_COOKIE = "inboxa-language";
 
-/** El valor si es un idioma soportado; si no (cookie vieja, valor a mano), null. */
+/** The value if it is a supported language; otherwise (old cookie, hand-made value), null. */
 export function parseLanguage(value: unknown): Language | null {
   return LANGUAGES.find((language) => language === value) ?? null;
 }
 
 /**
- * Idioma de la interfaz: la cookie (lo que eligió en este navegador), si no
- * el perfil (lo que eligió en otro navegador), si no inglés.
+ * Interface language: the cookie (what was chosen in this browser), otherwise
+ * the profile (what was chosen in another browser), otherwise English.
  */
 export function pickLanguage(fromCookie: unknown, fromProfile: unknown): Language {
   return parseLanguage(fromCookie) ?? parseLanguage(fromProfile) ?? DEFAULT_LANGUAGE;
 }
 
-/** Locale para Intl.DateTimeFormat según el idioma. */
+/** Locale for Intl.DateTimeFormat for the language. */
 export function dateLocale(language: Language): "en-US" | "es-AR" {
   return language === "es" ? "es-AR" : "en-US";
 }

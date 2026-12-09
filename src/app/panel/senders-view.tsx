@@ -4,8 +4,8 @@ import type { AddSenderState } from "./sender-actions";
 import { AddSenderForm } from "./sender-form";
 
 /**
- * Las direcciones personales del usuario: lista con "quitar" por fila y el
- * formulario para agregar. Las acciones llegan por props para poder testearla.
+ * The user's personal addresses: a list with "remove" on each row and the
+ * form to add one. The actions come in props so it can be tested.
  */
 export function SendersView({
   senders,
@@ -35,7 +35,7 @@ export function SendersView({
             {senders.map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-2 py-2">
                 <span className="truncate text-sm">{r.email}</span>
-                {/* Un formulario por fila: funciona aunque el JavaScript no haya cargado. */}
+                {/* One form per row: it works even if the JavaScript has not loaded. */}
                 <form action={remove.bind(null, r.id)}>
                   <button
                     type="submit"

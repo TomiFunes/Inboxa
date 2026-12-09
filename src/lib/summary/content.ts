@@ -2,9 +2,9 @@ import type { RunMail } from "@/lib/processing/process-inbox";
 import type { SummaryContent, SummaryLine } from "./store";
 
 /**
- * Reparte los mails de la corrida en las secciones del resumen.
- * "Requiere acción" y "Por responder" se muestran con cualquier confianza:
- * esos mails no salen de la bandeja, y es mejor ver de más que perderse algo.
+ * Splits the run's emails into the summary sections.
+ * "Action required" and "To reply" are shown with any confidence:
+ * those emails do not leave the inbox, and it is better to see too much than to miss something.
  */
 export function buildSummaryContent(mails: RunMail[]): SummaryContent {
   const content: SummaryContent = {
@@ -39,16 +39,16 @@ function toStoredLine(mail: RunMail): SummaryLine {
   };
 }
 
-/** `Ana López <ana@x.com>` → `Ana López`; sin nombre, la dirección. */
+/** `Ana López <ana@x.com>` → `Ana López`; without a name, the address. */
 export function senderName(from: string): string {
   const withName = /^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/.exec(from);
   if (!withName) return from.trim();
   return withName[1].trim() || withName[2].trim();
 }
 
-/** Día local ("YYYY-MM-DD") de un instante en la zona horaria del usuario. */
+/** Local day ("YYYY-MM-DD") of an instant in the user's time zone. */
 export function localDate(instant: Date, timeZone: string): string {
-  // en-CA formatea las fechas como YYYY-MM-DD.
+  // en-CA formats dates as YYYY-MM-DD.
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: timeZone,
     year: "numeric",

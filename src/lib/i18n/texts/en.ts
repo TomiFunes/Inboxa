@@ -1,6 +1,6 @@
-// Textos en inglés: la FUENTE DE VERDAD. El tipo `Textos` sale de este objeto,
-// así que agregar una clave acá obliga a traducirla en es.ts (si no, el build
-// falla). Los textos con datos son funciones: TypeScript verifica los parámetros.
+// English texts: the SOURCE OF TRUTH. The `Texts` type comes from this object,
+// so adding a key here forces translating it in es.ts (otherwise the build
+// fails). Texts with data are functions: TypeScript checks the parameters.
 
 import type { FolderKey } from "@/lib/processing/folders";
 
@@ -34,7 +34,7 @@ export const en = {
     noMails: "You didn't get any emails in the last 24 hours.",
     unknownSender: "(unknown sender)",
   },
-  // Botón "Procesar ahora" del panel y su resultado.
+  // The panel's "Process now" button and its result.
   processNow: {
     button: "Process now",
     processing: "Processing…",
@@ -48,7 +48,7 @@ export const en = {
     configError: "The AI isn't configured. Check the server settings.",
     genericError: "Couldn't process right now. Try again in a few minutes.",
   },
-  // Nombres de las carpetas (y de las etiquetas "Inboxa/…" en Gmail).
+  // Folder names (and of the "Inboxa/…" labels in Gmail).
   folders: {
     action_required: "Action required",
     to_reply: "To reply",
@@ -58,7 +58,7 @@ export const en = {
     newsletters: "Newsletters & promotions",
     personal: "Personal",
   } satisfies Record<FolderKey, string>,
-  // El resumen que Inboxa deja en la bandeja (idioma del perfil) y su historial en el panel.
+  // The summary Inboxa leaves in the inbox (profile language) and its history in the panel.
   summary: {
     label: "Summaries",
     subject: (n: number, date: string) => `Inboxa — ${n} to act on today · ${date}`,
@@ -75,7 +75,7 @@ export const en = {
     shortSummary: (n: number) => (n === 0 ? "nothing urgent" : `${n} to act on`),
     couldNotDeliver: "I sorted your inbox, but couldn't leave the summary.",
   },
-  // Direcciones que el usuario marca como personales (sección del panel).
+  // Addresses the user marks as personal (panel section).
   senders: {
     title: "Personal senders",
     explanation:
@@ -90,7 +90,7 @@ export const en = {
   },
   selector: {
     label: "Language",
-    // Cada idioma se nombra en su propio idioma: no se traduce.
+    // Each language is named in its own language: not translated.
     names: { en: "English", es: "Español" },
   },
 };

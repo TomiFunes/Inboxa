@@ -4,10 +4,10 @@ const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
 export type RecentMailsResult =
   | { status: "ok"; mails: Mail[] }
-  /** Acceso revocado o vencido: se resuelve reconectando, no reintentando. */
+  /** Access revoked or expired: fixed by reconnecting, not by retrying. */
   | { status: "reconnect" };
 
-/** Mails de las últimas 24 horas (los más recientes primero). */
+/** Emails from the last 24 hours (most recent first). */
 export async function mailsFromLast24Hours(
   connector: MailConnector,
   { limit = 10, now = new Date() }: { limit?: number; now?: Date } = {},
@@ -17,9 +17,9 @@ export async function mailsFromLast24Hours(
     return { status: "ok", mails: await connector.listMailsSince(since, { limit }) };
   } catch (error) {
     if (error instanceof MailConnectionError) {
-      // El usuario solo ve "volvé a conectar"; el motivo real queda en el log
-      // del servidor para poder diagnosticarlo.
-      console.warn("[correo] acceso rechazado:", error.message, error.cause ?? "");
+      // The user only sees "connect again"; the real reason stays in the server
+      // log so it can be diagnosed.
+      console.warn("[mail] access rejected:", error.message, error.cause ?? "");
       return { status: "reconnect" };
     }
     throw error;

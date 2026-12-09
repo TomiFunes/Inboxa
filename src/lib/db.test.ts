@@ -1,14 +1,14 @@
 import { describe, expect, test } from "vitest";
 import { createPrismaClient } from "@/lib/db";
 
-describe("crearPrismaClient", () => {
-  test("sin DATABASE_URL falla con un mensaje que explica qué hacer", () => {
+describe("createPrismaClient", () => {
+  test("without DATABASE_URL it fails with a message that explains what to do", () => {
     expect(() => createPrismaClient("")).toThrow(/DATABASE_URL/);
   });
 
-  test("con una URL crea el cliente sin conectarse todavía", () => {
-    // Prisma conecta recién en la primera consulta, así que una URL
-    // de mentira alcanza para probar que el cliente se construye.
+  test("with a URL it creates the client without connecting yet", () => {
+    // Prisma only connects on the first query, so a fake URL
+    // is enough to check that the client gets built.
     const db = createPrismaClient("postgresql://u:p@localhost:5432/prueba");
     expect(db).toBeDefined();
     expect(typeof db.user.findMany).toBe("function");

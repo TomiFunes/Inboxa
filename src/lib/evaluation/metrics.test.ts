@@ -23,7 +23,7 @@ const result = (
     : ({ folder: got, confidence, ask: "", deadline: null } satisfies Classification),
 });
 
-describe("calcularMetricas", () => {
+describe("computeMetrics", () => {
   const m = computeMetrics([
     result("acierto", "action_required", "action_required"),
     result("movido", "action_required", "fyi", "high"),
@@ -33,46 +33,46 @@ describe("calcularMetricas", () => {
     result("falla", "admin", null, "low", true),
   ]);
 
-  test("cuenta totales, aciertos, dudosos y fallidos", () => {
+  test("counts totals, hits, uncertain and failed", () => {
     expect(m).toMatchObject({ total: 5, failed: 1, hits: 2, uncertain: 2 });
   });
 
-  test("movido por error: pedía acción y salió con confianza alta a otra carpeta", () => {
+  test("wrongly moved: it asked for action and left with high confidence to another folder", () => {
     expect(m.wronglyMoved.map((r) => r.evalCase.id)).toEqual(["movido"]);
   });
 
-  test("precisión de lo que se movería: solo lo que de verdad sale de la bandeja", () => {
-    // "acierto" va a action_required, que se queda en la bandeja: no cuenta.
-    // Cuentan "movido" (error) y "news" (acierto).
+  test("precision of what would be moved: only what really leaves the inbox", () => {
+    // "acierto" goes to action_required, which stays in the inbox: it does not count.
+    // "movido" (wrong) and "news" (hit) count.
     expect(m).toMatchObject({ withHighConfidence: 2, hitsWithHighConfidence: 1 });
   });
 
-  test("aciertos por carpeta esperada y lista de errores", () => {
+  test("hits per expected folder and list of errors", () => {
     expect(m.byFolder.action_required).toEqual({ total: 3, hits: 1 });
     expect(m.byFolder.newsletters).toEqual({ total: 1, hits: 1 });
     expect(m.errors.map((r) => r.evalCase.id)).toEqual(["movido", "dudoso", "sin"]);
   });
 });
 
-describe("calcularMetricas con mails personales", () => {
+describe("computeMetrics with personal emails", () => {
   const m = computeMetrics([
     result("escondido", "personal", "newsletters", "high"),
     result("urgente", "personal", "action_required", "high"),
     result("bien", "personal", "personal", "high"),
   ]);
 
-  test("un personal que saldría de la bandeja es un movido por error", () => {
+  test("a personal email that would leave the inbox is wrongly moved", () => {
     expect(m.wronglyMoved.map((r) => r.evalCase.id)).toEqual(["escondido"]);
   });
 
-  test("personal se queda en la bandeja: no cuenta en lo que se movería", () => {
+  test("personal stays in the inbox: it does not count in what would be moved", () => {
     expect(m).toMatchObject({ withHighConfidence: 1, hitsWithHighConfidence: 0 });
   });
 });
 
-describe("costoEnDolares", () => {
-  test("cada tipo de token con su precio; la caché escrita vale 1,25× la entrada", () => {
-    // La caché leída tiene precio propio: cambia según el modelo.
+describe("costInDollars", () => {
+  test("each token type with its price; cache writes cost 1.25× the input", () => {
+    // Cache reads have their own price: it depends on the model.
     expect(
       costInDollars(
         { input: 1_000_000, cacheRead: 1_000_000, cacheWrite: 1_000_000, output: 1_000_000 },
@@ -81,7 +81,7 @@ describe("costoEnDolares", () => {
     ).toBeCloseTo(4 + 0.2 + 5 + 20);
   });
 
-  test("sin tokens, cero", () => {
+  test("no tokens, zero", () => {
     expect(
       costInDollars({ input: 0, cacheRead: 0, cacheWrite: 0, output: 0 }, { input: 5, cacheRead: 0.5, output: 25 }),
     ).toBe(0);

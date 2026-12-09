@@ -15,24 +15,24 @@ vi.mock("@/lib/auth/session", () => session);
 
 const { getLanguage } = await import("./server");
 
-describe("obtenerIdioma", () => {
+describe("getLanguage", () => {
   beforeEach(() => {
     jar.clear();
     session.getSession.mockReset();
   });
 
-  it("con la cookie es, devuelve es sin consultar la sesión", async () => {
+  it("with the es cookie, returns es without querying the session", async () => {
     jar.set("inboxa-language", "es");
     expect(await getLanguage()).toBe("es");
     expect(session.getSession).not.toHaveBeenCalled();
   });
 
-  it("sin cookie, usa el idioma del perfil", async () => {
+  it("without a cookie, uses the profile language", async () => {
     session.getSession.mockResolvedValue({ user: { language: "es" } });
     expect(await getLanguage()).toBe("es");
   });
 
-  it("sin cookie ni sesión, inglés", async () => {
+  it("with neither cookie nor session, English", async () => {
     session.getSession.mockResolvedValue(null);
     expect(await getLanguage()).toBe("en");
   });

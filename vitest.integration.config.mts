@@ -1,7 +1,7 @@
 import { defineConfig } from "vitest/config";
 import { fileURLToPath } from "node:url";
 
-// Tests de integración: hablan con la base de datos real definida en .env.
+// Integration tests: they talk to the real database defined in .env.
 export default defineConfig({
   resolve: {
     tsconfigPaths: true,
@@ -15,9 +15,9 @@ export default defineConfig({
     environment: "node",
     include: ["**/*.int.test.ts"],
     exclude: ["**/node_modules/**"],
-    // Carga .env (Vitest no lo hace solo para variables sin prefijo VITE_).
+    // Loads .env (Vitest does not do it on its own for variables without the VITE_ prefix).
     setupFiles: ["dotenv/config"],
-    // La base está en la nube: damos más margen que el default de 5 s.
+    // The database is in the cloud: we give more room than the default 5 s.
     testTimeout: 20_000,
   },
 });

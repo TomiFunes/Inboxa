@@ -12,21 +12,21 @@ function renderButton(action: () => Promise<ProcessingState>) {
       action={action}
       text={processNow.button}
       processingText={processNow.processing}
-      reconnectNotice={<p>aviso de reconexión</p>}
+      reconnectNotice={<p>reconnect notice</p>}
     />,
   );
 }
 
 const button = () => screen.getByRole<HTMLButtonElement>("button");
 
-describe("BotonProcesar", () => {
-  it("muestra el texto del botón", () => {
+describe("ProcessButton", () => {
+  it("shows the button text", () => {
     renderButton(vi.fn());
     expect(button().textContent).toBe("Process now");
     expect(button().disabled).toBe(false);
   });
 
-  it("mientras corre, queda deshabilitado con el texto de procesando", async () => {
+  it("while running, it is disabled with the processing text", async () => {
     let finish!: (status: ProcessingState) => void;
     renderButton(() => new Promise((resolve) => (finish = resolve)));
 
@@ -38,26 +38,26 @@ describe("BotonProcesar", () => {
     await waitFor(() => expect(button().disabled).toBe(false));
   });
 
-  it("con ok, muestra el mensaje", async () => {
+  it("with ok, shows the message", async () => {
     renderButton(async () => ({ status: "ok", message: "Sorted 2 emails: 2 FYI" }));
     fireEvent.click(button());
     await screen.findByText("Sorted 2 emails: 2 FYI");
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("con error, muestra el texto como alerta", async () => {
-    renderButton(async () => ({ status: "error", message: "Algo falló" }));
+  it("with error, shows the text as an alert", async () => {
+    renderButton(async () => ({ status: "error", message: "Something failed" }));
     fireEvent.click(button());
-    expect((await screen.findByRole("alert")).textContent).toBe("Algo falló");
+    expect((await screen.findByRole("alert")).textContent).toBe("Something failed");
   });
 
-  it("con reconectar, muestra el aviso de reconexión", async () => {
+  it("with reconnect, shows the reconnect notice", async () => {
     renderButton(async () => ({ status: "reconnect" }));
     fireEvent.click(button());
-    await screen.findByText("aviso de reconexión");
+    await screen.findByText("reconnect notice");
   });
 
-  it("funciona con los textos en español", () => {
+  it("works with the Spanish texts", () => {
     const es = textsFor("es").processNow;
     render(
       <ProcessButton

@@ -4,8 +4,8 @@ import { startTransition, useActionState, type ReactNode } from "react";
 import type { ProcessingState } from "./actions";
 
 /**
- * "Procesar ahora": corre la clasificación y muestra el resultado. Recibe solo
- * sus textos; el aviso de reconexión llega ya armado desde la página.
+ * "Process now": runs the classification and shows the result. It receives only
+ * its texts; the reconnect notice comes already built from the page.
  */
 export function ProcessButton({
   action,

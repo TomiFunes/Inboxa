@@ -6,9 +6,9 @@ import { LANGUAGE_COOKIE, pickLanguage, parseLanguage, type Language } from "./l
 import { textsFor, type Texts } from "./texts";
 
 /**
- * Idioma de la interfaz para esta request: cookie → perfil → inglés.
- * La sesión solo se consulta si la cookie no alcanza (ahorra un viaje a la base).
- * cache(): varias partes de la página lo piden y se resuelve una vez.
+ * Interface language for this request: cookie → profile → English.
+ * The session is only queried if the cookie is not enough (saves a trip to the database).
+ * cache(): several parts of the page ask for it and it is resolved once.
  */
 export const getLanguage = cache(async (): Promise<Language> => {
   const fromCookie = (await cookies()).get(LANGUAGE_COOKIE)?.value;
@@ -17,7 +17,7 @@ export const getLanguage = cache(async (): Promise<Language> => {
   return pickLanguage(null, session?.user.language);
 });
 
-/** Diccionario del idioma de la interfaz. */
+/** Dictionary for the interface language. */
 export async function getTexts(): Promise<Texts> {
   return textsFor(await getLanguage());
 }

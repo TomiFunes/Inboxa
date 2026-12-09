@@ -11,42 +11,42 @@ import {
 const b64 = (text: string, charset: BufferEncoding = "utf8") =>
   Buffer.from(text, charset).toString("base64url");
 
-describe("decodificarCuerpo", () => {
-  test("decodifica base64url con tildes y ñ", () => {
+describe("decodeBody", () => {
+  test("decodes base64url with accents and ñ", () => {
     expect(decodeBody(b64("Reunión mañana ¿sí?"))).toBe("Reunión mañana ¿sí?");
   });
 
-  test("respeta el charset del mail (latin1)", () => {
+  test("respects the email's charset (latin1)", () => {
     expect(decodeBody(b64("Año", "latin1"), "iso-8859-1")).toBe("Año");
   });
 
-  test("con un charset desconocido cae a utf-8 en vez de fallar", () => {
+  test("with an unknown charset it falls back to utf-8 instead of failing", () => {
     expect(decodeBody(b64("hola"), "charset-inventado")).toBe("hola");
   });
 });
 
-describe("htmlATexto", () => {
-  test("saca etiquetas, estilos y convierte saltos", () => {
+describe("htmlToText", () => {
+  test("removes tags and styles and converts line breaks", () => {
     const html =
       "<html><head><style>p{color:red}</style></head><body><p>Hola&nbsp;Ana</p><p>Factura &amp; recibo<br>adjuntos</p></body></html>";
     expect(htmlToText(html)).toBe("Hola Ana\nFactura & recibo\nadjuntos");
   });
 
-  test("decodifica las entidades del snippet de Gmail", () => {
+  test("decodes the entities in Gmail's snippet", () => {
     expect(htmlToText("No te olvides de l&#39;agenda")).toBe("No te olvides de l'agenda");
   });
 });
 
-describe("encabezado", () => {
-  test("no distingue mayúsculas y devuelve vacío si falta", () => {
+describe("header", () => {
+  test("is case-insensitive and returns empty if missing", () => {
     const part = { headers: [{ name: "subject", value: "Hola" }] };
     expect(header(part, "Subject")).toBe("Hola");
     expect(header(part, "From")).toBe("");
   });
 });
 
-describe("cuerpoEnTexto", () => {
-  test("en un multipart prefiere text/plain", () => {
+describe("bodyAsText", () => {
+  test("in a multipart it prefers text/plain", () => {
     const payload = {
       mimeType: "multipart/alternative",
       parts: [
@@ -57,12 +57,12 @@ describe("cuerpoEnTexto", () => {
     expect(bodyAsText(payload)).toBe("Texto plano");
   });
 
-  test("si solo hay HTML, lo convierte", () => {
+  test("if there is only HTML, converts it", () => {
     const payload = { mimeType: "text/html", body: { data: b64("<p>Solo HTML</p>") } };
     expect(bodyAsText(payload)).toBe("Solo HTML");
   });
 
-  test("busca en partes anidadas e ignora adjuntos", () => {
+  test("searches nested parts and ignores attachments", () => {
     const payload = {
       mimeType: "multipart/mixed",
       parts: [
@@ -76,7 +76,7 @@ describe("cuerpoEnTexto", () => {
     expect(bodyAsText(payload)).toBe("El cuerpo");
   });
 
-  test("sin cuerpo devuelve vacío", () => {
+  test("with no body returns empty", () => {
     expect(bodyAsText(undefined)).toBe("");
     expect(bodyAsText({ mimeType: "multipart/mixed", parts: [] })).toBe("");
   });
@@ -99,7 +99,7 @@ describe("aMail", () => {
     },
   };
 
-  test("normaliza los campos del mensaje", () => {
+  test("normalizes the message fields", () => {
     expect(toMail(message)).toEqual({
       id: "m1",
       threadId: "h1",
@@ -112,7 +112,7 @@ describe("aMail", () => {
     });
   });
 
-  test("un mail sin asunto lo indica", () => {
+  test("an email without a subject says so", () => {
     const noSubject = { ...message, payload: { ...message.payload, headers: [] } };
     expect(toMail(noSubject).subject).toBe("(sin asunto)");
   });

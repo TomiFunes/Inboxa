@@ -6,7 +6,7 @@ export type { Texts };
 
 const DICTIONARIES: Record<Language, Texts> = { en, es };
 
-/** Todos los textos visibles en el idioma pedido. */
+/** Every visible text in the requested language. */
 export function textsFor(language: Language): Texts {
   return DICTIONARIES[language];
 }

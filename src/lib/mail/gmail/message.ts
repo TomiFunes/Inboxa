@@ -1,6 +1,6 @@
 import type { Mail } from "../types";
 
-// Forma (parcial) de un mensaje de la API de Gmail con format=full.
+// (Partial) shape of a Gmail API message with format=full.
 // https://developers.google.com/gmail/api/reference/rest/v1/users.messages
 
 export type GmailPart = {
@@ -16,12 +16,12 @@ export type GmailMessage = {
   threadId: string;
   labelIds?: string[];
   snippet?: string;
-  /** Milisegundos desde 1970, como texto. */
+  /** Milliseconds since 1970, as text. */
   internalDate?: string;
   payload?: GmailPart;
 };
 
-/** Valor de un encabezado (sin distinguir mayúsculas), o "" si no está. */
+/** Value of a header (case-insensitive), or "" if it is not there. */
 export function header(part: GmailPart | undefined, name: string): string {
   const wanted = name.toLowerCase();
   return (
@@ -29,23 +29,23 @@ export function header(part: GmailPart | undefined, name: string): string {
   );
 }
 
-/** Charset declarado en el Content-Type de una parte, si hay. */
+/** Charset declared in a part's Content-Type, if any. */
 function charsetOf(part: GmailPart): string {
   const contentType = header(part, "Content-Type");
   return /charset="?([^";\s]+)"?/i.exec(contentType)?.[1] ?? "utf-8";
 }
 
 /**
- * Gmail entrega el contenido en base64url (base64 apto para URLs: usa - y _
- * en vez de + y /). Lo decodificamos respetando el charset del mail.
+ * Gmail delivers the content in base64url (URL-safe base64: it uses - and _
+ * instead of + and /). We decode it respecting the email's charset.
  */
 export function decodeBody(data: string, charset = "utf-8"): string {
   const bytes = Buffer.from(data, "base64url");
   try {
     return new TextDecoder(charset).decode(bytes);
   } catch {
-    // Charset desconocido para Node: mejor un texto con algún símbolo raro
-    // que perder el mail entero.
+    // Charset unknown to Node: better a text with some odd symbol
+    // than losing the whole email.
     return new TextDecoder("utf-8").decode(bytes);
   }
 }
@@ -59,7 +59,7 @@ const ENTITIES: Record<string, string> = {
   "&#39;": "'",
 };
 
-/** HTML → texto legible. No pretende ser perfecto: alcanza para que la IA lo lea. */
+/** HTML → readable text. It does not try to be perfect: enough for the AI to read it. */
 export function htmlToText(html: string): string {
   return html
     .replace(/<(script|style|head)[\s\S]*?<\/\1>/gi, "")
@@ -72,7 +72,7 @@ export function htmlToText(html: string): string {
     .trim();
 }
 
-/** Primera parte (recorriendo en profundidad) con ese tipo, que no sea adjunto. */
+/** First part (depth-first) with that type that is not an attachment. */
 function findPart(part: GmailPart, mimeType: string): GmailPart | undefined {
   if (part.mimeType === mimeType && !part.filename && part.body?.data) {
     return part;
@@ -84,7 +84,7 @@ function findPart(part: GmailPart, mimeType: string): GmailPart | undefined {
   return undefined;
 }
 
-/** Cuerpo en texto: prefiere text/plain; si solo hay HTML, lo convierte. */
+/** Body as text: prefers text/plain; if there is only HTML, converts it. */
 export function bodyAsText(payload: GmailPart | undefined): string {
   if (!payload) return "";
   const plain = findPart(payload, "text/plain");
@@ -98,18 +98,18 @@ export function bodyAsText(payload: GmailPart | undefined): string {
   return "";
 }
 
-/** Convierte un mensaje de Gmail a nuestro tipo Mail. */
-/** Sin `enlace`: para armarlo hace falta la cuenta, y eso lo sabe el conector. */
+/** Converts a Gmail message to our Mail type. */
+/** Without `link`: building it needs the account, and the connector knows that. */
 export function toMail(message: GmailMessage): Omit<Mail, "link"> {
   return {
     id: message.id,
     threadId: message.threadId,
     from: header(message.payload, "From"),
     subject: header(message.payload, "Subject") || "(sin asunto)",
-    // internalDate es cuándo lo recibió Gmail; el encabezado Date lo escribe
-    // el remitente y puede venir mal o faltar.
+    // internalDate is when Gmail received it; the Date header is written by
+    // the sender and can be wrong or missing.
     date: new Date(Number(message.internalDate ?? 0)),
-    // Gmail manda el snippet con entidades HTML (&#39;, &amp;...).
+    // Gmail sends the snippet with HTML entities (&#39;, &amp;...).
     snippet: htmlToText(message.snippet ?? ""),
     bodyText: bodyAsText(message.payload),
     folders: message.labelIds ?? [],

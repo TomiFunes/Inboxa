@@ -2,8 +2,8 @@ import type { Language } from "@/lib/i18n/languages";
 import type { AiFolder } from "./classifier";
 
 /**
- * En qué idioma escribe la IA lo que el usuario va a leer. No sale de los
- * diccionarios de la interfaz: es parte del prompt, no texto visible.
+ * The language the AI writes what the user will read in. It does not come from
+ * the interface dictionaries: it is part of the prompt, not visible text.
  */
 const RESPONSE_LANGUAGE: Record<Language, string> = {
   en: "Write quePide and plazo in English.",
@@ -11,13 +11,15 @@ const RESPONSE_LANGUAGE: Record<Language, string> = {
 };
 
 /**
- * Instrucciones fijas del clasificador (van en `system`, con caché).
+ * The classifier's fixed instructions (they go in `system`, cached).
  *
- * Tienen que ser IDÉNTICAS para todos los mails de una corrida: cualquier dato
- * del mail acá rompería el caché. Y tienen que superar el mínimo cacheable
- * (512 tokens en los modelos 5.5). Con las 7 carpetas por defecto son ~5450
- * caracteres (~1500 tokens, estimado). Se verifica en el log "[ia] caché:":
- * desde el segundo mail de una corrida, los tokens leídos de caché son > 0.
+ * They must be IDENTICAL for every email of a run: any email data here would
+ * break the cache. And they must be above the minimum cacheable length
+ * (512 tokens on the 5.5 models). With the 7 default folders they are ~5450
+ * characters (~1500 tokens, estimated). Checked in the "[ai] cache:" log:
+ * from the second email of a run on, the tokens read from the cache are > 0.
+ *
+ * The folders arrive with their wire keys (see wire.ts): the prompt is in Spanish.
  */
 export function instructions(folders: AiFolder[], language: Language): string {
   const list = folders
@@ -74,7 +76,7 @@ Ante la duda, bajá la confianza: un mail que queda en la bandeja cuesta poco; u
 Respondé solo con el objeto pedido.`;
 }
 
-/** El mail como texto para el mensaje del usuario (la parte que cambia en cada llamada). */
+/** The email as text for the user message (the part that changes on every call). */
 export function mailAsText(mail: {
   from: string;
   subject: string;

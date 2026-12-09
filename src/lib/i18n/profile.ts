@@ -2,7 +2,7 @@ import "server-only";
 import { getDb } from "@/lib/db";
 import { parseLanguage, type Language } from "./languages";
 
-/** Guarda en el perfil el idioma elegido (lo usa el selector con sesión). */
+/** Saves the chosen language in the profile (used by the selector with a session). */
 export async function saveUserLanguage(
   userId: string,
   language: Language,
@@ -12,9 +12,9 @@ export async function saveUserLanguage(
 }
 
 /**
- * Al iniciar sesión: si el navegador tiene un idioma elegido (cookie válida)
- * distinto del perfil, el perfil pasa a ese. Así, quien eligió "Español" en
- * /login recibe sus etiquetas y resúmenes en español.
+ * On sign-in: if the browser has a chosen language (valid cookie) different
+ * from the profile, the profile switches to it. That way, whoever chose "Español" on
+ * /login gets their labels and summaries in Spanish.
  */
 export async function syncProfileLanguage(
   userId: string,
@@ -23,7 +23,7 @@ export async function syncProfileLanguage(
 ): Promise<void> {
   const language = parseLanguage(fromCookie);
   if (!language) return;
-  // updateMany con condición: no escribe si ya coincide (sin leer antes).
+  // updateMany with a condition: it does not write if it already matches (without reading first).
   await db.user.updateMany({
     where: { id: userId, NOT: { language } },
     data: { language },

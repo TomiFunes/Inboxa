@@ -1,17 +1,17 @@
 import type { Confidence } from "@/lib/ai/classifier";
 import { DEFAULT_FOLDERS, type FolderKey } from "./folders";
 
-/** Una carpeta del usuario tal como la usa el orquestador. */
+/** A user folder as the orchestrator uses it. */
 export type StoredFolder = {
   id: string;
   key: FolderKey;
-  /** Sale de CARPETAS_POR_DEFECTO según la clave: no se guarda en la base. */
+  /** Comes from DEFAULT_FOLDERS by key: not stored in the database. */
   description: string;
   staysInInbox: boolean;
   externalId: string | null;
 };
 
-/** Lo que queda registrado de un mail clasificado. Sin el cuerpo, a propósito. */
+/** What is saved about a classified email. Without the body, on purpose. */
 export type ProcessedRecord = {
   mailId: string;
   threadId: string;
@@ -25,16 +25,16 @@ export type ProcessedRecord = {
   receivedAt: Date;
 };
 
-/** Dónde guarda el orquestador lo que ya hizo (la base, o memoria en los tests). */
+/** Where the orchestrator stores what it already did (the database, or memory in the tests). */
 export interface ProcessingStore {
-  /** Crea las carpetas por defecto que falten; devuelve las activas, por orden. */
+  /** Creates the missing default folders; returns the active ones, in order. */
   ensureFolders(userId: string): Promise<StoredFolder[]>;
   saveExternalId(folderId: string, externalId: string): Promise<void>;
-  /** De `mailIds`, los que ya se clasificaron antes. */
+  /** Of `mailIds`, the ones already classified before. */
   alreadyProcessedIds(userId: string, mailIds: string[]): Promise<Set<string>>;
-  /** De `hiloIds`, las conversaciones que alguna vez fueron a una carpeta que queda en la bandeja (action_required, personal). */
+  /** Of `threadIds`, the threads that ever went to a folder that stays in the inbox (action_required, personal). */
   protectedThreads(userId: string, threadIds: string[]): Promise<Set<string>>;
-  /** Registra el mail; si ya estaba registrado, no hace nada. */
+  /** Saves the email; if it was already saved, does nothing. */
   saveProcessed(userId: string, record: ProcessedRecord): Promise<void>;
 }
 
@@ -44,7 +44,7 @@ export function descriptionOf(key: string): string {
 
 type InMemoryFolder = StoredFolder & { userId: string; position: number };
 
-/** Almacén de mentira para testear el orquestador sin base. */
+/** Fake store to test the orchestrator without a database. */
 export class InMemoryProcessingStore implements ProcessingStore {
   readonly records: (ProcessedRecord & { userId: string })[] = [];
   private folders: InMemoryFolder[] = [];
@@ -57,7 +57,7 @@ export class InMemoryProcessingStore implements ProcessingStore {
       );
       if (!exists) {
         this.folders.push({
-          id: `carpeta-db-${this.nextId++}`,
+          id: `folder-db-${this.nextId++}`,
           userId,
           key: definition.key,
           description: definition.description,

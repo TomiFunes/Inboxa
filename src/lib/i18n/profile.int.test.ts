@@ -20,28 +20,28 @@ async function savedLanguage() {
   return (await db.user.findUniqueOrThrow({ where: { id: userId } })).language;
 }
 
-describe("idioma del perfil (integración)", () => {
-  test("un usuario nuevo arranca en inglés", async () => {
+describe("profile language (integration)", () => {
+  test("a new user starts in English", async () => {
     expect(await savedLanguage()).toBe("en");
   });
 
-  test("guardarIdiomaDelUsuario lo cambia", async () => {
+  test("saveUserLanguage changes it", async () => {
     await saveUserLanguage(userId, "es");
     expect(await savedLanguage()).toBe("es");
   });
 
-  test("al iniciar sesión con la cookie es, el perfil pasa a es", async () => {
+  test("signing in with the es cookie, the profile becomes es", async () => {
     await syncProfileLanguage(userId, "es");
     expect(await savedLanguage()).toBe("es");
   });
 
-  test("sin cookie, el perfil no cambia", async () => {
+  test("without a cookie, the profile does not change", async () => {
     await saveUserLanguage(userId, "es");
     await syncProfileLanguage(userId, null);
     expect(await savedLanguage()).toBe("es");
   });
 
-  test("con una cookie inválida, el perfil no cambia", async () => {
+  test("with an invalid cookie, the profile does not change", async () => {
     await syncProfileLanguage(userId, "fr");
     expect(await savedLanguage()).toBe("en");
   });

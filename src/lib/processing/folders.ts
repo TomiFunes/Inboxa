@@ -1,7 +1,7 @@
 import type { Language } from "@/lib/i18n/languages";
 import { textsFor } from "@/lib/i18n/texts";
 
-/** Identificador estable de cada carpeta: la IA y la base usan esto, nunca el nombre. */
+/** Stable identifier of each folder: the AI and the database use this, never the name. */
 export const FOLDER_KEYS = [
   "action_required",
   "to_reply",
@@ -25,22 +25,22 @@ export function parseFolderKey(value: string): FolderKey {
 }
 
 /**
- * Una carpeta por defecto. No tiene nombre: el nombre visible depende del
- * idioma del perfil y sale de los diccionarios (`nombreDeCarpeta`).
+ * A default folder. It has no name: the visible name depends on the
+ * profile language and comes from the dictionaries (`folderName`).
  */
 export type FolderDefinition = {
   key: FolderKey;
-  /** El criterio que lee la IA para decidir si un mail va acá. */
+  /** The criterion the AI reads to decide whether an email goes here. */
   description: string;
-  /** Si es true, la conversación se etiqueta pero no sale de la bandeja. */
+  /** If true, the thread is labeled but does not leave the inbox. */
   staysInInbox: boolean;
   position: number;
 };
 
 /**
- * Las carpetas con las que arranca cada usuario (tabla del spec de la Fase 3,
- * más "personal"). Una carpeta nueva va al final: `asegurarCarpetas` no cambia
- * el orden de las que ya existen en la base.
+ * The folders every user starts with (table in the Phase 3 spec,
+ * plus "personal"). A new folder goes at the end: `ensureFolders` does not change
+ * the order of the ones already in the database.
  */
 export const DEFAULT_FOLDERS: readonly FolderDefinition[] = [
   {
@@ -92,12 +92,12 @@ export const DEFAULT_FOLDERS: readonly FolderDefinition[] = [
   },
 ];
 
-/** Nombre visible de la carpeta en el idioma pedido. */
+/** Visible name of the folder in the requested language. */
 export function folderName(key: FolderKey, language: Language): string {
   return textsFor(language).folders[key];
 }
 
-/** Nombre de la etiqueta en el proveedor: todo bajo "Inboxa/" para no chocar con las del usuario. */
+/** Label name at the provider: all under "Inboxa/" so it does not clash with the user's own. */
 export function labelName(key: FolderKey, language: Language): string {
   return `Inboxa/${folderName(key, language)}`;
 }

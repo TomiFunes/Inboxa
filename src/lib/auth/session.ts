@@ -4,21 +4,21 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth/auth";
 
-// Capa de acceso a datos (DAL) de la sesión, como recomienda la guía de
-// autenticación de Next. Es la verificación REAL: consulta la base.
-// El proxy (src/proxy.ts) solo hace un chequeo rápido de la cookie.
+// Data access layer (DAL) for the session, as Next's authentication guide
+// recommends. It is the REAL check: it queries the database.
+// The proxy (src/proxy.ts) only does a quick cookie check.
 //
-// cache() de React: si varias partes de una misma página piden la sesión,
-// se consulta la base una sola vez por request.
+// React's cache(): if several parts of the same page ask for the session,
+// the database is queried only once per request.
 
-/** Sesión actual, o null si no hay nadie logueado. */
+/** Current session, or null if nobody is signed in. */
 export const getSession = cache(async () => {
   return getAuth().api.getSession({ headers: await headers() });
 });
 
 /**
- * Sesión actual; si no hay, redirige a /login.
- * Llamarla siempre antes de leer o modificar datos de un usuario.
+ * Current session; if there is none, redirects to /login.
+ * Always call it before reading or changing a user's data.
  */
 export const verifySession = cache(async () => {
   const session = await getSession();

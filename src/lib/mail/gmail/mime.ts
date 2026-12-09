@@ -1,16 +1,16 @@
-// Arma un mail en formato MIME (RFC 5322 / 2045), que es lo que pide Gmail
-// para insertar un mensaje. Funciones puras: se testean sin red.
+// Builds an email in MIME format (RFC 5322 / 2045), which is what Gmail asks for
+// to insert a message. Pure functions: tested without the network.
 
 const LINE_END = "\r\n";
 const MAX_LINE_LENGTH = 76;
 
-/** Asunto apto para un encabezado: si no es ASCII, va como "encoded word" (RFC 2047). */
+/** A subject fit for a header: if it is not ASCII, it goes as an "encoded word" (RFC 2047). */
 export function encodeSubject(subject: string): string {
   if (/^[\x20-\x7e]*$/.test(subject)) return subject;
   return `=?UTF-8?B?${Buffer.from(subject, "utf8").toString("base64")}?=`;
 }
 
-/** Texto en base64, cortado en líneas de 76 caracteres como pide MIME. */
+/** Text in base64, split into lines of 76 characters as MIME asks. */
 function toBase64(text: string): string {
   const base64 = Buffer.from(text, "utf8").toString("base64");
   const lines: string[] = [];
@@ -21,9 +21,9 @@ function toBase64(text: string): string {
 }
 
 /**
- * Mail con versión en texto plano y en HTML (multipart/alternative): cada
- * cliente muestra la que sabe mostrar. Remitente y destinatario son el propio
- * usuario, con el nombre "Inboxa": el mail se inserta, nunca se envía.
+ * Email with a plain text and an HTML version (multipart/alternative): each
+ * client shows the one it can. Sender and recipient are the user
+ * themself, with the name "Inboxa": the email is inserted, never sent.
  */
 export function buildMime(mail: {
   from: string;

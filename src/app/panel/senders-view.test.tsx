@@ -7,8 +7,8 @@ const en = textsFor("en").senders;
 const es = textsFor("es").senders;
 const actions = { add: vi.fn(), remove: vi.fn() };
 
-describe("VistaRemitentes", () => {
-  test("lista cada dirección con su botón para quitarla", () => {
+describe("SendersView", () => {
+  test("lists each address with its button to remove it", () => {
     render(
       <SendersView
         senders={[
@@ -25,14 +25,14 @@ describe("VistaRemitentes", () => {
     expect(within(rows[1]).getByRole("button", { name: en.remove })).toBeTruthy();
   });
 
-  test("sin direcciones muestra el aviso y el formulario para agregar", () => {
+  test("with no addresses it shows the notice and the form to add one", () => {
     render(<SendersView senders={[]} texts={en} {...actions} />);
     expect(screen.getByText(en.empty)).toBeTruthy();
     expect(screen.getByRole("textbox", { name: en.placeholder })).toBeTruthy();
     expect(screen.getByRole("button", { name: en.add })).toBeTruthy();
   });
 
-  test("en español", () => {
+  test("in Spanish", () => {
     render(<SendersView senders={[]} texts={es} {...actions} />);
     expect(screen.getByRole("heading", { name: es.title })).toBeTruthy();
     expect(screen.getByText(es.explanation)).toBeTruthy();

@@ -1,5 +1,5 @@
-// Esquema de la base de datos de Inboxa.
-// Después de cambiarlo: `npm run db:migrate -- --name <descripcion>`.
+// Inboxa's database schema.
+// After changing it: `npm run db:migrate -- --name <description>`.
 
 generator client {
   provider = "prisma-client"
@@ -10,43 +10,43 @@ datasource db {
   provider = "postgresql"
 }
 
-// Persona que usa Inboxa. Su correo se procesa antes de su hora de entrada.
-// Better Auth la usa como su tabla de usuarios: el mapeo de campos está en
-// src/lib/auth/auth.ts (por ejemplo, su `name` es nuestro `nombre`).
-model Usuario {
-  id              String   @id @default(uuid(7))
-  email           String   @unique
-  emailVerificado Boolean  @default(false) @map("email_verificado")
-  nombre          String
-  imagen          String?
-  // Hora local de entrada en formato "HH:mm" (24 h). El resumen se genera antes.
-  horaEntrada     String   @default("09:00") @map("hora_entrada")
-  // Zona horaria IANA, para saber qué hora es "las 9" para cada usuario.
-  zonaHoraria     String   @default("America/Argentina/Buenos_Aires") @map("zona_horaria")
-  // Idioma elegido ("en" | "es"). La interfaz usa la cookie; este campo es para
-  // lo que Inboxa escribe en el Gmail del usuario cuando él no está (etiquetas,
-  // resumen). Se sincroniza con la cookie al iniciar sesión.
-  idioma          String   @default("en")
-  creadoEn        DateTime @default(now()) @map("creado_en")
-  actualizadoEn   DateTime @updatedAt @map("actualizado_en")
+// A person who uses Inboxa. Their mail is processed before their work start time.
+// Better Auth uses it as its users table: the fields have its default
+// names, so src/lib/auth/auth.ts does not need to map them.
+model User {
+  id            String   @id @default(uuid(7))
+  email         String   @unique
+  emailVerified Boolean  @default(false) @map("email_verificado")
+  name          String   @map("nombre")
+  image         String?  @map("imagen")
+  // Local work start time as "HH:mm" (24 h). The summary is made before it.
+  workStartTime String   @default("09:00") @map("hora_entrada")
+  // IANA time zone, to know when "9 o'clock" is for each user.
+  timeZone      String   @default("America/Argentina/Buenos_Aires") @map("zona_horaria")
+  // Chosen language ("en" | "es"). The interface uses the cookie; this field is for
+  // what Inboxa writes in the user's Gmail when they are not there (labels,
+  // summary). It is synced with the cookie on sign-in.
+  language      String   @default("en") @map("idioma")
+  createdAt     DateTime @default(now()) @map("creado_en")
+  updatedAt     DateTime @updatedAt @map("actualizado_en")
 
-  sesiones        Sesion[]
-  cuentas         Cuenta[]
-  carpetas        Carpeta[]
-  mailsProcesados MailProcesado[]
-  resumenes       Resumen[]
-  remitentesPersonales RemitentePersonal[]
+  sessions        Session[]
+  accounts        Account[]
+  folders         Folder[]
+  processedMails  ProcessedMail[]
+  summaries       Summary[]
+  personalSenders PersonalSender[]
 
   @@map("usuarios")
 }
 
 // ---------------------------------------------------------------------------
-// Tablas internas de Better Auth. Los campos llevan los nombres que define la
-// librería para no tener que mapearlos a mano en cada actualización.
+// Better Auth's internal tables. The fields have the names the library
+// defines, so they do not have to be mapped by hand on every update.
 // ---------------------------------------------------------------------------
 
-// Sesión iniciada en un navegador. Borrarla cierra esa sesión.
-model Sesion {
+// A session started in a browser. Deleting it signs that session out.
+model Session {
   id        String   @id @default(uuid(7))
   userId    String   @map("usuario_id")
   token     String   @unique
@@ -56,15 +56,15 @@ model Sesion {
   createdAt DateTime @default(now()) @map("creado_en")
   updatedAt DateTime @updatedAt @map("actualizado_en")
 
-  usuario Usuario @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@map("sesiones")
 }
 
-// Vínculo entre un usuario y un proveedor de login (hoy, Google).
-// Guarda los tokens de OAuth del LOGIN; el acceso al correo va por el conector.
-model Cuenta {
+// Link between a user and a login provider (today, Google).
+// Stores the LOGIN's OAuth tokens; mail access goes through the connector.
+model Account {
   id                    String    @id @default(uuid(7))
   userId                String    @map("usuario_id")
   providerId            String    @map("proveedor")
@@ -79,15 +79,15 @@ model Cuenta {
   createdAt             DateTime  @default(now()) @map("creado_en")
   updatedAt             DateTime  @updatedAt @map("actualizado_en")
 
-  usuario Usuario @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([providerId, accountId])
   @@index([userId])
   @@map("cuentas")
 }
 
-// Valores temporales de Better Auth (por ejemplo, el "state" del flujo OAuth).
-model Verificacion {
+// Better Auth's temporary values (for example, the OAuth flow's "state").
+model Verification {
   id         String   @id @default(uuid(7))
   identifier String   @map("identificador")
   value      String   @map("valor")
@@ -100,98 +100,99 @@ model Verificacion {
 }
 
 // ---------------------------------------------------------------------------
-// Clasificación (Fase 3)
+// Classification (Phase 3)
 // ---------------------------------------------------------------------------
 
-// Carpeta en la que Inboxa ordena los mails de un usuario. En Gmail es una
-// etiqueta "Inboxa/<nombre>". El nombre visible NO se guarda: sale de los
-// diccionarios (src/lib/idioma/textos/) según Usuario.idioma, así cambiar de
-// idioma solo renombra la etiqueta en Gmail. La `clave` es estable.
-model Carpeta {
-  id             String   @id @default(uuid(7))
-  usuarioId      String   @map("usuario_id")
-  // "requiere_accion", "informativo"... (ver src/lib/procesamiento/carpetas.ts)
-  clave          String
-  activa         Boolean  @default(true)
-  // Si es true, la conversación se etiqueta pero no sale de la bandeja de entrada.
-  quedaEnBandeja Boolean  @default(false) @map("queda_en_bandeja")
-  orden          Int
-  // Id de la etiqueta en el proveedor de correo; null hasta la primera corrida.
-  idEnProveedor  String?  @map("id_en_proveedor")
-  creadoEn       DateTime @default(now()) @map("creado_en")
+// Folder Inboxa sorts a user's emails into. In Gmail it is a
+// "Inboxa/<name>" label. The visible name is NOT stored: it comes from the
+// dictionaries (src/lib/i18n/texts/) by User.language, so changing the
+// language only renames the label in Gmail. The `key` is stable.
+model Folder {
+  id           String   @id @default(uuid(7))
+  userId       String   @map("usuario_id")
+  // "action_required", "fyi"... (see FOLDER_KEYS in src/lib/processing/folders.ts)
+  key          String   @map("clave")
+  active       Boolean  @default(true) @map("activa")
+  // If true, the thread is labeled but does not leave the inbox.
+  staysInInbox Boolean  @default(false) @map("queda_en_bandeja")
+  position     Int      @map("orden")
+  // Id of the label at the mail provider; null until the first run.
+  externalId   String?  @map("id_en_proveedor")
+  createdAt    DateTime @default(now()) @map("creado_en")
 
-  usuario Usuario         @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-  mails   MailProcesado[]
+  user  User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mails ProcessedMail[]
 
-  @@unique([usuarioId, clave])
+  @@unique([userId, key])
   @@map("carpetas")
 }
 
-// Registro de cada mail que Inboxa ya clasificó: evita reclasificarlo y es la
-// base del resumen (Fase 3b). A propósito NO se guarda el cuerpo del mail: solo
-// los datos mínimos para mostrarlo y lo que respondió la IA.
-model MailProcesado {
+// Record of each email Inboxa already classified: avoids classifying it again and is the
+// basis of the summary (Phase 3b). On purpose, the email body is NOT stored: only
+// the minimum data to show it and what the AI answered.
+model ProcessedMail {
   id          String   @id @default(uuid(7))
-  usuarioId   String   @map("usuario_id")
-  // Id del mensaje y de la conversación en el proveedor de correo.
+  userId      String   @map("usuario_id")
+  // Id of the message and of the thread at the mail provider.
   mailId      String   @map("mail_id")
-  hiloId      String   @map("hilo_id")
-  carpetaId   String?  @map("carpeta_id")
-  // "alta" | "media" | "baja": solo con "alta" se mueve la conversación.
-  confianza   String
-  // Una línea de la IA con lo que pide el mail (vacía si no pide nada).
-  quePide     String   @map("que_pide")
-  plazo       String?
-  movido      Boolean
-  remitente   String
-  asunto      String
-  recibidoEn  DateTime @map("recibido_en")
-  procesadoEn DateTime @default(now()) @map("procesado_en")
-  // Resumen en el que se incluyó (null si la corrida no pudo dejar resumen).
-  resumenId   String?  @map("resumen_id")
+  threadId    String   @map("hilo_id")
+  folderId    String?  @map("carpeta_id")
+  // "high" | "medium" | "low": the thread is moved only with "high".
+  confidence  String   @map("confianza")
+  // One line from the AI with what the email asks for (empty if it asks for nothing).
+  ask         String   @map("que_pide")
+  deadline    String?  @map("plazo")
+  moved       Boolean  @map("movido")
+  sender      String   @map("remitente")
+  subject     String   @map("asunto")
+  receivedAt  DateTime @map("recibido_en")
+  processedAt DateTime @default(now()) @map("procesado_en")
+  // Summary it was included in (null if the run could not leave a summary).
+  summaryId   String?  @map("resumen_id")
 
-  usuario Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-  carpeta Carpeta? @relation(fields: [carpetaId], references: [id], onDelete: SetNull)
-  resumen Resumen? @relation(fields: [resumenId], references: [id], onDelete: SetNull)
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  folder  Folder?  @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  summary Summary? @relation(fields: [summaryId], references: [id], onDelete: SetNull)
 
-  @@unique([usuarioId, mailId])
-  @@index([usuarioId, hiloId])
+  @@unique([userId, mailId])
+  @@index([userId, threadId])
   @@map("mails_procesados")
 }
 
-// Un resumen por corrida con mails nuevos, insertado en la bandeja del usuario.
-// `contenido` guarda datos (no frases): así el panel lo muestra en el idioma de
-// la interfaz. Nunca guarda el cuerpo de un mail.
-model Resumen {
-  id              String   @id @default(uuid(7))
-  usuarioId       String   @map("usuario_id")
-  // Día local del usuario ("YYYY-MM-DD"), según su zona horaria.
-  fecha           String
-  contenido       Json
-  // Id del mail insertado en el proveedor.
-  mailInsertadoId String   @map("mail_insertado_id")
-  // Etiqueta "Inboxa/Resúmenes" usada: la próxima corrida la renombra si cambió el idioma.
-  etiquetaId      String   @map("etiqueta_id")
-  creadoEn        DateTime @default(now()) @map("creado_en")
+// One summary per run with new emails, inserted in the user's inbox.
+// `content` stores data (not sentences): that way the panel shows it in the
+// interface language. It never stores an email body. Old rows keep the
+// pre-rename shape; src/lib/summary/stored-content.ts reads both.
+model Summary {
+  id             String   @id @default(uuid(7))
+  userId         String   @map("usuario_id")
+  // The user's local day ("YYYY-MM-DD"), in their time zone.
+  date           String   @map("fecha")
+  content        Json     @map("contenido")
+  // Id of the email inserted at the provider.
+  insertedMailId String   @map("mail_insertado_id")
+  // The "Inboxa/Summaries" label used: the next run renames it if the language changed.
+  labelId        String   @map("etiqueta_id")
+  createdAt      DateTime @default(now()) @map("creado_en")
 
-  usuario Usuario         @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-  mails   MailProcesado[]
+  user  User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mails ProcessedMail[]
 
-  @@index([usuarioId, creadoEn])
+  @@index([userId, createdAt])
   @@map("resumenes")
 }
 
-// Dirección que el usuario marcó como personal: sus mails van a la carpeta
-// "personal" aunque la IA dude (salvo que la IA diga requiere_accion).
-// Se guarda normalizada (minúsculas, sin espacios). No guarda nada de los mails.
-model RemitentePersonal {
+// Address the user marked as personal: its emails go to the
+// "personal" folder even if the AI is unsure (unless the AI says action_required).
+// Stored normalized (lowercase, no spaces). It stores nothing from the emails.
+model PersonalSender {
   id        String   @id @default(uuid(7))
-  usuarioId String   @map("usuario_id")
+  userId    String   @map("usuario_id")
   email     String
-  creadoEn  DateTime @default(now()) @map("creado_en")
+  createdAt DateTime @default(now()) @map("creado_en")
 
-  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([usuarioId, email])
+  @@unique([userId, email])
   @@map("remitentes_personales")
 }

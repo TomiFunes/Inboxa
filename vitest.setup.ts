@@ -1,9 +1,9 @@
 import { afterEach } from "vitest";
 import { cleanup } from "@testing-library/react";
 
-// Desmonta lo renderizado después de cada test para que no se mezclen entre sí.
-// Testing Library lo hace solo cuando Vitest usa globals; acá no los usamos,
-// así que lo registramos a mano.
+// Unmounts what was rendered after each test so they do not mix with each other.
+// Testing Library does it on its own when Vitest uses globals; we do not use them here,
+// so we register it by hand.
 afterEach(() => {
   cleanup();
 });

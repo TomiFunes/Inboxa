@@ -2,34 +2,34 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
 
 /**
- * Crea un cliente de Prisma conectado a PostgreSQL.
- * La app usa la URL POOLED de Neon (DATABASE_URL): el pooler permite que
- * muchas funciones del servidor compartan pocas conexiones a la base.
+ * Creates a Prisma client connected to PostgreSQL.
+ * The app uses Neon's POOLED URL (DATABASE_URL): the pooler lets many
+ * server functions share a few connections to the database.
  */
-export function crearPrismaClient(
+export function createPrismaClient(
   connectionString: string | undefined = process.env.DATABASE_URL,
 ): PrismaClient {
   if (!connectionString) {
     throw new Error(
-      "Falta la variable de entorno DATABASE_URL. Copiá .env.example a .env y completala.",
+      "Missing DATABASE_URL environment variable. Copy .env.example to .env and fill it in.",
     );
   }
   const adapter = new PrismaPg({ connectionString });
   return new PrismaClient({ adapter });
 }
 
-// En desarrollo, Next recarga los módulos en cada cambio. Sin esto, cada
-// recarga abriría un cliente nuevo y se agotarían las conexiones a la base.
-const globalParaPrisma = globalThis as unknown as { prisma?: PrismaClient };
+// In development, Next reloads the modules on every change. Without this, each
+// reload would open a new client and the database connections would run out.
+const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
 /**
- * Devuelve el cliente compartido de la app (lo crea la primera vez).
- * Es una función y no una constante para que importar este módulo no falle
- * cuando no hay base configurada (por ejemplo, en los tests unitarios).
+ * Returns the app's shared client (created the first time).
+ * It is a function and not a constant so that importing this module does not fail
+ * when there is no database configured (for example, in the unit tests).
  */
-export function obtenerDb(): PrismaClient {
-  if (!globalParaPrisma.prisma) {
-    globalParaPrisma.prisma = crearPrismaClient();
+export function getDb(): PrismaClient {
+  if (!globalForPrisma.prisma) {
+    globalForPrisma.prisma = createPrismaClient();
   }
-  return globalParaPrisma.prisma;
+  return globalForPrisma.prisma;
 }

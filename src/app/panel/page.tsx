@@ -1,124 +1,124 @@
 import { Suspense } from "react";
-import { verificarSesion } from "@/lib/auth/sesion";
-import { obtenerConectorDeCorreo } from "@/lib/correo/conector";
-import { mailsDeLasUltimas24Horas } from "@/lib/correo/recientes";
-import type { Idioma } from "@/lib/idioma/idiomas";
-import { obtenerIdioma, obtenerTextos } from "@/lib/idioma/servidor";
-import type { Textos } from "@/lib/idioma/textos";
-import { AlmacenRemitentesPrisma } from "@/lib/remitentes/almacen-prisma";
-import { ultimosResumenes } from "@/lib/resumen/consultas";
-import { Esqueleto } from "../esqueleto";
-import { procesarAhora } from "./acciones";
-import { agregarRemitente, quitarRemitente } from "./acciones-remitentes";
-import { BotonProcesar } from "./boton-procesar";
-import { VistaPanel } from "./vista-panel";
-import { VistaRemitentes } from "./vista-remitentes";
-import { VistaResumenes } from "./vista-resumenes";
-import { ConectarGmail, ListaMails } from "./vista-correo";
+import { verifySession } from "@/lib/auth/session";
+import { getMailConnector } from "@/lib/mail/connector";
+import { mailsFromLast24Hours } from "@/lib/mail/recent";
+import type { Language } from "@/lib/i18n/languages";
+import { getLanguage, getTexts } from "@/lib/i18n/server";
+import type { Texts } from "@/lib/i18n/texts";
+import { PrismaSenderStore } from "@/lib/senders/prisma-store";
+import { latestSummaries } from "@/lib/summary/queries";
+import { Skeleton } from "../skeleton";
+import { processNow } from "./actions";
+import { addSender, removeSender } from "./sender-actions";
+import { ProcessButton } from "./process-button";
+import { PanelView } from "./panel-view";
+import { SendersView } from "./senders-view";
+import { SummariesView } from "./summaries-view";
+import { ConnectGmail, MailList } from "./mail-view";
 
-// "Procesar ahora" clasifica hasta 200 mails con IA: puede tardar más que el
-// límite por defecto de la plataforma. maxDuration de la página también rige
-// para sus Server Actions (guía de Next: route-segment-config/maxDuration).
+// "Process now" classifies up to 200 emails with AI: it can take longer than the
+// platform's default limit. The page's maxDuration also applies to its
+// Server Actions (Next guide: route-segment-config/maxDuration).
 export const maxDuration = 300;
 
 export default function PanelPage({ searchParams }: PageProps<"/panel">) {
   return (
-    <Suspense fallback={<Esqueleto />}>
+    <Suspense fallback={<Skeleton />}>
       <Panel searchParams={searchParams} />
     </Suspense>
   );
 }
 
 async function Panel({ searchParams }: Pick<PageProps<"/panel">, "searchParams">) {
-  // Verificación real contra la base: si no hay sesión válida, redirige.
-  const { user } = await verificarSesion();
-  const [{ error }, idioma, textos] = await Promise.all([
+  // Real check against the database: without a valid session, it redirects.
+  const { user } = await verifySession();
+  const [{ error }, language, texts] = await Promise.all([
     searchParams,
-    obtenerIdioma(),
-    obtenerTextos(),
+    getLanguage(),
+    getTexts(),
   ]);
   return (
-    <VistaPanel nombre={user.name} horaEntrada={user.horaEntrada} textos={textos.panel}>
-      {/* Gmail puede tardar: el saludo se muestra ya y los mails llegan después. */}
-      <Suspense fallback={<Esqueleto variante="bloque" />}>
-        <SeccionCorreo
-          usuarioId={user.id}
-          zonaHoraria={user.zonaHoraria}
-          volvioConError={error === "gmail"}
-          idioma={idioma}
-          textos={textos}
+    <PanelView name={user.name} workStartTime={user.workStartTime} texts={texts.panel}>
+      {/* Gmail can be slow: the greeting shows right away and the emails arrive later. */}
+      <Suspense fallback={<Skeleton variant="block" />}>
+        <MailSection
+          userId={user.id}
+          timeZone={user.timeZone}
+          returnedWithError={error === "gmail"}
+          language={language}
+          texts={texts}
         />
       </Suspense>
-      <Suspense fallback={<Esqueleto variante="bloque" />}>
-        <SeccionRemitentes usuarioId={user.id} textos={textos} />
+      <Suspense fallback={<Skeleton variant="block" />}>
+        <SendersSection userId={user.id} texts={texts} />
       </Suspense>
-    </VistaPanel>
+    </PanelView>
   );
 }
 
-async function SeccionCorreo({
-  usuarioId,
-  zonaHoraria,
-  volvioConError,
-  idioma,
-  textos,
+async function MailSection({
+  userId,
+  timeZone,
+  returnedWithError,
+  language,
+  texts,
 }: {
-  usuarioId: string;
-  zonaHoraria: string;
-  volvioConError: boolean;
-  idioma: Idioma;
-  textos: Textos;
+  userId: string;
+  timeZone: string;
+  returnedWithError: boolean;
+  language: Language;
+  texts: Texts;
 }) {
-  const conector = await obtenerConectorDeCorreo(usuarioId);
-  if (!conector) {
-    return <ConectarGmail motivo={volvioConError ? "error" : "nuevo"} textos={textos} />;
+  const connector = await getMailConnector(userId);
+  if (!connector) {
+    return <ConnectGmail reason={returnedWithError ? "error" : "new"} texts={texts} />;
   }
-  const resultado = await mailsDeLasUltimas24Horas(conector);
-  if (resultado.estado === "reconectar") {
-    return <ConectarGmail motivo="reconectar" textos={textos} />;
+  const result = await mailsFromLast24Hours(connector);
+  if (result.status === "reconnect") {
+    return <ConnectGmail reason="reconnect" texts={texts} />;
   }
   return (
     <>
-      <BotonProcesar
-        accion={procesarAhora}
-        texto={textos.procesar.boton}
-        textoProcesando={textos.procesar.procesando}
-        avisoReconectar={<ConectarGmail motivo="reconectar" textos={textos} />}
+      <ProcessButton
+        action={processNow}
+        text={texts.processNow.button}
+        processingText={texts.processNow.processing}
+        reconnectNotice={<ConnectGmail reason="reconnect" texts={texts} />}
       />
-      <Suspense fallback={<Esqueleto variante="bloque" />}>
-        <SeccionResumenes usuarioId={usuarioId} idioma={idioma} textos={textos} />
+      <Suspense fallback={<Skeleton variant="block" />}>
+        <SummariesSection userId={userId} language={language} texts={texts} />
       </Suspense>
-      <ListaMails
-        mails={resultado.mails}
-        zonaHoraria={zonaHoraria}
-        idioma={idioma}
-        textos={textos.correo}
+      <MailList
+        mails={result.mails}
+        timeZone={timeZone}
+        language={language}
+        texts={texts.mail}
       />
     </>
   );
 }
 
-async function SeccionResumenes({
-  usuarioId,
-  idioma,
-  textos,
+async function SummariesSection({
+  userId,
+  language,
+  texts,
 }: {
-  usuarioId: string;
-  idioma: Idioma;
-  textos: Textos;
+  userId: string;
+  language: Language;
+  texts: Texts;
 }) {
-  const resumenes = await ultimosResumenes(usuarioId);
-  return <VistaResumenes resumenes={resumenes} idioma={idioma} textos={textos} />;
+  const summaries = await latestSummaries(userId);
+  return <SummariesView summaries={summaries} language={language} texts={texts} />;
 }
 
-async function SeccionRemitentes({ usuarioId, textos }: { usuarioId: string; textos: Textos }) {
-  const remitentes = await new AlmacenRemitentesPrisma().listar(usuarioId);
+async function SendersSection({ userId, texts }: { userId: string; texts: Texts }) {
+  const senders = await new PrismaSenderStore().list(userId);
   return (
-    <VistaRemitentes
-      remitentes={remitentes}
-      textos={textos.remitentes}
-      agregar={agregarRemitente}
-      quitar={quitarRemitente}
+    <SendersView
+      senders={senders}
+      texts={texts.senders}
+      add={addSender}
+      remove={removeSender}
     />
   );
 }

@@ -1,21 +1,21 @@
-# Dependencias
+# Dependencies
 node_modules/
 
-# Build de Next.js
+# Next.js build
 .next/
 out/
 build/
 dist/
 
-# Cliente de Prisma generado (se regenera con `prisma generate`)
+# Generated Prisma client (rebuilt with `prisma generate`)
 src/generated/
 
-# Variables de entorno: NUNCA se suben (solo .env.example)
+# Environment variables: NEVER committed (only .env.example)
 .env
 .env.*
 !.env.example
 
-# Tests y cobertura
+# Tests and coverage
 coverage/
 playwright-report/
 test-results/
@@ -24,7 +24,7 @@ test-results/
 npm-debug.log*
 *.log
 
-# Sistema operativo / editor
+# Operating system / editor
 .DS_Store
 Thumbs.db
 .vscode/*
@@ -35,12 +35,12 @@ Thumbs.db
 *.tsbuildinfo
 next-env.d.ts
 
-# Claude Code: la config personal local no se comparte
+# Claude Code: the local personal config is not shared
 .claude/settings.local.json
 
-# Certificados y despliegue en Vercel
+# Certificates and Vercel deployment
 *.pem
 .vercel/
 
-# Evaluación del clasificador: tienen mails reales, nunca se suben
+# Classifier evaluation: they hold real emails, never committed
 evals/**/*.local.json

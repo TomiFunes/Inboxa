@@ -1,27 +1,27 @@
 import { afterAll, describe, expect, test } from "vitest";
-import { crearPrismaClient } from "@/lib/db";
+import { createPrismaClient } from "@/lib/db";
 
-const db = crearPrismaClient();
-// Email único por corrida, para no chocar con datos de otras corridas.
+const db = createPrismaClient();
+// A unique email per run, so it does not clash with data from other runs.
 const email = `test-${Date.now()}@inboxa.test`;
 
 afterAll(async () => {
-  await db.usuario.deleteMany({ where: { email } });
+  await db.user.deleteMany({ where: { email } });
   await db.$disconnect();
 });
 
-describe("base de datos (integración)", () => {
-  test("crea y lee un usuario con los valores por defecto", async () => {
-    const creado = await db.usuario.create({ data: { email, nombre: "Test" } });
+describe("database (integration)", () => {
+  test("creates and reads a user with the default values", async () => {
+    const created = await db.user.create({ data: { email, name: "Test" } });
 
-    const leido = await db.usuario.findUnique({ where: { email } });
+    const loaded = await db.user.findUnique({ where: { email } });
 
-    expect(leido?.id).toBe(creado.id);
-    expect(leido?.horaEntrada).toBe("09:00");
-    expect(leido?.zonaHoraria).toBe("America/Argentina/Buenos_Aires");
+    expect(loaded?.id).toBe(created.id);
+    expect(loaded?.workStartTime).toBe("09:00");
+    expect(loaded?.timeZone).toBe("America/Argentina/Buenos_Aires");
   });
 
-  test("no permite dos usuarios con el mismo email", async () => {
-    await expect(db.usuario.create({ data: { email, nombre: "Test" } })).rejects.toThrow();
+  test("does not allow two users with the same email", async () => {
+    await expect(db.user.create({ data: { email, name: "Test" } })).rejects.toThrow();
   });
 });

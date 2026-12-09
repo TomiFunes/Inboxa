@@ -35,16 +35,21 @@ src/
 ├── app/                 Páginas (App Router de Next.js): página async + vista síncrona testeable
 ├── lib/
 │   ├── auth/            El único lugar que importa Better Auth (login, sesiones, tokens)
-│   ├── correo/          Contrato MailConnector, conector falso en memoria e implementación de Gmail
+│   ├── mail/            Contrato MailConnector, conector falso en memoria e implementación de Gmail
 │   │   └── gmail/       API REST de Gmail con fetch (inyectado en los tests)
-│   ├── idioma/          Diccionarios tipados de inglés y español, y el selector de idioma
+│   ├── ai/              El único lugar que importa el SDK de Anthropic (el clasificador)
+│   ├── processing/      Ordena la bandeja: carpetas, clasificación, mover conversaciones
+│   ├── summary/         El mail de resumen y su historial
+│   ├── senders/         Direcciones que el usuario marca como personales
+│   ├── evaluation/      Lógica de los scripts de evaluación del clasificador
+│   ├── i18n/            Diccionarios tipados de inglés y español, y el selector de idioma
 │   └── db.ts            Cliente de Prisma
 └── proxy.ts             Chequeo optimista de la cookie de sesión
 ```
 
 Estos límites no son solo convenciones: **los verifica ESLint** (`no-restricted-imports` en
-`eslint.config.mjs`). Importar código de Gmail fuera de `src/lib/correo/`, o Better Auth fuera
-de `src/lib/auth/`, hace fallar el lint.
+`eslint.config.mjs`). Importar código de Gmail fuera de `src/lib/mail/`, Better Auth fuera
+de `src/lib/auth/` o el SDK de Anthropic fuera de `src/lib/ai/` hace fallar el lint.
 
 ## Tecnologías
 
@@ -88,7 +93,7 @@ npm run dev               # http://localhost:3000
 
 ```bash
 npm test                  # tests unitarios y de componentes
-npm run test:integracion  # contra la base real (necesita .env)
+npm run test:integration # contra la base real (necesita .env)
 npm run lint              # incluye las reglas de arquitectura
 npm run build             # build de producción + verificación de tipos
 ```
@@ -98,9 +103,9 @@ npm run build             # build de producción + verificación de tipos
 Antes de que Inboxa corra solo cada mañana, el modelo se elige con datos y no a ojo.
 
 ```bash
-npm run eval:exportar -- --email vos@gmail.com      # tus mails recientes → evals/clasificacion/mails.local.json
-# etiquetá cada uno a mano: poné en "carpetaEsperada" la carpeta correcta
-npm run eval:clasificacion -- --modelo <id-del-modelo> --precio-entrada <usd/MTok> --precio-cache-leida <usd/MTok> --precio-salida <usd/MTok>
+npm run eval:export -- --email vos@gmail.com [--count 50] [--days 30] [--replace]   # tus mails recientes → evals/classification/mails.local.json
+# etiquetá cada uno a mano: poné en "expectedFolder" la carpeta correcta
+npm run eval:classification -- --model <id-del-modelo> [--language es] --input-price <usd/MTok> --cache-read-price <usd/MTok> --output-price <usd/MTok>
 ```
 
 - El archivo exportado tiene mails reales: está en el `.gitignore` y nunca sale de tu máquina.
@@ -113,5 +118,6 @@ npm run eval:clasificacion -- --modelo <id-del-modelo> --precio-entrada <usd/MTo
 ## Sobre el idioma
 
 La interfaz está en inglés y en español. El código, los comentarios y los commits están en
-español a propósito: es el idioma del autor, y el proyecto también es un camino de
-aprendizaje.
+inglés. Algunas cosas quedan en español a propósito: el prompt del clasificador (solo cambia
+después de una evaluación), los nombres de tablas y columnas de la base, y los resúmenes
+guardados antes del cambio (ver "Deliberately not English" en `CLAUDE.md`).

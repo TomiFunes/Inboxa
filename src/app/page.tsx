@@ -1,18 +1,18 @@
 import { Suspense } from "react";
-import { obtenerTextos } from "@/lib/idioma/servidor";
-import { Esqueleto } from "./esqueleto";
-import { VistaInicio } from "./vista-inicio";
+import { getTexts } from "@/lib/i18n/server";
+import { Skeleton } from "./skeleton";
+import { HomeView } from "./home-view";
 
-// El texto depende del idioma (cookie): va dentro de <Suspense>.
+// The text depends on the language (cookie): it goes inside <Suspense>.
 export default function Home() {
   return (
-    <Suspense fallback={<Esqueleto />}>
-      <Inicio />
+    <Suspense fallback={<Skeleton />}>
+      <HomeContent />
     </Suspense>
   );
 }
 
-async function Inicio() {
-  const textos = await obtenerTextos();
-  return <VistaInicio textos={textos.inicio} />;
+async function HomeContent() {
+  const texts = await getTexts();
+  return <HomeView texts={texts.home} />;
 }

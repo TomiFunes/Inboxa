@@ -1,30 +1,30 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { obtenerSesion } from "@/lib/auth/sesion";
-import { obtenerTextos } from "@/lib/idioma/servidor";
-import { Esqueleto } from "../esqueleto";
-import { AvisoErrorLogin, VistaLogin } from "./vista-login";
+import { getSession } from "@/lib/auth/session";
+import { getTexts } from "@/lib/i18n/server";
+import { Skeleton } from "../skeleton";
+import { LoginErrorNotice, LoginView } from "./login-view";
 
-// Con Cache Components, lo que lee la request (sesión, idioma, searchParams)
-// va dentro de <Suspense>; mientras tanto se ve el esqueleto, sin palabras.
+// With Cache Components, whatever reads the request (session, language, searchParams)
+// goes inside <Suspense>; meanwhile the skeleton shows, with no words.
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
-    <Suspense fallback={<Esqueleto />}>
+    <Suspense fallback={<Skeleton />}>
       <Login searchParams={searchParams} />
     </Suspense>
   );
 }
 
 async function Login({ searchParams }: Pick<PageProps<"/login">, "searchParams">) {
-  // Consulta la base (no solo la cookie): si la sesión venció, te quedás
-  // acá en vez de rebotar entre /login y /panel.
-  if (await obtenerSesion()) {
+  // Queries the database (not just the cookie): if the session expired, you stay
+  // here instead of bouncing between /login and /panel.
+  if (await getSession()) {
     redirect("/panel");
   }
-  const [{ error }, textos] = await Promise.all([searchParams, obtenerTextos()]);
+  const [{ error }, texts] = await Promise.all([searchParams, getTexts()]);
   return (
-    <VistaLogin textos={textos.login}>
-      {error ? <AvisoErrorLogin texto={textos.login.errorGoogle} /> : null}
-    </VistaLogin>
+    <LoginView texts={texts.login}>
+      {error ? <LoginErrorNotice text={texts.login.googleError} /> : null}
+    </LoginView>
   );
 }

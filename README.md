@@ -35,16 +35,21 @@ src/
 ├── app/                 Pages (Next.js App Router): async page + synchronous, testable view
 ├── lib/
 │   ├── auth/            The only place that imports Better Auth (sign-in, sessions, tokens)
-│   ├── correo/          MailConnector contract, in-memory fake, and the Gmail implementation
+│   ├── mail/            MailConnector contract, in-memory fake, and the Gmail implementation
 │   │   └── gmail/       Gmail REST API via fetch (injected in tests)
-│   ├── idioma/          Typed English/Spanish dictionaries and the language selector
+│   ├── ai/              The only place that imports the Anthropic SDK (the classifier)
+│   ├── processing/      Sorts the inbox: folders, classification, moving threads
+│   ├── summary/         The summary email and its history
+│   ├── senders/         Addresses the user marks as personal
+│   ├── evaluation/      Logic of the classifier evaluation scripts
+│   ├── i18n/            Typed English/Spanish dictionaries and the language selector
 │   └── db.ts            Prisma client
 └── proxy.ts             Optimistic session-cookie check
 ```
 
 These boundaries are not just conventions: **ESLint enforces them** (`no-restricted-imports`
-in `eslint.config.mjs`). Importing Gmail code outside `src/lib/correo/`, or Better Auth
-outside `src/lib/auth/`, fails the lint.
+in `eslint.config.mjs`). Importing Gmail code outside `src/lib/mail/`, Better Auth
+outside `src/lib/auth/`, or the Anthropic SDK outside `src/lib/ai/`, fails the lint.
 
 ## Tech stack
 
@@ -87,7 +92,7 @@ npm run dev               # http://localhost:3000
 
 ```bash
 npm test                  # unit and component tests
-npm run test:integracion  # against the real database (needs .env)
+npm run test:integration # against the real database (needs .env)
 npm run lint              # includes the architecture rules
 npm run build             # production build + type check
 ```
@@ -97,9 +102,9 @@ npm run build             # production build + type check
 Before Inboxa runs unattended every morning, the model is chosen with data, not by feel.
 
 ```bash
-npm run eval:exportar -- --email you@gmail.com      # your recent emails → evals/clasificacion/mails.local.json
-# label each one by hand: set "carpetaEsperada" to the right folder
-npm run eval:clasificacion -- --modelo <model-id> --precio-entrada <usd/MTok> --precio-cache-leida <usd/MTok> --precio-salida <usd/MTok>
+npm run eval:export -- --email you@gmail.com [--count 50] [--days 30] [--replace]   # your recent emails → evals/classification/mails.local.json
+# label each one by hand: set "expectedFolder" to the right folder
+npm run eval:classification -- --model <model-id> [--language es] --input-price <usd/MTok> --cache-read-price <usd/MTok> --output-price <usd/MTok>
 ```
 
 - The exported file holds real emails, so it is git-ignored and never leaves your machine.
@@ -111,5 +116,6 @@ npm run eval:clasificacion -- --modelo <model-id> --precio-entrada <usd/MTok> --
 ## A note on language
 
 The interface is available in English and Spanish. The source code, comments and commit
-messages are in Spanish on purpose: it is the author's native language, and the project is
-also a learning journey.
+messages are in English. A few things stay in Spanish on purpose: the classifier prompt
+(it only changes after an evaluation), the database table and column names, and summaries
+saved before the rename (see "Deliberately not English" in `CLAUDE.md`).

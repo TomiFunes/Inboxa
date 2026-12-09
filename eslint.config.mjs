@@ -2,52 +2,52 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
-// Reglas de arquitectura del CLAUDE.md, verificadas por el lint en vez de
-// depender de que alguien se acuerde.
-const soloGmailEnCorreo = {
-  group: ["@/lib/correo/gmail/*", "**/correo/gmail/*"],
+// Architecture rules from CLAUDE.md, checked by the linter instead of
+// relying on someone remembering them.
+const onlyGmailInMail = {
+  group: ["@/lib/mail/gmail/*", "**/mail/gmail/*"],
   message:
-    "El código de Gmail solo se usa dentro de src/lib/correo/. Pedí un MailConnector con obtenerConectorDeCorreo().",
+    "Gmail code is only used inside src/lib/mail/. Ask for a MailConnector with getMailConnector().",
 };
-const soloBetterAuthEnAuth = {
+const onlyBetterAuthInAuth = {
   group: ["better-auth", "better-auth/*"],
   message:
-    "Better Auth solo se importa en src/lib/auth/. Usá verificarSesion() / obtenerSesion() de @/lib/auth/sesion.",
+    "Better Auth is only imported in src/lib/auth/. Use verifySession() / getSession() from @/lib/auth/session.",
 };
-const soloAnthropicEnIA = {
+const onlyAnthropicInAi = {
   group: ["@anthropic-ai/sdk", "@anthropic-ai/sdk/*"],
-  message: "El SDK de Anthropic solo se importa en src/lib/ia/. Usá un Clasificador.",
+  message: "The Anthropic SDK is only imported in src/lib/ai/. Use a Classifier.",
 };
-const prohibir = (...patterns) => ({
+const forbid = (...patterns) => ({
   "no-restricted-imports": ["error", { patterns }],
 });
 
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
-  // Una regla repetida en otro bloque REEMPLAZA a la anterior (no se suman),
-  // por eso cada carpeta tiene su propio bloque con lo que le corresponde.
+  // A rule repeated in another block REPLACES the previous one (they don't add up),
+  // so each folder has its own block with what applies to it.
   {
-    // scripts/ también: las herramientas de evaluación respetan las mismas reglas.
+    // scripts/ too: the evaluation tools follow the same rules.
     files: ["src/**/*.{ts,tsx}", "scripts/**/*.ts"],
-    ignores: ["src/lib/correo/**", "src/lib/auth/**", "src/lib/ia/**"],
-    rules: prohibir(soloGmailEnCorreo, soloBetterAuthEnAuth, soloAnthropicEnIA),
+    ignores: ["src/lib/mail/**", "src/lib/auth/**", "src/lib/ai/**"],
+    rules: forbid(onlyGmailInMail, onlyBetterAuthInAuth, onlyAnthropicInAi),
   },
   {
-    files: ["src/lib/correo/**/*.{ts,tsx}"],
-    rules: prohibir(soloBetterAuthEnAuth, soloAnthropicEnIA),
+    files: ["src/lib/mail/**/*.{ts,tsx}"],
+    rules: forbid(onlyBetterAuthInAuth, onlyAnthropicInAi),
   },
   {
     files: ["src/lib/auth/**/*.{ts,tsx}"],
-    rules: prohibir(soloGmailEnCorreo, soloAnthropicEnIA),
+    rules: forbid(onlyGmailInMail, onlyAnthropicInAi),
   },
   {
-    files: ["src/lib/ia/**/*.{ts,tsx}"],
-    rules: prohibir(soloGmailEnCorreo, soloBetterAuthEnAuth),
+    files: ["src/lib/ai/**/*.{ts,tsx}"],
+    rules: forbid(onlyGmailInMail, onlyBetterAuthInAuth),
   },
-  // Todo texto visible sale de los diccionarios (src/lib/idioma/textos): un
-  // texto escrito directo en el JSX quedaría sin traducir. Bloque propio: no
-  // repite no-restricted-imports, así no reemplaza las reglas de arriba.
+  // All visible text comes from the dictionaries (src/lib/i18n/texts): text
+  // written directly in the JSX would stay untranslated. Its own block: it does
+  // not repeat no-restricted-imports, so it does not replace the rules above.
   {
     files: ["src/app/**/*.tsx"],
     ignores: ["**/*.test.tsx"],
@@ -65,7 +65,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // Cliente de Prisma: código generado, no lo escribimos a mano.
+    // Prisma client: generated code, we don't write it by hand.
     "src/generated/**",
   ]),
 ]);

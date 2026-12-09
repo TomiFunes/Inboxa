@@ -1,16 +1,16 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { textosDe } from "@/lib/idioma/textos";
-import { VistaPanel } from "./vista-panel";
+import { textsFor } from "@/lib/i18n/texts";
+import { PanelView } from "./panel-view";
 
 const signOut = vi.hoisted(() => vi.fn());
 const router = vi.hoisted(() => ({ replace: vi.fn(), refresh: vi.fn() }));
 
-vi.mock("@/lib/auth/cliente", () => ({ authCliente: { signOut } }));
-// useRouter solo funciona dentro de la app de Next; acá lo simulamos.
+vi.mock("@/lib/auth/client", () => ({ authClient: { signOut } }));
+// useRouter only works inside the Next app; here we fake it.
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
-const { panel } = textosDe("en");
+const { panel } = textsFor("en");
 
 beforeEach(() => {
   signOut.mockReset();
@@ -18,26 +18,26 @@ beforeEach(() => {
   router.refresh.mockReset();
 });
 
-describe("VistaPanel", () => {
-  test("saluda por nombre y muestra la hora de entrada", () => {
-    render(<VistaPanel nombre="Tomás" horaEntrada="08:30" textos={panel} />);
+describe("PanelView", () => {
+  test("greets by name and shows the work start time", () => {
+    render(<PanelView name="Tomás" workStartTime="08:30" texts={panel} />);
     expect(
-      screen.getByRole("heading", { level: 1, name: panel.saludo("Tomás") }),
+      screen.getByRole("heading", { level: 1, name: panel.greeting("Tomás") }),
     ).toBeDefined();
-    expect(screen.getByText(panel.resumenListo("08:30"))).toBeDefined();
+    expect(screen.getByText(panel.summaryReady("08:30"))).toBeDefined();
   });
 
-  test("en español saluda en español", () => {
-    render(<VistaPanel nombre="Tomás" horaEntrada="08:30" textos={textosDe("es").panel} />);
+  test("in Spanish it greets in Spanish", () => {
+    render(<PanelView name="Tomás" workStartTime="08:30" texts={textsFor("es").panel} />);
     expect(screen.getByRole("heading", { level: 1, name: "Hola, Tomás" })).toBeDefined();
     expect(screen.getByText(/antes de las 08:30/)).toBeDefined();
   });
 
-  test("cerrar sesión borra la sesión y vuelve a /login", async () => {
+  test("signing out deletes the session and goes back to /login", async () => {
     signOut.mockResolvedValue({ data: { success: true } });
-    render(<VistaPanel nombre="Tomás" horaEntrada="09:00" textos={panel} />);
+    render(<PanelView name="Tomás" workStartTime="09:00" texts={panel} />);
 
-    fireEvent.click(screen.getByRole("button", { name: panel.cerrarSesion }));
+    fireEvent.click(screen.getByRole("button", { name: panel.signOut }));
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/login"));
     expect(signOut).toHaveBeenCalledOnce();

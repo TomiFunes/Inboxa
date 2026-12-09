@@ -1,110 +1,110 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { betterAuth } from "better-auth";
 import { testUtils } from "better-auth/plugins";
-import { configuracionAuth, obtenerAuth } from "@/lib/auth/auth";
-import { obtenerDb } from "@/lib/db";
+import { authConfig, getAuth } from "@/lib/auth/auth";
+import { getDb } from "@/lib/db";
 
-// Instancia SOLO para tests: misma configuración que la app + testUtils,
-// que permite crear sesiones sin pasar por Google. Nunca va en producción.
-const authDeTest = betterAuth({
-  ...configuracionAuth(),
+// Instance ONLY for tests: same configuration as the app + testUtils,
+// which creates sessions without going through Google. Never in production.
+const testAuth = betterAuth({
+  ...authConfig(),
   plugins: [testUtils()],
 });
 
-const db = obtenerDb();
+const db = getDb();
 const email = `auth-${Date.now()}@inboxa.test`;
-let usuarioId: string;
+let userId: string;
 
 beforeAll(async () => {
-  const { test: ayuda } = await authDeTest.$context;
-  const guardado = await ayuda.saveUser(
-    ayuda.createUser({ email, name: "Ada Test" }),
+  const { test: helpers } = await testAuth.$context;
+  const saved = await helpers.saveUser(
+    helpers.createUser({ email, name: "Ada Test" }),
   );
-  usuarioId = guardado.id;
+  userId = saved.id;
 });
 
 afterAll(async () => {
-  // onDelete: Cascade borra también sus sesiones y cuentas.
-  await db.usuario.deleteMany({ where: { email } });
+  // onDelete: Cascade also deletes their sessions and accounts.
+  await db.user.deleteMany({ where: { email } });
 });
 
-async function iniciarSesion() {
-  const { test: ayuda } = await authDeTest.$context;
-  return ayuda.login({ userId: usuarioId });
+async function signInTestUser() {
+  const { test: helpers } = await testAuth.$context;
+  return helpers.login({ userId: userId });
 }
 
-describe("autenticación (integración)", () => {
-  test("el usuario se guarda en nuestra tabla con los valores por defecto", async () => {
-    const fila = await db.usuario.findUniqueOrThrow({ where: { email } });
-    expect(fila.nombre).toBe("Ada Test");
-    expect(fila.horaEntrada).toBe("09:00");
-    expect(fila.zonaHoraria).toBe("America/Argentina/Buenos_Aires");
+describe("authentication (integration)", () => {
+  test("the user is saved in our table with the default values", async () => {
+    const row = await db.user.findUniqueOrThrow({ where: { email } });
+    expect(row.name).toBe("Ada Test");
+    expect(row.workStartTime).toBe("09:00");
+    expect(row.timeZone).toBe("America/Argentina/Buenos_Aires");
   });
 
-  test("la app reconoce una sesión válida", async () => {
-    const { headers } = await iniciarSesion();
+  test("the app recognizes a valid session", async () => {
+    const { headers } = await signInTestUser();
 
-    const sesion = await obtenerAuth().api.getSession({ headers });
+    const session = await getAuth().api.getSession({ headers });
 
-    expect(sesion?.user.email).toBe(email);
-    expect(sesion?.user.name).toBe("Ada Test");
-    expect(sesion?.user.horaEntrada).toBe("09:00");
+    expect(session?.user.email).toBe(email);
+    expect(session?.user.name).toBe("Ada Test");
+    expect(session?.user.workStartTime).toBe("09:00");
   });
 
-  test("la sesión expone el idioma del perfil", async () => {
-    const { headers } = await iniciarSesion();
+  test("the session exposes the profile language", async () => {
+    const { headers } = await signInTestUser();
 
-    const sesion = await obtenerAuth().api.getSession({ headers });
+    const session = await getAuth().api.getSession({ headers });
 
-    expect(sesion?.user.idioma).toBe("en");
+    expect(session?.user.language).toBe("en");
   });
 
-  test("al crear una sesión, el hook copia la cookie de idioma al perfil", async () => {
-    // testUtils crea sesiones sin una request real (el hook recibe contexto
-    // null), así que se llama al hook con un contexto que trae la cookie.
-    const despues = configuracionAuth().databaseHooks.session.create.after;
-    const contexto = { getCookie: (nombre: string) => (nombre === "inboxa-idioma" ? "es" : null) };
+  test("creating a session, the hook copies the language cookie to the profile", async () => {
+    // testUtils creates sessions without a real request (the hook gets a null
+    // context), so the hook is called with a context that carries the cookie.
+    const afterHook = authConfig().databaseHooks.session.create.after;
+    const context = { getCookie: (name: string) => (name === "inboxa-language" ? "es" : null) };
 
-    await despues(
-      { userId: usuarioId } as Parameters<typeof despues>[0],
-      contexto as unknown as Parameters<typeof despues>[1],
+    await afterHook(
+      { userId: userId } as Parameters<typeof afterHook>[0],
+      context as unknown as Parameters<typeof afterHook>[1],
     );
 
-    const fila = await db.usuario.findUniqueOrThrow({ where: { id: usuarioId } });
-    expect(fila.idioma).toBe("es");
-    await db.usuario.update({ where: { id: usuarioId }, data: { idioma: "en" } });
+    const row = await db.user.findUniqueOrThrow({ where: { id: userId } });
+    expect(row.language).toBe("es");
+    await db.user.update({ where: { id: userId }, data: { language: "en" } });
   });
 
-  test("el hook sin contexto no falla ni cambia nada", async () => {
-    const despues = configuracionAuth().databaseHooks.session.create.after;
+  test("the hook without context neither fails nor changes anything", async () => {
+    const afterHook = authConfig().databaseHooks.session.create.after;
     await expect(
-      despues({ userId: usuarioId } as Parameters<typeof despues>[0], null),
+      afterHook({ userId: userId } as Parameters<typeof afterHook>[0], null),
     ).resolves.toBeUndefined();
   });
 
-  test("una sesión vencida no sirve", async () => {
-    const { headers, token } = await iniciarSesion();
-    await db.sesion.update({
+  test("an expired session does not work", async () => {
+    const { headers, token } = await signInTestUser();
+    await db.session.update({
       where: { token },
       data: { expiresAt: new Date(Date.now() - 60_000) },
     });
 
-    const sesion = await obtenerAuth().api.getSession({ headers });
+    const session = await getAuth().api.getSession({ headers });
 
-    expect(sesion).toBeNull();
+    expect(session).toBeNull();
   });
 
-  test("cerrar sesión la borra de la base", async () => {
-    const { headers, token } = await iniciarSesion();
+  test("signing out deletes it from the database", async () => {
+    const { headers, token } = await signInTestUser();
 
-    await obtenerAuth().api.signOut({ headers });
+    await getAuth().api.signOut({ headers });
 
-    expect(await db.sesion.findUnique({ where: { token } })).toBeNull();
-    expect(await obtenerAuth().api.getSession({ headers })).toBeNull();
+    expect(await db.session.findUnique({ where: { token } })).toBeNull();
+    expect(await getAuth().api.getSession({ headers })).toBeNull();
   });
 
-  test("sin cookie no hay sesión", async () => {
-    const sesion = await obtenerAuth().api.getSession({ headers: new Headers() });
-    expect(sesion).toBeNull();
+  test("no cookie, no session", async () => {
+    const session = await getAuth().api.getSession({ headers: new Headers() });
+    expect(session).toBeNull();
   });
 });

@@ -1,71 +1,71 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { textosDe } from "@/lib/idioma/textos";
-import { AvisoErrorLogin, VistaLogin } from "./vista-login";
+import { textsFor } from "@/lib/i18n/texts";
+import { LoginErrorNotice, LoginView } from "./login-view";
 
-// Simulamos el cliente de Better Auth: en un test no queremos ir a Google.
+// We fake the Better Auth client: a test must not go to Google.
 const signInSocial = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/auth/cliente", () => ({
-  authCliente: { signIn: { social: signInSocial } },
+vi.mock("@/lib/auth/client", () => ({
+  authClient: { signIn: { social: signInSocial } },
 }));
 
-const { login } = textosDe("en");
+const { login } = textsFor("en");
 
 beforeEach(() => {
   signInSocial.mockReset();
 });
 
-describe("VistaLogin", () => {
-  test("muestra el título y el botón de Google", () => {
-    render(<VistaLogin textos={login} />);
+describe("LoginView", () => {
+  test("shows the title and the Google button", () => {
+    render(<LoginView texts={login} />);
     expect(
-      screen.getByRole("heading", { level: 1, name: login.titulo }),
+      screen.getByRole("heading", { level: 1, name: login.title }),
     ).toBeDefined();
     expect(
-      screen.getByRole("button", { name: login.continuarConGoogle }),
+      screen.getByRole("button", { name: login.continueWithGoogle }),
     ).toBeDefined();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  test("en español muestra los textos en español", () => {
-    render(<VistaLogin textos={textosDe("es").login} />);
+  test("in Spanish it shows the texts in Spanish", () => {
+    render(<LoginView texts={textsFor("es").login} />);
     expect(
       screen.getByRole("heading", { level: 1, name: "Entrar a Inboxa" }),
     ).toBeDefined();
     expect(screen.getByRole("button", { name: "Continuar con Google" })).toBeDefined();
   });
 
-  test("avisa si Google devolvió un error", () => {
+  test("warns if Google returned an error", () => {
     render(
-      <VistaLogin textos={login}>
-        <AvisoErrorLogin texto={login.errorGoogle} />
-      </VistaLogin>,
+      <LoginView texts={login}>
+        <LoginErrorNotice text={login.googleError} />
+      </LoginView>,
     );
-    expect(screen.getByRole("alert").textContent).toBe(login.errorGoogle);
+    expect(screen.getByRole("alert").textContent).toBe(login.googleError);
   });
 
-  test("el botón inicia el login con Google y vuelve al panel", () => {
-    signInSocial.mockReturnValue(new Promise(() => {})); // queda redirigiendo
-    render(<VistaLogin textos={login} />);
+  test("the button starts the Google login and comes back to the panel", () => {
+    signInSocial.mockReturnValue(new Promise(() => {})); // still redirecting
+    render(<LoginView texts={login} />);
 
-    fireEvent.click(screen.getByRole("button", { name: login.continuarConGoogle }));
+    fireEvent.click(screen.getByRole("button", { name: login.continueWithGoogle }));
 
     expect(signInSocial).toHaveBeenCalledWith(
       expect.objectContaining({ provider: "google", callbackURL: "/panel" }),
     );
-    // Mientras redirige, el botón se deshabilita para evitar doble clic.
-    const boton = screen.getByRole("button", { name: login.redirigiendo });
-    expect((boton as HTMLButtonElement).disabled).toBe(true);
+    // While it redirects, the button is disabled to avoid a double click.
+    const button = screen.getByRole("button", { name: login.redirecting });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
   });
 
-  test("si falla, muestra el error y reactiva el botón", async () => {
-    signInSocial.mockResolvedValue({ error: { message: "falló" } });
-    render(<VistaLogin textos={login} />);
+  test("if it fails, it shows the error and enables the button again", async () => {
+    signInSocial.mockResolvedValue({ error: { message: "failed" } });
+    render(<LoginView texts={login} />);
 
-    fireEvent.click(screen.getByRole("button", { name: login.continuarConGoogle }));
+    fireEvent.click(screen.getByRole("button", { name: login.continueWithGoogle }));
 
-    expect((await screen.findByRole("alert")).textContent).toBe(login.noPudimosConectar);
-    const boton = screen.getByRole("button", { name: login.continuarConGoogle });
-    expect((boton as HTMLButtonElement).disabled).toBe(false);
+    expect((await screen.findByRole("alert")).textContent).toBe(login.couldNotConnect);
+    const button = screen.getByRole("button", { name: login.continueWithGoogle });
+    expect((button as HTMLButtonElement).disabled).toBe(false);
   });
 });

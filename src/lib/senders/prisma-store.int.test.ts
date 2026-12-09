@@ -1,26 +1,26 @@
 import { afterEach } from "vitest";
-import { obtenerDb } from "@/lib/db";
-import { AlmacenRemitentesPrisma } from "./prisma-store";
-import { contratoDeAlmacenRemitentes } from "./store-contract";
+import { getDb } from "@/lib/db";
+import { PrismaSenderStore } from "./prisma-store";
+import { senderStoreContract } from "./store-contract";
 
-const db = obtenerDb();
-const usuarios: string[] = [];
+const db = getDb();
+const users: string[] = [];
 
 // Al borrar el usuario, la cascada borra sus remitentes.
 afterEach(async () => {
-  await db.usuario.deleteMany({ where: { id: { in: usuarios.splice(0) } } });
+  await db.user.deleteMany({ where: { id: { in: users.splice(0) } } });
 });
 
-async function crearUsuario() {
-  const usuario = await db.usuario.create({
-    data: { email: `test-${crypto.randomUUID()}@inboxa.test`, nombre: "Ada Test" },
+async function createTestUser() {
+  const user = await db.user.create({
+    data: { email: `test-${crypto.randomUUID()}@inboxa.test`, name: "Ada Test" },
   });
-  usuarios.push(usuario.id);
-  return usuario.id;
+  users.push(user.id);
+  return user.id;
 }
 
-contratoDeAlmacenRemitentes("Prisma", async (opciones) => ({
-  almacen: new AlmacenRemitentesPrisma(db, opciones),
-  usuarioId: await crearUsuario(),
-  otroUsuarioId: await crearUsuario(),
+senderStoreContract("Prisma", async (options) => ({
+  store: new PrismaSenderStore(db, options),
+  userId: await createTestUser(),
+  otherUserId: await createTestUser(),
 }));

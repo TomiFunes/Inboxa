@@ -1,104 +1,104 @@
-import { localeDeFechas, type Idioma } from "@/lib/i18n/languages";
-import { textosDe } from "@/lib/i18n/texts";
-import { CARPETAS_POR_DEFECTO } from "@/lib/processing/folders";
-import type { ContenidoResumen, LineaResumen } from "./store";
-import { escaparHtml } from "./html";
+import { dateLocale, type Language } from "@/lib/i18n/languages";
+import { textsFor } from "@/lib/i18n/texts";
+import { DEFAULT_FOLDERS } from "@/lib/processing/folders";
+import type { SummaryContent, SummaryLine } from "./store";
+import { escapeHtml } from "./html";
 
-export type ResumenArmado = { asunto: string; texto: string; html: string };
+export type BuiltSummary = { subject: string; text: string; html: string };
 
 /** Nombre de la etiqueta de Gmail donde quedan los resúmenes. */
-export function nombreEtiquetaResumenes(idioma: Idioma): string {
-  return `Inboxa/${textosDe(idioma).resumen.etiqueta}`;
+export function summariesLabelName(language: Language): string {
+  return `Inboxa/${textsFor(language).summary.label}`;
 }
 
 /** "8 dic" / "Dec 8". `fecha` ya es el día local: se formatea sin zona. */
-export function fechaCorta(fecha: string, idioma: Idioma): string {
-  return new Intl.DateTimeFormat(localeDeFechas(idioma), {
+export function shortDate(date: string, language: Language): string {
+  return new Intl.DateTimeFormat(dateLocale(language), {
     day: "numeric",
     month: "short",
     timeZone: "UTC",
-  }).format(new Date(`${fecha}T12:00:00Z`));
+  }).format(new Date(`${date}T12:00:00Z`));
 }
 
 /** "Ana López — aprobar el presupuesto (viernes)". Si no pide nada, el asunto. */
-export function textoDeLinea(linea: LineaResumen): string {
-  const pide = linea.quePide || linea.asunto;
-  const plazo = linea.plazo ? ` (${linea.plazo})` : "";
-  return `${linea.remitente} — ${pide}${plazo}`;
+export function lineText(line: SummaryLine): string {
+  const asks = line.ask || line.subject;
+  const deadline = line.deadline ? ` (${line.deadline})` : "";
+  return `${line.sender} — ${asks}${deadline}`;
 }
 
 /** "14 Notificaciones · 9 Newsletters", en el orden de las carpetas. */
-export function textoDeOrdenados(contenido: ContenidoResumen, idioma: Idioma): string {
-  const nombres = textosDe(idioma).carpetas;
-  return CARPETAS_POR_DEFECTO.filter((c) => contenido.ordenados[c.clave])
-    .map((c) => `${contenido.ordenados[c.clave]} ${nombres[c.clave]}`)
+export function sortedText(content: SummaryContent, language: Language): string {
+  const names = textsFor(language).folders;
+  return DEFAULT_FOLDERS.filter((c) => content.sorted[c.key])
+    .map((c) => `${content.sorted[c.key]} ${names[c.key]}`)
     .join(" · ");
 }
 
-type Seccion = { titulo: string; lineas: LineaResumen[] } | { titulo: string; resumen: string };
+type Section = { title: string; lines: SummaryLine[] } | { title: string; summary: string };
 
 /** Las secciones con contenido, en orden. Si no hay nada urgente, lo dice. */
-function secciones(contenido: ContenidoResumen, idioma: Idioma): Seccion[] {
-  const t = textosDe(idioma).resumen;
-  const resultado: Seccion[] = [];
-  if (contenido.requiereAccion.length > 0) {
-    resultado.push({ titulo: t.requiereAccion, lineas: contenido.requiereAccion });
+function sections(content: SummaryContent, language: Language): Section[] {
+  const t = textsFor(language).summary;
+  const result: Section[] = [];
+  if (content.actionRequired.length > 0) {
+    result.push({ title: t.actionRequired, lines: content.actionRequired });
   }
-  if (contenido.porResponder.length > 0) {
-    resultado.push({ titulo: t.porResponder, lineas: contenido.porResponder });
+  if (content.toReply.length > 0) {
+    result.push({ title: t.toReply, lines: content.toReply });
   }
-  const ordenados = textoDeOrdenados(contenido, idioma);
-  if (ordenados) resultado.push({ titulo: t.ordenados, resumen: ordenados });
-  if (contenido.dudosos.length > 0) {
-    resultado.push({ titulo: t.dudosos, lineas: contenido.dudosos });
+  const sorted = sortedText(content, language);
+  if (sorted) result.push({ title: t.sorted, summary: sorted });
+  if (content.uncertain.length > 0) {
+    result.push({ title: t.uncertain, lines: content.uncertain });
   }
-  return resultado;
+  return result;
 }
 
 /** Arma el mail del resumen: asunto, versión en texto y versión en HTML. */
-export function armarResumen(
-  contenido: ContenidoResumen,
-  idioma: Idioma,
-  fecha: string,
-): ResumenArmado {
-  const t = textosDe(idioma).resumen;
-  const dia = fechaCorta(fecha, idioma);
-  const urgentes = contenido.requiereAccion.length;
-  const asunto = urgentes > 0 ? t.asunto(urgentes, dia) : t.asuntoSinUrgentes(dia);
-  const nadaUrgente =
-    contenido.requiereAccion.length === 0 && contenido.porResponder.length === 0;
-  const partes = secciones(contenido, idioma);
+export function buildSummary(
+  content: SummaryContent,
+  language: Language,
+  date: string,
+): BuiltSummary {
+  const t = textsFor(language).summary;
+  const day = shortDate(date, language);
+  const urgent = content.actionRequired.length;
+  const subject = urgent > 0 ? t.subject(urgent, day) : t.subjectNothingUrgent(day);
+  const nothingUrgent =
+    content.actionRequired.length === 0 && content.toReply.length === 0;
+  const parts = sections(content, language);
 
-  const texto = [
-    ...(nadaUrgente ? [t.nadaUrgente, ""] : []),
-    ...partes.flatMap((s) => [
-      s.titulo,
-      ...("lineas" in s
-        ? s.lineas.flatMap((l) => [`• ${textoDeLinea(l)}`, `  ${l.enlace}`])
-        : [s.resumen]),
+  const text = [
+    ...(nothingUrgent ? [t.nothingUrgent, ""] : []),
+    ...parts.flatMap((s) => [
+      s.title,
+      ...("lines" in s
+        ? s.lines.flatMap((l) => [`• ${lineText(l)}`, `  ${l.link}`])
+        : [s.summary]),
       "",
     ]),
   ].join("\n");
 
   // Estilos en línea: algunos clientes de correo ignoran <style>.
-  const estiloTitulo =
+  const titleStyle =
     "margin:24px 0 8px;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:#52525b;";
   const html = [
     '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#18181b;max-width:600px;">',
-    ...(nadaUrgente ? [`<p style="margin:0 0 8px;">${escaparHtml(t.nadaUrgente)}</p>`] : []),
-    ...partes.flatMap((s) => [
-      `<h2 style="${estiloTitulo}">${escaparHtml(s.titulo)}</h2>`,
-      "lineas" in s
-        ? `<ul style="margin:0;padding-left:20px;">${s.lineas
+    ...(nothingUrgent ? [`<p style="margin:0 0 8px;">${escapeHtml(t.nothingUrgent)}</p>`] : []),
+    ...parts.flatMap((s) => [
+      `<h2 style="${titleStyle}">${escapeHtml(s.title)}</h2>`,
+      "lines" in s
+        ? `<ul style="margin:0;padding-left:20px;">${s.lines
             .map(
               (l) =>
-                `<li style="margin:4px 0;">${escaparHtml(textoDeLinea(l))} <a href="${escaparHtml(l.enlace)}" style="color:#2563eb;">${escaparHtml(t.abrir)}</a></li>`,
+                `<li style="margin:4px 0;">${escapeHtml(lineText(l))} <a href="${escapeHtml(l.link)}" style="color:#2563eb;">${escapeHtml(t.open)}</a></li>`,
             )
             .join("")}</ul>`
-        : `<p style="margin:0;">${escaparHtml(s.resumen)}</p>`,
+        : `<p style="margin:0;">${escapeHtml(s.summary)}</p>`,
     ]),
     "</div>",
   ].join("\n");
 
-  return { asunto, texto, html };
+  return { subject, text, html };
 }

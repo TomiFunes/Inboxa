@@ -1,71 +1,71 @@
-import type { Clasificacion } from "@/lib/ai/classifier";
-import type { ConsumoTokens } from "@/lib/ai/claude-classifier";
-import { CARPETAS_POR_DEFECTO, type ClaveCarpeta } from "@/lib/processing/folders";
-import type { CasoEtiquetado } from "./eval-file";
+import type { Classification } from "@/lib/ai/classifier";
+import type { TokenUsage } from "@/lib/ai/claude-classifier";
+import { DEFAULT_FOLDERS, type FolderKey } from "@/lib/processing/folders";
+import type { LabeledCase } from "./eval-file";
 
-export type ResultadoCaso = {
-  caso: CasoEtiquetado;
+export type CaseResult = {
+  evalCase: LabeledCase;
   /** null = la llamada a la API falló (no es un error del modelo). */
-  obtenido: Clasificacion | null;
+  got: Classification | null;
 };
 
-export type Metricas = {
+export type Metrics = {
   /** Casos que el modelo llegó a clasificar (sin los fallidos). */
   total: number;
-  fallidos: number;
-  aciertos: number;
-  porCarpeta: Partial<Record<ClaveCarpeta, { total: number; aciertos: number }>>;
+  failed: number;
+  hits: number;
+  byFolder: Partial<Record<FolderKey, { total: number; hits: number }>>;
   /** Confianza distinta de "alta": en el producto quedan en la bandeja. */
-  dudosos: number;
+  uncertain: number;
   /**
    * Debían quedar en la bandeja (requiere_accion, personal) y la IA los habría
    * sacado: el peor error, porque esconde un mail importante.
    */
-  movidosPorError: ResultadoCaso[];
+  wronglyMoved: CaseResult[];
   /** Lo que el producto sacaría de la bandeja: confianza alta en una carpeta que no se queda en ella. */
-  conConfianzaAlta: number;
-  aciertosConConfianzaAlta: number;
+  withHighConfidence: number;
+  hitsWithHighConfidence: number;
   /** Carpeta distinta de la esperada, para revisar uno por uno. */
-  errores: ResultadoCaso[];
+  errors: CaseResult[];
 };
 
-export function calcularMetricas(resultados: ResultadoCaso[]): Metricas {
-  const m: Metricas = {
+export function computeMetrics(results: CaseResult[]): Metrics {
+  const m: Metrics = {
     total: 0,
-    fallidos: 0,
-    aciertos: 0,
-    porCarpeta: {},
-    dudosos: 0,
-    movidosPorError: [],
-    conConfianzaAlta: 0,
-    aciertosConConfianzaAlta: 0,
-    errores: [],
+    failed: 0,
+    hits: 0,
+    byFolder: {},
+    uncertain: 0,
+    wronglyMoved: [],
+    withHighConfidence: 0,
+    hitsWithHighConfidence: 0,
+    errors: [],
   };
-  for (const r of resultados) {
-    if (r.obtenido === null) {
-      m.fallidos++;
+  for (const r of results) {
+    if (r.got === null) {
+      m.failed++;
       continue;
     }
-    const esperada = r.caso.carpetaEsperada;
-    const acierto = r.obtenido.carpeta === esperada;
-    const alta = r.obtenido.confianza === "alta";
-    const saleDeLaBandeja = alta && seMueve(r.obtenido.carpeta);
-    const deLaCarpeta = (m.porCarpeta[esperada] ??= { total: 0, aciertos: 0 });
+    const expected = r.evalCase.expectedFolder;
+    const hit = r.got.folder === expected;
+    const isHigh = r.got.confidence === "alta";
+    const leavesInbox = isHigh && folderMoves(r.got.folder);
+    const folderStats = (m.byFolder[expected] ??= { total: 0, hits: 0 });
 
     m.total++;
-    deLaCarpeta.total++;
-    if (acierto) {
-      m.aciertos++;
-      deLaCarpeta.aciertos++;
+    folderStats.total++;
+    if (hit) {
+      m.hits++;
+      folderStats.hits++;
     } else {
-      m.errores.push(r);
+      m.errors.push(r);
     }
-    if (!alta) m.dudosos++;
-    if (saleDeLaBandeja) {
-      m.conConfianzaAlta++;
-      if (acierto) m.aciertosConConfianzaAlta++;
+    if (!isHigh) m.uncertain++;
+    if (leavesInbox) {
+      m.withHighConfidence++;
+      if (hit) m.hitsWithHighConfidence++;
     }
-    if (!seMueve(esperada) && !acierto && saleDeLaBandeja) m.movidosPorError.push(r);
+    if (!folderMoves(expected) && !hit && leavesInbox) m.wronglyMoved.push(r);
   }
   return m;
 }
@@ -74,9 +74,9 @@ export function calcularMetricas(resultados: ResultadoCaso[]): Metricas {
  * La misma regla que el producto (decidirAccion): solo sale de la bandeja lo
  * que tiene carpeta y esa carpeta no se queda en la bandeja.
  */
-function seMueve(carpeta: string | null): boolean {
-  const definicion = CARPETAS_POR_DEFECTO.find((c) => c.clave === carpeta);
-  return definicion !== undefined && !definicion.quedaEnBandeja;
+function folderMoves(folder: string | null): boolean {
+  const definition = DEFAULT_FOLDERS.find((c) => c.key === folder);
+  return definition !== undefined && !definition.staysInInbox;
 }
 
 /**
@@ -84,18 +84,18 @@ function seMueve(carpeta: string | null): boolean {
  * la entrada en todos los modelos. Leerla tiene un precio propio por modelo:
  * por eso llega como argumento.
  */
-const CACHE_ESCRITA = 1.25;
+const CACHE_WRITE = 1.25;
 
 /** Costo en USD; los precios son por millón de tokens. */
-export function costoEnDolares(
-  consumo: ConsumoTokens,
-  precios: { entrada: number; cacheLeida: number; salida: number },
+export function costInDollars(
+  tokenUsage: TokenUsage,
+  prices: { input: number; cacheRead: number; output: number },
 ): number {
   return (
-    (consumo.entrada * precios.entrada +
-      consumo.cacheLeida * precios.cacheLeida +
-      consumo.cacheEscrita * CACHE_ESCRITA * precios.entrada +
-      consumo.salida * precios.salida) /
+    (tokenUsage.input * prices.input +
+      tokenUsage.cacheRead * prices.cacheRead +
+      tokenUsage.cacheWrite * CACHE_WRITE * prices.input +
+      tokenUsage.output * prices.output) /
     1_000_000
   );
 }

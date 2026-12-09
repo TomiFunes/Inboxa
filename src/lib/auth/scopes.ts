@@ -5,9 +5,9 @@
  * Leer, etiquetar y mover mails. No permite enviar ni borrar definitivamente:
  * es el permiso más chico que alcanza para clasificar el correo.
  */
-export const PERMISO_GMAIL = "https://www.googleapis.com/auth/gmail.modify";
+export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.modify";
 
 /** ¿La lista de permisos guardada (separada por comas o espacios) incluye Gmail? */
-export function incluyePermisoGmail(scope: string | null | undefined): boolean {
-  return (scope ?? "").split(/[\s,]+/).includes(PERMISO_GMAIL);
+export function includesGmailScope(scope: string | null | undefined): boolean {
+  return (scope ?? "").split(/[\s,]+/).includes(GMAIL_SCOPE);
 }

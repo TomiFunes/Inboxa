@@ -1,86 +1,86 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { textosDe } from "@/lib/i18n/texts";
+import { textsFor } from "@/lib/i18n/texts";
 
-const sesion = vi.hoisted(() => ({ verificarSesion: vi.fn() }));
-const idioma = vi.hoisted(() => ({ obtenerIdioma: vi.fn() }));
+const session = vi.hoisted(() => ({ verifySession: vi.fn() }));
+const language = vi.hoisted(() => ({ getLanguage: vi.fn() }));
 const cache = vi.hoisted(() => ({ refresh: vi.fn() }));
-const almacen = vi.hoisted(() => ({ agregar: vi.fn(), quitar: vi.fn() }));
+const store = vi.hoisted(() => ({ add: vi.fn(), remove: vi.fn() }));
 
-vi.mock("@/lib/auth/session", () => sesion);
-vi.mock("@/lib/i18n/server", () => idioma);
+vi.mock("@/lib/auth/session", () => session);
+vi.mock("@/lib/i18n/server", () => language);
 vi.mock("next/cache", () => cache);
 vi.mock("@/lib/senders/prisma-store", () => ({
-  AlmacenRemitentesPrisma: class {
-    agregar = almacen.agregar;
-    quitar = almacen.quitar;
+  PrismaSenderStore: class {
+    add = store.add;
+    remove = store.remove;
   },
 }));
 
-const { agregarRemitente, quitarRemitente } = await import("./sender-actions");
+const { addSender, removeSender } = await import("./sender-actions");
 
-const formulario = (email: string) => {
+const formWith = (email: string) => {
   const form = new FormData();
   form.set("email", email);
   return form;
 };
-const inicial = { estado: "inicial" } as const;
+const initial = { status: "inicial" } as const;
 
 describe("acciones de remitentes personales", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    sesion.verificarSesion.mockResolvedValue({ user: { id: "u1" } });
-    idioma.obtenerIdioma.mockResolvedValue("en");
+    session.verifySession.mockResolvedValue({ user: { id: "u1" } });
+    language.getLanguage.mockResolvedValue("en");
   });
 
   it("agrega la dirección normalizada para el usuario de la sesión", async () => {
-    almacen.agregar.mockResolvedValue("agregado");
-    expect(await agregarRemitente(inicial, formulario(" Mili@Gmail.com "))).toEqual({ estado: "ok" });
-    expect(almacen.agregar).toHaveBeenCalledWith("u1", "mili@gmail.com");
+    store.add.mockResolvedValue("agregado");
+    expect(await addSender(initial, formWith(" Mili@Gmail.com "))).toEqual({ status: "ok" });
+    expect(store.add).toHaveBeenCalledWith("u1", "mili@gmail.com");
     expect(cache.refresh).toHaveBeenCalled();
   });
 
   it("uno repetido no es un error", async () => {
-    almacen.agregar.mockResolvedValue("ya-estaba");
-    expect(await agregarRemitente(inicial, formulario("mili@gmail.com"))).toEqual({ estado: "ok" });
+    store.add.mockResolvedValue("ya-estaba");
+    expect(await addSender(initial, formWith("mili@gmail.com"))).toEqual({ status: "ok" });
   });
 
   it("un email inválido da error y no guarda nada", async () => {
-    expect(await agregarRemitente(inicial, formulario("no-es-mail"))).toEqual({
-      estado: "error",
-      mensaje: textosDe("en").remitentes.emailInvalido,
+    expect(await addSender(initial, formWith("no-es-mail"))).toEqual({
+      status: "error",
+      message: textsFor("en").senders.invalidEmail,
     });
-    expect(almacen.agregar).not.toHaveBeenCalled();
+    expect(store.add).not.toHaveBeenCalled();
   });
 
   it("sin campo email también da error", async () => {
-    expect(await agregarRemitente(inicial, new FormData())).toMatchObject({ estado: "error" });
+    expect(await addSender(initial, new FormData())).toMatchObject({ status: "error" });
   });
 
   it("al llegar al tope avisa en el idioma de la interfaz", async () => {
-    idioma.obtenerIdioma.mockResolvedValue("es");
-    almacen.agregar.mockResolvedValue("tope");
-    expect(await agregarRemitente(inicial, formulario("a@b.com"))).toEqual({
-      estado: "error",
-      mensaje: textosDe("es").remitentes.tope,
+    language.getLanguage.mockResolvedValue("es");
+    store.add.mockResolvedValue("tope");
+    expect(await addSender(initial, formWith("a@b.com"))).toEqual({
+      status: "error",
+      message: textsFor("es").senders.limit,
     });
   });
 
   it("quitar usa el usuario de la sesión", async () => {
-    await quitarRemitente("r1");
-    expect(almacen.quitar).toHaveBeenCalledWith("u1", "r1");
+    await removeSender("r1");
+    expect(store.remove).toHaveBeenCalledWith("u1", "r1");
     expect(cache.refresh).toHaveBeenCalled();
   });
 
   it("quitar ignora un id que no es texto (no llega a la base)", async () => {
-    await quitarRemitente({ not: "" } as unknown as string);
-    expect(almacen.quitar).not.toHaveBeenCalled();
+    await removeSender({ not: "" } as unknown as string);
+    expect(store.remove).not.toHaveBeenCalled();
   });
 
   it("sin sesión no toca nada", async () => {
-    sesion.verificarSesion.mockRejectedValue(new Error("sin sesión"));
-    await expect(agregarRemitente(inicial, formulario("a@b.com"))).rejects.toThrow();
-    await expect(quitarRemitente("r1")).rejects.toThrow();
-    expect(almacen.agregar).not.toHaveBeenCalled();
-    expect(almacen.quitar).not.toHaveBeenCalled();
+    session.verifySession.mockRejectedValue(new Error("sin sesión"));
+    await expect(addSender(initial, formWith("a@b.com"))).rejects.toThrow();
+    await expect(removeSender("r1")).rejects.toThrow();
+    expect(store.add).not.toHaveBeenCalled();
+    expect(store.remove).not.toHaveBeenCalled();
   });
 });

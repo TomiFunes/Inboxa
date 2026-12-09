@@ -1,46 +1,46 @@
 /** Cuántas direcciones personales puede marcar cada usuario. */
-export const MAX_REMITENTES_PERSONALES = 200;
+export const MAX_PERSONAL_SENDERS = 200;
 
-export type RemitentePersonal = { id: string; email: string };
+export type PersonalSender = { id: string; email: string };
 
-export type ResultadoAgregar = "agregado" | "ya-estaba" | "tope";
+export type AddResult = "agregado" | "ya-estaba" | "tope";
 
 /** Las direcciones que el usuario marcó como personales. Los emails llegan ya normalizados. */
-export interface AlmacenRemitentes {
+export interface SenderStore {
   /** Ordenadas por email. */
-  listar(usuarioId: string): Promise<RemitentePersonal[]>;
-  agregar(usuarioId: string, email: string): Promise<ResultadoAgregar>;
+  list(userId: string): Promise<PersonalSender[]>;
+  add(userId: string, email: string): Promise<AddResult>;
   /** Solo borra si el id es de ese usuario. */
-  quitar(usuarioId: string, id: string): Promise<void>;
+  remove(userId: string, id: string): Promise<void>;
 }
 
-type Fila = RemitentePersonal & { usuarioId: string };
+type Row = PersonalSender & { userId: string };
 
 /** Doble en memoria para los tests: cumple el mismo contrato que AlmacenRemitentesPrisma. */
-export class AlmacenRemitentesEnMemoria implements AlmacenRemitentes {
-  private filas: Fila[] = [];
-  private readonly tope: number;
+export class InMemorySenderStore implements SenderStore {
+  private rows: Row[] = [];
+  private readonly limit: number;
 
-  constructor({ tope = MAX_REMITENTES_PERSONALES }: { tope?: number } = {}) {
-    this.tope = tope;
+  constructor({ limit = MAX_PERSONAL_SENDERS }: { limit?: number } = {}) {
+    this.limit = limit;
   }
 
-  async listar(usuarioId: string) {
-    return this.filas
-      .filter((f) => f.usuarioId === usuarioId)
+  async list(userId: string) {
+    return this.rows
+      .filter((f) => f.userId === userId)
       .map(({ id, email }) => ({ id, email }))
       .sort((a, b) => a.email.localeCompare(b.email));
   }
 
-  async agregar(usuarioId: string, email: string): Promise<ResultadoAgregar> {
-    const delUsuario = this.filas.filter((f) => f.usuarioId === usuarioId);
-    if (delUsuario.some((f) => f.email === email)) return "ya-estaba";
-    if (delUsuario.length >= this.tope) return "tope";
-    this.filas.push({ id: crypto.randomUUID(), usuarioId, email });
+  async add(userId: string, email: string): Promise<AddResult> {
+    const userRows = this.rows.filter((f) => f.userId === userId);
+    if (userRows.some((f) => f.email === email)) return "ya-estaba";
+    if (userRows.length >= this.limit) return "tope";
+    this.rows.push({ id: crypto.randomUUID(), userId, email });
     return "agregado";
   }
 
-  async quitar(usuarioId: string, id: string) {
-    this.filas = this.filas.filter((f) => !(f.id === id && f.usuarioId === usuarioId));
+  async remove(userId: string, id: string) {
+    this.rows = this.rows.filter((f) => !(f.id === id && f.userId === userId));
   }
 }

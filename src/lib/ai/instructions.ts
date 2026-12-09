@@ -1,11 +1,11 @@
-import type { Idioma } from "@/lib/i18n/languages";
-import type { CarpetaParaIA } from "./classifier";
+import type { Language } from "@/lib/i18n/languages";
+import type { AiFolder } from "./classifier";
 
 /**
  * En qué idioma escribe la IA lo que el usuario va a leer. No sale de los
  * diccionarios de la interfaz: es parte del prompt, no texto visible.
  */
-const IDIOMA_DE_RESPUESTA: Record<Idioma, string> = {
+const RESPONSE_LANGUAGE: Record<Language, string> = {
   en: "Write quePide and plazo in English.",
   es: "Escribí quePide y plazo en español.",
 };
@@ -19,9 +19,9 @@ const IDIOMA_DE_RESPUESTA: Record<Idioma, string> = {
  * caracteres (~1500 tokens, estimado). Se verifica en el log "[ia] caché:":
  * desde el segundo mail de una corrida, los tokens leídos de caché son > 0.
  */
-export function instrucciones(carpetas: CarpetaParaIA[], idioma: Idioma): string {
-  const lista = carpetas
-    .map((c) => `- \`${c.clave}\`: ${c.descripcion}.`)
+export function instructions(folders: AiFolder[], language: Language): string {
+  const list = folders
+    .map((c) => `- \`${c.key}\`: ${c.description}.`)
     .join("\n");
 
   return `Sos el clasificador de Inboxa, un asistente de correo para empresas. Antes de que la persona empiece a trabajar, Inboxa lee los mails nuevos de su bandeja de entrada, los ordena en carpetas y arma un resumen. Tu trabajo es decidir, para UN mail, en qué carpeta va, qué tan seguro estás y qué le pide a la persona.
@@ -30,7 +30,7 @@ export function instrucciones(carpetas: CarpetaParaIA[], idioma: Idioma): string
 
 Elegí exactamente una de estas claves:
 
-${lista}
+${list}
 
 ## Cómo decidir
 
@@ -55,7 +55,7 @@ Ante la duda, bajá la confianza: un mail que queda en la bandeja cuesta poco; u
 
 - \`quePide\`: una sola línea, corta y concreta, con lo que el mail le pide a la persona ("Aprobar el presupuesto de diciembre", "Confirmar si va a la reunión del jueves"). Si no pide nada, dejalo vacío ("").
 - \`plazo\`: solo si el mail menciona una fecha u hora límite, tal como se entiende ("viernes 12/12", "hoy antes de las 18 h"). Si no la menciona, null. No inventes plazos.
-- ${IDIOMA_DE_RESPUESTA[idioma]}
+- ${RESPONSE_LANGUAGE[language]}
 
 ## Ejemplos
 
@@ -75,11 +75,11 @@ Respondé solo con el objeto pedido.`;
 }
 
 /** El mail como texto para el mensaje del usuario (la parte que cambia en cada llamada). */
-export function mailComoTexto(mail: {
-  de: string;
-  asunto: string;
-  fecha: Date;
-  cuerpo: string;
+export function mailAsText(mail: {
+  from: string;
+  subject: string;
+  date: Date;
+  body: string;
 }): string {
-  return `De: ${mail.de}\nFecha: ${mail.fecha.toISOString()}\nAsunto: ${mail.asunto}\n\n${mail.cuerpo}`;
+  return `De: ${mail.from}\nFecha: ${mail.date.toISOString()}\nAsunto: ${mail.subject}\n\n${mail.body}`;
 }

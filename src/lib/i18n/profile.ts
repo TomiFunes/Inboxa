@@ -1,14 +1,14 @@
 import "server-only";
-import { obtenerDb } from "@/lib/db";
-import { idiomaValido, type Idioma } from "./languages";
+import { getDb } from "@/lib/db";
+import { parseLanguage, type Language } from "./languages";
 
 /** Guarda en el perfil el idioma elegido (lo usa el selector con sesión). */
-export async function guardarIdiomaDelUsuario(
-  usuarioId: string,
-  idioma: Idioma,
-  db = obtenerDb(),
+export async function saveUserLanguage(
+  userId: string,
+  language: Language,
+  db = getDb(),
 ): Promise<void> {
-  await db.usuario.update({ where: { id: usuarioId }, data: { idioma } });
+  await db.user.update({ where: { id: userId }, data: { language } });
 }
 
 /**
@@ -16,16 +16,16 @@ export async function guardarIdiomaDelUsuario(
  * distinto del perfil, el perfil pasa a ese. Así, quien eligió "Español" en
  * /login recibe sus etiquetas y resúmenes en español.
  */
-export async function sincronizarIdiomaDelPerfil(
-  usuarioId: string,
-  deCookie: string | null | undefined,
-  db = obtenerDb(),
+export async function syncProfileLanguage(
+  userId: string,
+  fromCookie: string | null | undefined,
+  db = getDb(),
 ): Promise<void> {
-  const idioma = idiomaValido(deCookie);
-  if (!idioma) return;
+  const language = parseLanguage(fromCookie);
+  if (!language) return;
   // updateMany con condición: no escribe si ya coincide (sin leer antes).
-  await db.usuario.updateMany({
-    where: { id: usuarioId, NOT: { idioma } },
-    data: { idioma },
+  await db.user.updateMany({
+    where: { id: userId, NOT: { language } },
+    data: { language },
   });
 }

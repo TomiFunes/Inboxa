@@ -1,12 +1,12 @@
-import type { Idioma } from "../languages";
-import { en, type Textos } from "./en";
+import type { Language } from "../languages";
+import { en, type Texts } from "./en";
 import { es } from "./es";
 
-export type { Textos };
+export type { Texts };
 
-const DICCIONARIOS: Record<Idioma, Textos> = { en, es };
+const DICTIONARIES: Record<Language, Texts> = { en, es };
 
 /** Todos los textos visibles en el idioma pedido. */
-export function textosDe(idioma: Idioma): Textos {
-  return DICCIONARIOS[idioma];
+export function textsFor(language: Language): Texts {
+  return DICTIONARIES[language];
 }

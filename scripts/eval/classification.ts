@@ -1,92 +1,92 @@
 // Clasifica los mails etiquetados con un modelo real y reporta cómo le fue.
 // GASTA PLATA (centavos por corrida). Uso:
-//   npm run eval:classification -- --modelo <id> [--precio-entrada N --precio-cache-leida N --precio-salida N] [--idioma es]
+//   npm run eval:classification -- --model <id> [--input-price N --cache-read-price N --output-price N] [--language es]
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { leerArchivo, ErrorArchivoEvaluacion, type CasoEtiquetado } from "@/lib/evaluation/eval-file";
-import { ErrorArgumentos, leerArgumentos, leerPrecios } from "@/lib/evaluation/cli-args";
-import { ErrorEvaluacionCortada, evaluarCasos } from "@/lib/evaluation/evaluate";
-import { calcularMetricas, costoEnDolares } from "@/lib/evaluation/metrics";
-import { formatearReporte } from "@/lib/evaluation/report";
-import { ClasificadorClaude } from "@/lib/ai/claude-classifier";
-import { idiomaValido } from "@/lib/i18n/languages";
-import { CARPETAS_POR_DEFECTO } from "@/lib/processing/folders";
+import { readEvalFile, EvalFileError, type LabeledCase } from "@/lib/evaluation/eval-file";
+import { CliArgsError, readCliArgs, readPrices } from "@/lib/evaluation/cli-args";
+import { EvaluationAbortedError, evaluateCases } from "@/lib/evaluation/evaluate";
+import { computeMetrics, costInDollars } from "@/lib/evaluation/metrics";
+import { formatReport } from "@/lib/evaluation/report";
+import { ClaudeClassifier } from "@/lib/ai/claude-classifier";
+import { parseLanguage } from "@/lib/i18n/languages";
+import { DEFAULT_FOLDERS } from "@/lib/processing/folders";
 
-const ARCHIVO = "evals/clasificacion/mails.local.json";
-const RESULTADOS = "evals/clasificacion/resultados";
+const EVAL_FILE_PATH = "evals/clasificacion/mails.local.json";
+const RESULTS_DIR = "evals/clasificacion/resultados";
 
 async function main() {
-  const args = leerArgumentos(process.argv.slice(2));
-  if (typeof args.modelo !== "string") {
+  const args = readCliArgs(process.argv.slice(2));
+  if (typeof args.model !== "string") {
     console.error(
-      "Uso: npm run eval:classification -- --modelo <id> [--precio-entrada N --precio-cache-leida N --precio-salida N] [--idioma es]",
+      "Uso: npm run eval:classification -- --model <id> [--input-price N --cache-read-price N --output-price N] [--language es]",
     );
     process.exit(1);
   }
-  const modelo = args.modelo;
-  const idioma = idiomaValido(args.idioma ?? "es") ?? "es";
+  const model = args.model;
+  const language = parseLanguage(args.language ?? "es") ?? "es";
   // Antes de gastar: si un precio está mal, que corte ahora y no muestre "$NaN" al final.
-  const precios = leerPrecios(args);
+  const prices = readPrices(args);
 
-  let leido;
+  let loaded;
   try {
-    leido = leerArchivo(readFileSync(ARCHIVO, "utf8"));
+    loaded = readEvalFile(readFileSync(EVAL_FILE_PATH, "utf8"));
   } catch (error) {
-    if (error instanceof ErrorArchivoEvaluacion) {
+    if (error instanceof EvalFileError) {
       console.error(error.message);
       process.exit(1);
     }
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      console.error(`No existe ${ARCHIVO}. Primero corré npm run eval:export.`);
+      console.error(`No existe ${EVAL_FILE_PATH}. Primero corré npm run eval:export.`);
       process.exit(1);
     }
     throw error;
   }
-  const { casos, sinEtiqueta } = leido;
-  if (casos.length === 0) {
+  const { cases, unlabeled } = loaded;
+  if (cases.length === 0) {
     console.error("No hay mails etiquetados: completá carpetaEsperada en el archivo.");
     process.exit(1);
   }
 
   // El log de caché del clasificador taparía el reporte.
   console.info = () => {};
-  const clasificador = new ClasificadorClaude({ modelo });
-  const carpetas = CARPETAS_POR_DEFECTO.map(({ clave, descripcion }) => ({ clave, descripcion }));
-  const clasificar = (caso: CasoEtiquetado) =>
-    clasificador.clasificar(
-      { de: caso.de, asunto: caso.asunto, fecha: new Date(caso.fecha), cuerpo: caso.cuerpo },
-      carpetas,
-      idioma,
+  const classifier = new ClaudeClassifier({ model });
+  const folders = DEFAULT_FOLDERS.map(({ key, description }) => ({ key, description }));
+  const classify = (evalCase: LabeledCase) =>
+    classifier.classify(
+      { from: evalCase.from, subject: evalCase.subject, date: new Date(evalCase.date), body: evalCase.body },
+      folders,
+      language,
     );
 
-  console.log(`Clasificando ${casos.length} mails con ${modelo}…`);
-  const resultados = await evaluarCasos(casos, async (caso) => {
+  console.log(`Clasificando ${cases.length} mails con ${model}…`);
+  const results = await evaluateCases(cases, async (evalCase) => {
     try {
-      return await clasificar(caso);
+      return await classify(evalCase);
     } catch (error) {
-      console.error(`Falló ${caso.id}:`, error instanceof Error ? error.message : error);
+      console.error(`Falló ${evalCase.id}:`, error instanceof Error ? error.message : error);
       throw error;
     }
   });
 
-  const metricas = calcularMetricas(resultados);
-  const consumo = clasificador.consumo;
-  const costo = precios ? costoEnDolares(consumo, precios) : null;
+  const metrics = computeMetrics(results);
+  const tokenUsage = classifier.tokenUsage;
+  const cost = prices ? costInDollars(tokenUsage, prices) : null;
   console.log("");
-  console.log(formatearReporte(metricas, consumo, { modelo, costo, sinEtiqueta }));
+  console.log(formatReport(metrics, tokenUsage, { model, cost, unlabeled }));
 
-  mkdirSync(RESULTADOS, { recursive: true });
-  const fecha = new Date().toISOString().replace(/:/g, "-");
-  const destino = `${RESULTADOS}/${modelo}-${fecha}.local.json`;
-  writeFileSync(destino, `${JSON.stringify({ modelo, metricas, consumo, costo }, null, 2)}\n`);
-  console.log(`\nDetalle (con los errores uno por uno) en ${destino}`);
+  mkdirSync(RESULTS_DIR, { recursive: true });
+  const date = new Date().toISOString().replace(/:/g, "-");
+  const outputPath = `${RESULTS_DIR}/${model}-${date}.local.json`;
+  writeFileSync(outputPath, `${JSON.stringify({ model, metrics, tokenUsage, cost }, null, 2)}\n`);
+  console.log(`\nDetalle (con los errores uno por uno) en ${outputPath}`);
   // Si no se pudo clasificar ninguno, no es un resultado: que el comando falle.
-  if (metricas.total === 0) process.exit(1);
+  if (metrics.total === 0) process.exit(1);
 }
 
 main()
   .then(() => process.exit(0))
   .catch((error) => {
-    const conocido = error instanceof ErrorArgumentos || error instanceof ErrorEvaluacionCortada;
-    console.error(conocido ? error.message : error);
+    const known = error instanceof CliArgsError || error instanceof EvaluationAbortedError;
+    console.error(known ? error.message : error);
     process.exit(1);
   });

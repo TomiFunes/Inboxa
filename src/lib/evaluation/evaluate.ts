@@ -1,20 +1,20 @@
-import type { Clasificacion } from "@/lib/ai/classifier";
-import { enParalelo } from "@/lib/processing/in-parallel";
-import type { CasoEtiquetado } from "./eval-file";
-import type { ResultadoCaso } from "./metrics";
+import type { Classification } from "@/lib/ai/classifier";
+import { inParallel } from "@/lib/processing/in-parallel";
+import type { LabeledCase } from "./eval-file";
+import type { CaseResult } from "./metrics";
 
 /** Cuántos mails se clasifican a la vez después del primero (como el producto). */
-const EN_PARALELO = 5;
+const CONCURRENCY = 5;
 
 /** Falló el primer mail: casi seguro es el modelo o la clave, no ese mail. */
-export class ErrorEvaluacionCortada extends Error {
-  constructor(causa: unknown) {
-    const detalle = causa instanceof Error ? causa.message : String(causa);
+export class EvaluationAbortedError extends Error {
+  constructor(cause: unknown) {
+    const detail = cause instanceof Error ? cause.message : String(cause);
     super(
-      `Falló el primer mail, así que corté la evaluación (revisá --modelo y ANTHROPIC_API_KEY): ${detalle}`,
-      { cause: causa },
+      `Falló el primer mail, así que corté la evaluación (revisá --model y ANTHROPIC_API_KEY): ${detail}`,
+      { cause: cause },
     );
-    this.name = "ErrorEvaluacionCortada";
+    this.name = "EvaluationAbortedError";
   }
 }
 
@@ -24,24 +24,24 @@ export class ErrorEvaluacionCortada extends Error {
  * mal puesto daría un reporte vacío que parece un éxito. Después, un mail que
  * falla queda con `obtenido: null` y la evaluación sigue.
  */
-export async function evaluarCasos(
-  casos: CasoEtiquetado[],
-  clasificar: (caso: CasoEtiquetado) => Promise<Clasificacion>,
-): Promise<ResultadoCaso[]> {
-  if (casos.length === 0) return [];
-  const [primero, ...resto] = casos;
-  let resultadoPrimero: Clasificacion;
+export async function evaluateCases(
+  cases: LabeledCase[],
+  classify: (evalCase: LabeledCase) => Promise<Classification>,
+): Promise<CaseResult[]> {
+  if (cases.length === 0) return [];
+  const [first, ...rest] = cases;
+  let firstResult: Classification;
   try {
-    resultadoPrimero = await clasificar(primero);
+    firstResult = await classify(first);
   } catch (error) {
-    throw new ErrorEvaluacionCortada(error);
+    throw new EvaluationAbortedError(error);
   }
-  const demas = await enParalelo(resto, EN_PARALELO, clasificar);
+  const others = await inParallel(rest, CONCURRENCY, classify);
   return [
-    { caso: primero, obtenido: resultadoPrimero },
-    ...demas.map((s, i) => ({
-      caso: resto[i],
-      obtenido: s.status === "fulfilled" ? s.value : null,
+    { evalCase: first, got: firstResult },
+    ...others.map((s, i) => ({
+      evalCase: rest[i],
+      got: s.status === "fulfilled" ? s.value : null,
     })),
   ];
 }

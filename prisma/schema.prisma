@@ -11,31 +11,31 @@ datasource db {
 }
 
 // Persona que usa Inboxa. Su correo se procesa antes de su hora de entrada.
-// Better Auth la usa como su tabla de usuarios: el mapeo de campos está en
-// src/lib/auth/auth.ts (por ejemplo, su `name` es nuestro `nombre`).
-model Usuario {
-  id              String   @id @default(uuid(7))
-  email           String   @unique
-  emailVerificado Boolean  @default(false) @map("email_verificado")
-  nombre          String
-  imagen          String?
+// Better Auth la usa como su tabla de usuarios: los campos llevan sus nombres
+// por defecto, así que src/lib/auth/auth.ts no necesita mapearlos.
+model User {
+  id            String   @id @default(uuid(7))
+  email         String   @unique
+  emailVerified Boolean  @default(false) @map("email_verificado")
+  name          String   @map("nombre")
+  image         String?  @map("imagen")
   // Hora local de entrada en formato "HH:mm" (24 h). El resumen se genera antes.
-  horaEntrada     String   @default("09:00") @map("hora_entrada")
+  workStartTime String   @default("09:00") @map("hora_entrada")
   // Zona horaria IANA, para saber qué hora es "las 9" para cada usuario.
-  zonaHoraria     String   @default("America/Argentina/Buenos_Aires") @map("zona_horaria")
+  timeZone      String   @default("America/Argentina/Buenos_Aires") @map("zona_horaria")
   // Idioma elegido ("en" | "es"). La interfaz usa la cookie; este campo es para
   // lo que Inboxa escribe en el Gmail del usuario cuando él no está (etiquetas,
   // resumen). Se sincroniza con la cookie al iniciar sesión.
-  idioma          String   @default("en")
-  creadoEn        DateTime @default(now()) @map("creado_en")
-  actualizadoEn   DateTime @updatedAt @map("actualizado_en")
+  language      String   @default("en") @map("idioma")
+  createdAt     DateTime @default(now()) @map("creado_en")
+  updatedAt     DateTime @updatedAt @map("actualizado_en")
 
-  sesiones        Sesion[]
-  cuentas         Cuenta[]
-  carpetas        Carpeta[]
-  mailsProcesados MailProcesado[]
-  resumenes       Resumen[]
-  remitentesPersonales RemitentePersonal[]
+  sessions        Session[]
+  accounts        Account[]
+  folders         Folder[]
+  processedMails  ProcessedMail[]
+  summaries       Summary[]
+  personalSenders PersonalSender[]
 
   @@map("usuarios")
 }
@@ -46,7 +46,7 @@ model Usuario {
 // ---------------------------------------------------------------------------
 
 // Sesión iniciada en un navegador. Borrarla cierra esa sesión.
-model Sesion {
+model Session {
   id        String   @id @default(uuid(7))
   userId    String   @map("usuario_id")
   token     String   @unique
@@ -56,7 +56,7 @@ model Sesion {
   createdAt DateTime @default(now()) @map("creado_en")
   updatedAt DateTime @updatedAt @map("actualizado_en")
 
-  usuario Usuario @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@map("sesiones")
@@ -64,7 +64,7 @@ model Sesion {
 
 // Vínculo entre un usuario y un proveedor de login (hoy, Google).
 // Guarda los tokens de OAuth del LOGIN; el acceso al correo va por el conector.
-model Cuenta {
+model Account {
   id                    String    @id @default(uuid(7))
   userId                String    @map("usuario_id")
   providerId            String    @map("proveedor")
@@ -79,7 +79,7 @@ model Cuenta {
   createdAt             DateTime  @default(now()) @map("creado_en")
   updatedAt             DateTime  @updatedAt @map("actualizado_en")
 
-  usuario Usuario @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([providerId, accountId])
   @@index([userId])
@@ -87,7 +87,7 @@ model Cuenta {
 }
 
 // Valores temporales de Better Auth (por ejemplo, el "state" del flujo OAuth).
-model Verificacion {
+model Verification {
   id         String   @id @default(uuid(7))
   identifier String   @map("identificador")
   value      String   @map("valor")
@@ -107,91 +107,91 @@ model Verificacion {
 // etiqueta "Inboxa/<nombre>". El nombre visible NO se guarda: sale de los
 // diccionarios (src/lib/i18n/texts/) según Usuario.idioma, así cambiar de
 // idioma solo renombra la etiqueta en Gmail. La `clave` es estable.
-model Carpeta {
-  id             String   @id @default(uuid(7))
-  usuarioId      String   @map("usuario_id")
+model Folder {
+  id           String   @id @default(uuid(7))
+  userId       String   @map("usuario_id")
   // "requiere_accion", "informativo"... (ver src/lib/processing/folders.ts)
-  clave          String
-  activa         Boolean  @default(true)
+  key          String   @map("clave")
+  active       Boolean  @default(true) @map("activa")
   // Si es true, la conversación se etiqueta pero no sale de la bandeja de entrada.
-  quedaEnBandeja Boolean  @default(false) @map("queda_en_bandeja")
-  orden          Int
+  staysInInbox Boolean  @default(false) @map("queda_en_bandeja")
+  position     Int      @map("orden")
   // Id de la etiqueta en el proveedor de correo; null hasta la primera corrida.
-  idEnProveedor  String?  @map("id_en_proveedor")
-  creadoEn       DateTime @default(now()) @map("creado_en")
+  externalId   String?  @map("id_en_proveedor")
+  createdAt    DateTime @default(now()) @map("creado_en")
 
-  usuario Usuario         @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-  mails   MailProcesado[]
+  user  User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mails ProcessedMail[]
 
-  @@unique([usuarioId, clave])
+  @@unique([userId, key])
   @@map("carpetas")
 }
 
 // Registro de cada mail que Inboxa ya clasificó: evita reclasificarlo y es la
 // base del resumen (Fase 3b). A propósito NO se guarda el cuerpo del mail: solo
 // los datos mínimos para mostrarlo y lo que respondió la IA.
-model MailProcesado {
+model ProcessedMail {
   id          String   @id @default(uuid(7))
-  usuarioId   String   @map("usuario_id")
+  userId      String   @map("usuario_id")
   // Id del mensaje y de la conversación en el proveedor de correo.
   mailId      String   @map("mail_id")
-  hiloId      String   @map("hilo_id")
-  carpetaId   String?  @map("carpeta_id")
+  threadId    String   @map("hilo_id")
+  folderId    String?  @map("carpeta_id")
   // "alta" | "media" | "baja": solo con "alta" se mueve la conversación.
-  confianza   String
+  confidence  String   @map("confianza")
   // Una línea de la IA con lo que pide el mail (vacía si no pide nada).
-  quePide     String   @map("que_pide")
-  plazo       String?
-  movido      Boolean
-  remitente   String
-  asunto      String
-  recibidoEn  DateTime @map("recibido_en")
-  procesadoEn DateTime @default(now()) @map("procesado_en")
+  ask         String   @map("que_pide")
+  deadline    String?  @map("plazo")
+  moved       Boolean  @map("movido")
+  sender      String   @map("remitente")
+  subject     String   @map("asunto")
+  receivedAt  DateTime @map("recibido_en")
+  processedAt DateTime @default(now()) @map("procesado_en")
   // Resumen en el que se incluyó (null si la corrida no pudo dejar resumen).
-  resumenId   String?  @map("resumen_id")
+  summaryId   String?  @map("resumen_id")
 
-  usuario Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-  carpeta Carpeta? @relation(fields: [carpetaId], references: [id], onDelete: SetNull)
-  resumen Resumen? @relation(fields: [resumenId], references: [id], onDelete: SetNull)
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  folder  Folder?  @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  summary Summary? @relation(fields: [summaryId], references: [id], onDelete: SetNull)
 
-  @@unique([usuarioId, mailId])
-  @@index([usuarioId, hiloId])
+  @@unique([userId, mailId])
+  @@index([userId, threadId])
   @@map("mails_procesados")
 }
 
 // Un resumen por corrida con mails nuevos, insertado en la bandeja del usuario.
 // `contenido` guarda datos (no frases): así el panel lo muestra en el idioma de
 // la interfaz. Nunca guarda el cuerpo de un mail.
-model Resumen {
-  id              String   @id @default(uuid(7))
-  usuarioId       String   @map("usuario_id")
+model Summary {
+  id             String   @id @default(uuid(7))
+  userId         String   @map("usuario_id")
   // Día local del usuario ("YYYY-MM-DD"), según su zona horaria.
-  fecha           String
-  contenido       Json
+  date           String   @map("fecha")
+  content        Json     @map("contenido")
   // Id del mail insertado en el proveedor.
-  mailInsertadoId String   @map("mail_insertado_id")
+  insertedMailId String   @map("mail_insertado_id")
   // Etiqueta "Inboxa/Resúmenes" usada: la próxima corrida la renombra si cambió el idioma.
-  etiquetaId      String   @map("etiqueta_id")
-  creadoEn        DateTime @default(now()) @map("creado_en")
+  labelId        String   @map("etiqueta_id")
+  createdAt      DateTime @default(now()) @map("creado_en")
 
-  usuario Usuario         @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-  mails   MailProcesado[]
+  user  User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mails ProcessedMail[]
 
-  @@index([usuarioId, creadoEn])
+  @@index([userId, createdAt])
   @@map("resumenes")
 }
 
 // Dirección que el usuario marcó como personal: sus mails van a la carpeta
 // "personal" aunque la IA dude (salvo que la IA diga requiere_accion).
 // Se guarda normalizada (minúsculas, sin espacios). No guarda nada de los mails.
-model RemitentePersonal {
+model PersonalSender {
   id        String   @id @default(uuid(7))
-  usuarioId String   @map("usuario_id")
+  userId    String   @map("usuario_id")
   email     String
-  creadoEn  DateTime @default(now()) @map("creado_en")
+  createdAt DateTime @default(now()) @map("creado_en")
 
-  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([usuarioId, email])
+  @@unique([userId, email])
   @@map("remitentes_personales")
 }

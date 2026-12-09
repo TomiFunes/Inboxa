@@ -1,40 +1,40 @@
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
-import { textosDe } from "@/lib/i18n/texts";
-import { VistaRemitentes } from "./senders-view";
+import { textsFor } from "@/lib/i18n/texts";
+import { SendersView } from "./senders-view";
 
-const en = textosDe("en").remitentes;
-const es = textosDe("es").remitentes;
-const acciones = { agregar: vi.fn(), quitar: vi.fn() };
+const en = textsFor("en").senders;
+const es = textsFor("es").senders;
+const actions = { add: vi.fn(), remove: vi.fn() };
 
 describe("VistaRemitentes", () => {
   test("lista cada dirección con su botón para quitarla", () => {
     render(
-      <VistaRemitentes
-        remitentes={[
+      <SendersView
+        senders={[
           { id: "r1", email: "ana@x.com" },
           { id: "r2", email: "mili@gmail.com" },
         ]}
-        textos={en}
-        {...acciones}
+        texts={en}
+        {...actions}
       />,
     );
-    const filas = screen.getAllByRole("listitem");
-    expect(filas).toHaveLength(2);
-    expect(within(filas[1]).getByText("mili@gmail.com")).toBeTruthy();
-    expect(within(filas[1]).getByRole("button", { name: en.quitar })).toBeTruthy();
+    const rows = screen.getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect(within(rows[1]).getByText("mili@gmail.com")).toBeTruthy();
+    expect(within(rows[1]).getByRole("button", { name: en.remove })).toBeTruthy();
   });
 
   test("sin direcciones muestra el aviso y el formulario para agregar", () => {
-    render(<VistaRemitentes remitentes={[]} textos={en} {...acciones} />);
-    expect(screen.getByText(en.vacio)).toBeTruthy();
+    render(<SendersView senders={[]} texts={en} {...actions} />);
+    expect(screen.getByText(en.empty)).toBeTruthy();
     expect(screen.getByRole("textbox", { name: en.placeholder })).toBeTruthy();
-    expect(screen.getByRole("button", { name: en.agregar })).toBeTruthy();
+    expect(screen.getByRole("button", { name: en.add })).toBeTruthy();
   });
 
   test("en español", () => {
-    render(<VistaRemitentes remitentes={[]} textos={es} {...acciones} />);
-    expect(screen.getByRole("heading", { name: es.titulo })).toBeTruthy();
-    expect(screen.getByText(es.explicacion)).toBeTruthy();
+    render(<SendersView senders={[]} texts={es} {...actions} />);
+    expect(screen.getByRole("heading", { name: es.title })).toBeTruthy();
+    expect(screen.getByText(es.explanation)).toBeTruthy();
   });
 });

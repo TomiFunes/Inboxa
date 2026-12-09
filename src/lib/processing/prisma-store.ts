@@ -1,77 +1,77 @@
 import "server-only";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
-import { obtenerDb } from "@/lib/db";
-import { CARPETAS_POR_DEFECTO, type ClaveCarpeta } from "./folders";
+import { getDb } from "@/lib/db";
+import { DEFAULT_FOLDERS, type FolderKey } from "./folders";
 import {
-  descripcionDe,
-  type AlmacenProcesamiento,
-  type CarpetaGuardada,
-  type RegistroProcesado,
+  descriptionOf,
+  type ProcessingStore,
+  type StoredFolder,
+  type ProcessedRecord,
 } from "./store";
 
 /** El almacén real: tablas `carpetas` y `mails_procesados`. */
-export class AlmacenPrisma implements AlmacenProcesamiento {
-  constructor(private readonly db: PrismaClient = obtenerDb()) {}
+export class PrismaProcessingStore implements ProcessingStore {
+  constructor(private readonly db: PrismaClient = getDb()) {}
 
-  async asegurarCarpetas(usuarioId: string): Promise<CarpetaGuardada[]> {
+  async ensureFolders(userId: string): Promise<StoredFolder[]> {
     // upsert con update vacío: crea la que falta y no toca la que ya existe.
     await Promise.all(
-      CARPETAS_POR_DEFECTO.map((definicion) =>
-        this.db.carpeta.upsert({
-          where: { usuarioId_clave: { usuarioId, clave: definicion.clave } },
+      DEFAULT_FOLDERS.map((definition) =>
+        this.db.folder.upsert({
+          where: { userId_key: { userId, key: definition.key } },
           create: {
-            usuarioId,
-            clave: definicion.clave,
-            quedaEnBandeja: definicion.quedaEnBandeja,
-            orden: definicion.orden,
+            userId,
+            key: definition.key,
+            staysInInbox: definition.staysInInbox,
+            position: definition.position,
           },
           update: {},
         }),
       ),
     );
-    const carpetas = await this.db.carpeta.findMany({
-      where: { usuarioId, activa: true },
-      orderBy: { orden: "asc" },
+    const folders = await this.db.folder.findMany({
+      where: { userId, active: true },
+      orderBy: { position: "asc" },
     });
-    return carpetas.map((c) => ({
+    return folders.map((c) => ({
       id: c.id,
-      clave: c.clave as ClaveCarpeta,
-      descripcion: descripcionDe(c.clave),
-      quedaEnBandeja: c.quedaEnBandeja,
-      idEnProveedor: c.idEnProveedor,
+      key: c.key as FolderKey,
+      description: descriptionOf(c.key),
+      staysInInbox: c.staysInInbox,
+      externalId: c.externalId,
     }));
   }
 
-  async guardarIdEnProveedor(carpetaId: string, idEnProveedor: string) {
-    await this.db.carpeta.update({ where: { id: carpetaId }, data: { idEnProveedor } });
+  async saveExternalId(folderId: string, externalId: string) {
+    await this.db.folder.update({ where: { id: folderId }, data: { externalId } });
   }
 
-  async mailsYaProcesados(usuarioId: string, mailIds: string[]) {
+  async alreadyProcessedIds(userId: string, mailIds: string[]) {
     if (mailIds.length === 0) return new Set<string>();
-    const filas = await this.db.mailProcesado.findMany({
-      where: { usuarioId, mailId: { in: mailIds } },
+    const rows = await this.db.processedMail.findMany({
+      where: { userId, mailId: { in: mailIds } },
       select: { mailId: true },
     });
-    return new Set(filas.map((f) => f.mailId));
+    return new Set(rows.map((f) => f.mailId));
   }
 
-  async hilosProtegidos(usuarioId: string, hiloIds: string[]) {
-    if (hiloIds.length === 0) return new Set<string>();
-    const filas = await this.db.mailProcesado.findMany({
+  async protectedThreads(userId: string, threadIds: string[]) {
+    if (threadIds.length === 0) return new Set<string>();
+    const rows = await this.db.processedMail.findMany({
       where: {
-        usuarioId,
-        hiloId: { in: hiloIds },
-        carpeta: { quedaEnBandeja: true },
+        userId,
+        threadId: { in: threadIds },
+        folder: { staysInInbox: true },
       },
-      select: { hiloId: true },
-      distinct: ["hiloId"],
+      select: { threadId: true },
+      distinct: ["threadId"],
     });
-    return new Set(filas.map((f) => f.hiloId));
+    return new Set(rows.map((f) => f.threadId));
   }
 
-  async guardarProcesado(usuarioId: string, registro: RegistroProcesado) {
+  async saveProcessed(userId: string, record: ProcessedRecord) {
     try {
-      await this.db.mailProcesado.create({ data: { usuarioId, ...registro } });
+      await this.db.processedMail.create({ data: { userId, ...record } });
     } catch (error) {
       // P2002 = ya existe (usuarioId, mailId): otra corrida lo registró antes.
       if (

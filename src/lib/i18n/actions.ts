@@ -1,11 +1,11 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { obtenerSesion } from "@/lib/auth/session";
-import { COOKIE_IDIOMA, idiomaValido } from "./languages";
-import { guardarIdiomaDelUsuario } from "./profile";
+import { getSession } from "@/lib/auth/session";
+import { LANGUAGE_COOKIE, parseLanguage } from "./languages";
+import { saveUserLanguage } from "./profile";
 
-const UN_ANIO_EN_SEGUNDOS = 60 * 60 * 24 * 365;
+const ONE_YEAR_IN_SECONDS = 60 * 60 * 24 * 365;
 
 /**
  * Cambia el idioma: siempre en la cookie (funciona sin sesión, por ejemplo en
@@ -13,12 +13,12 @@ const UN_ANIO_EN_SEGUNDOS = 60 * 60 * 24 * 365;
  * Gmail del usuario). Es una Server Action: cualquiera puede llamarla con
  * cualquier valor, por eso se valida y un valor inválido se ignora.
  */
-export async function cambiarIdioma(valor: string): Promise<void> {
-  const idioma = idiomaValido(valor);
-  if (!idioma) return;
+export async function changeLanguage(value: string): Promise<void> {
+  const language = parseLanguage(value);
+  if (!language) return;
 
-  (await cookies()).set(COOKIE_IDIOMA, idioma, {
-    maxAge: UN_ANIO_EN_SEGUNDOS,
+  (await cookies()).set(LANGUAGE_COOKIE, language, {
+    maxAge: ONE_YEAR_IN_SECONDS,
     sameSite: "lax",
     path: "/",
   });
@@ -27,9 +27,9 @@ export async function cambiarIdioma(valor: string): Promise<void> {
   // cookie) y el perfil se corrige en el próximo inicio de sesión: no vale
   // la pena romper la página por esto.
   try {
-    const sesion = await obtenerSesion();
-    if (sesion) {
-      await guardarIdiomaDelUsuario(sesion.user.id, idioma);
+    const session = await getSession();
+    if (session) {
+      await saveUserLanguage(session.user.id, language);
     }
   } catch (error) {
     console.warn("[idioma] no se pudo guardar en el perfil:", error);

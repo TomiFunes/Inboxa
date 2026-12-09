@@ -1,63 +1,63 @@
 import { describe, expect, test } from "vitest";
-import type { Confianza } from "@/lib/ai/classifier";
-import type { ClaveCarpeta } from "@/lib/processing/folders";
-import type { MailDeLaCorrida } from "@/lib/processing/process-inbox";
-import { contenidoDeResumen, fechaLocal, nombreDelRemitente } from "./content";
+import type { Confidence } from "@/lib/ai/classifier";
+import type { FolderKey } from "@/lib/processing/folders";
+import type { RunMail } from "@/lib/processing/process-inbox";
+import { buildSummaryContent, localDate, senderName } from "./content";
 
 const mail = (
   mailId: string,
-  carpeta: ClaveCarpeta | null,
-  confianza: Confianza,
-  remitente = "Ana López <ana@x.com>",
-): MailDeLaCorrida => ({
+  folder: FolderKey | null,
+  confidence: Confidence,
+  sender = "Ana López <ana@x.com>",
+): RunMail => ({
   mailId,
-  remitente,
-  asunto: `Asunto ${mailId}`,
-  carpeta,
-  confianza,
-  quePide: `Pide ${mailId}`,
-  plazo: null,
-  enlace: `https://correo.test/${mailId}`,
+  sender,
+  subject: `Asunto ${mailId}`,
+  folder,
+  confidence,
+  ask: `Pide ${mailId}`,
+  deadline: null,
+  link: `https://correo.test/${mailId}`,
 });
 
 describe("contenidoDeResumen", () => {
   test("requiere acción va a su sección con cualquier confianza", () => {
-    const c = contenidoDeResumen([mail("a", "requiere_accion", "baja")]);
-    expect(c.requiereAccion.map((l) => l.mailId)).toEqual(["a"]);
-    expect(c.dudosos).toEqual([]);
+    const c = buildSummaryContent([mail("a", "requiere_accion", "baja")]);
+    expect(c.actionRequired.map((l) => l.mailId)).toEqual(["a"]);
+    expect(c.uncertain).toEqual([]);
   });
 
   test("por responder va a su sección con cualquier confianza", () => {
-    const c = contenidoDeResumen([mail("a", "por_responder", "media")]);
-    expect(c.porResponder.map((l) => l.mailId)).toEqual(["a"]);
+    const c = buildSummaryContent([mail("a", "por_responder", "media")]);
+    expect(c.toReply.map((l) => l.mailId)).toEqual(["a"]);
   });
 
   test("lo ordenado con confianza alta se cuenta por carpeta", () => {
-    const c = contenidoDeResumen([
+    const c = buildSummaryContent([
       mail("a", "notificaciones", "alta"),
       mail("b", "notificaciones", "alta"),
       mail("c", "newsletters", "alta"),
     ]);
-    expect(c.ordenados).toEqual({ notificaciones: 2, newsletters: 1 });
-    expect(c.dudosos).toEqual([]);
+    expect(c.sorted).toEqual({ notificaciones: 2, newsletters: 1 });
+    expect(c.uncertain).toEqual([]);
   });
 
   test("sin confianza alta o sin carpeta va a dudosos", () => {
-    const c = contenidoDeResumen([mail("a", "informativo", "media"), mail("b", null, "baja")]);
-    expect(c.dudosos.map((l) => l.mailId)).toEqual(["a", "b"]);
-    expect(c.ordenados).toEqual({});
+    const c = buildSummaryContent([mail("a", "informativo", "media"), mail("b", null, "baja")]);
+    expect(c.uncertain.map((l) => l.mailId)).toEqual(["a", "b"]);
+    expect(c.sorted).toEqual({});
   });
 
   test("cada línea lleva el nombre del remitente y los datos del mail", () => {
-    const [linea] = contenidoDeResumen([mail("a", "requiere_accion", "alta")]).requiereAccion;
-    expect(linea).toEqual({
+    const [line] = buildSummaryContent([mail("a", "requiere_accion", "alta")]).actionRequired;
+    expect(line).toEqual({
       mailId: "a",
-      remitente: "Ana López",
-      asunto: "Asunto a",
-      quePide: "Pide a",
-      plazo: null,
-      carpeta: "requiere_accion",
-      enlace: "https://correo.test/a",
+      sender: "Ana López",
+      subject: "Asunto a",
+      ask: "Pide a",
+      deadline: null,
+      folder: "requiere_accion",
+      link: "https://correo.test/a",
     });
   });
 });
@@ -68,15 +68,15 @@ describe("nombreDelRemitente", () => {
     ['"Banco" <no@b.com>', "Banco"],
     ["ana@x.com", "ana@x.com"],
     ["<ana@x.com>", "ana@x.com"],
-  ])("%s → %s", (de, nombre) => {
-    expect(nombreDelRemitente(de)).toBe(nombre);
+  ])("%s → %s", (from, name) => {
+    expect(senderName(from)).toBe(name);
   });
 });
 
 describe("fechaLocal", () => {
   test("usa el día local del usuario, no el de UTC", () => {
     // 02:30 UTC del 9 = 23:30 del 8 en Buenos Aires.
-    expect(fechaLocal(new Date("2026-12-09T02:30:00Z"), "America/Argentina/Buenos_Aires")).toBe(
+    expect(localDate(new Date("2026-12-09T02:30:00Z"), "America/Argentina/Buenos_Aires")).toBe(
       "2026-12-08",
     );
   });

@@ -1,84 +1,84 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
-import type { Idioma } from "@/lib/i18n/languages";
+import type { Language } from "@/lib/i18n/languages";
 import {
-  ErrorDeConfiguracionIA,
-  type CarpetaParaIA,
-  type Clasificacion,
-  type Clasificador,
+  AiConfigurationError,
+  type AiFolder,
+  type Classification,
+  type Classifier,
 } from "./classifier";
-import { instrucciones, mailComoTexto } from "./instructions";
-import type { MailParaIA } from "./prepare-mail";
+import { instructions, mailAsText } from "./instructions";
+import type { AiMail } from "./prepare-mail";
 
 /** Tokens usados, separados por cómo se cobran. */
-export type ConsumoTokens = {
-  entrada: number;
-  cacheLeida: number;
-  cacheEscrita: number;
-  salida: number;
+export type TokenUsage = {
+  input: number;
+  cacheRead: number;
+  cacheWrite: number;
+  output: number;
 };
 
-const DUDOSO: Clasificacion = { carpeta: null, confianza: "baja", quePide: "", plazo: null };
+const UNCERTAIN: Classification = { folder: null, confidence: "baja", ask: "", deadline: null };
 
 /**
  * Clasifica con la API de Claude, una llamada por mail, con salida
  * estructurada (el SDK valida la respuesta contra un esquema de zod).
  */
-export class ClasificadorClaude implements Clasificador {
-  private readonly modelo: string;
-  private readonly cliente: Anthropic;
+export class ClaudeClassifier implements Classifier {
+  private readonly model: string;
+  private readonly client: Anthropic;
   /** Suma de todas las llamadas de esta instancia (para medir el costo). */
-  readonly consumo: ConsumoTokens = { entrada: 0, cacheLeida: 0, cacheEscrita: 0, salida: 0 };
+  readonly tokenUsage: TokenUsage = { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 };
 
-  constructor({ modelo, cliente }: { modelo?: string; cliente?: Anthropic } = {}) {
+  constructor({ model, client }: { model?: string; client?: Anthropic } = {}) {
     // El modelo se elige por entorno (no hay ningún ID de modelo en el código)
     // para poder comparar Opus y Haiku sin tocar nada.
-    const elegido = modelo ?? process.env.CLAUDE_MODELO_CLASIFICACION;
-    if (!elegido) {
-      throw new ErrorDeConfiguracionIA(
+    const chosen = model ?? process.env.CLAUDE_MODELO_CLASIFICACION;
+    if (!chosen) {
+      throw new AiConfigurationError(
         "Falta la variable de entorno CLAUDE_MODELO_CLASIFICACION (ver .env.example).",
       );
     }
-    this.modelo = elegido;
+    this.model = chosen;
     // Sin opciones, el SDK lee ANTHROPIC_API_KEY del entorno.
-    this.cliente = cliente ?? new Anthropic();
+    this.client = client ?? new Anthropic();
   }
 
-  async clasificar(
-    mail: MailParaIA,
-    carpetas: CarpetaParaIA[],
-    idioma: Idioma,
-  ): Promise<Clasificacion> {
-    const claves = carpetas.map((c) => c.clave);
+  async classify(
+    mail: AiMail,
+    folders: AiFolder[],
+    language: Language,
+  ): Promise<Classification> {
+    const keys = folders.map((c) => c.key);
     // El enum se arma con las carpetas de esta llamada: así la API solo puede
     // devolver claves que existen.
     // The schema keys are strings on purpose: they are part of what Claude
     // sees, so renaming the code must not rename them.
-    const esquema = z.object({
-      "carpeta": z.enum(claves as [string, ...string[]]),
+    const schema = z.object({
+      "carpeta": z.enum(keys as [string, ...string[]]),
       "confianza": z.enum(["alta", "media", "baja"]),
       "quePide": z.string(),
       "plazo": z.string().nullable(),
     });
 
-    let respuesta;
+    let response;
     try {
-      respuesta = await this.cliente.messages.parse({
-        model: this.modelo,
+      response = await this.client.messages.parse({
+        model: this.model,
         max_tokens: 2000,
         system: [
           {
             type: "text",
-            text: instrucciones(carpetas, idioma),
+            text: instructions(folders, language),
             // Las instrucciones son iguales para todos los mails: con caché,
             // desde el segundo mail se cobran a una fracción del precio.
             cache_control: { type: "ephemeral" },
           },
         ],
-        messages: [{ role: "user", content: mailComoTexto(mail) }],
+        messages: [{ role: "user", content: mailAsText(mail) }],
         // Clasificar no necesita pensar mucho: menos effort, menos tokens.
-        output_config: { effort: "low", format: zodOutputFormat(esquema) },
+        output_config: { effort: "low", format: zodOutputFormat(schema) },
       });
     } catch (error) {
       if (
@@ -86,7 +86,7 @@ export class ClasificadorClaude implements Clasificador {
         error instanceof Anthropic.PermissionDeniedError ||
         error instanceof Anthropic.CredentialsError
       ) {
-        throw new ErrorDeConfiguracionIA(
+        throw new AiConfigurationError(
           "La API de Claude rechazó la credencial (revisá ANTHROPIC_API_KEY).",
           { cause: error },
         );
@@ -94,11 +94,11 @@ export class ClasificadorClaude implements Clasificador {
       throw error;
     }
 
-    const { usage } = respuesta;
-    this.consumo.entrada += usage.input_tokens;
-    this.consumo.cacheLeida += usage.cache_read_input_tokens ?? 0;
-    this.consumo.cacheEscrita += usage.cache_creation_input_tokens ?? 0;
-    this.consumo.salida += usage.output_tokens;
+    const { usage } = response;
+    this.tokenUsage.input += usage.input_tokens;
+    this.tokenUsage.cacheRead += usage.cache_read_input_tokens ?? 0;
+    this.tokenUsage.cacheWrite += usage.cache_creation_input_tokens ?? 0;
+    this.tokenUsage.output += usage.output_tokens;
     console.info(
       "[ia] caché:",
       usage.cache_read_input_tokens ?? 0,
@@ -110,16 +110,16 @@ export class ClasificadorClaude implements Clasificador {
     );
 
     // Respuesta cortada o rechazada: mejor dejar el mail en la bandeja.
-    if (respuesta.stop_reason === "refusal" || respuesta.stop_reason === "max_tokens") {
-      return { ...DUDOSO };
+    if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") {
+      return { ...UNCERTAIN };
     }
-    const salida = respuesta.parsed_output;
-    if (!salida || !claves.includes(salida["carpeta"])) return { ...DUDOSO };
+    const output = response.parsed_output;
+    if (!output || !keys.includes(output["carpeta"])) return { ...UNCERTAIN };
     return {
-      carpeta: salida["carpeta"],
-      confianza: salida["confianza"],
-      quePide: salida["quePide"],
-      plazo: salida["plazo"],
+      folder: output["carpeta"],
+      confidence: output["confianza"],
+      ask: output["quePide"],
+      deadline: output["plazo"],
     };
   }
 }

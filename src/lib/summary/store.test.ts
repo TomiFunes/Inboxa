@@ -1,18 +1,18 @@
-import { AlmacenResumenesEnMemoria } from "./store";
-import { contratoDeAlmacenResumenes } from "./store-contract";
+import { InMemorySummaryStore } from "./store";
+import { summaryStoreContract } from "./store-contract";
 
 // Un almacén compartido y usuarios distintos: así los tests de aislamiento
 // entre usuarios prueban algo de verdad.
-const compartido = new AlmacenResumenesEnMemoria();
-let usuarios = 0;
+const shared = new InMemorySummaryStore();
+let users = 0;
 
-contratoDeAlmacenResumenes("memoria", async () => {
-  const usuarioId = `usuario-${++usuarios}`;
+summaryStoreContract("memoria", async () => {
+  const userId = `usuario-${++users}`;
   return {
-    almacen: compartido,
-    usuarioId,
+    store: shared,
+    userId,
     // En memoria no hay tabla de mails procesados: cualquier mailId se acepta.
-    registrarMail: async () => {},
-    resumenDeMail: async (mailId) => compartido.resumenDe(usuarioId, mailId),
+    recordMail: async () => {},
+    summaryOfMail: async (mailId) => shared.summaryOf(userId, mailId),
   };
 });

@@ -1,26 +1,26 @@
 "use client";
 
 import { useActionState } from "react";
-import type { EstadoRemitente } from "./sender-actions";
+import type { AddSenderState } from "./sender-actions";
 
 /** Agregar una dirección personal. Recibe solo sus textos. */
-export function FormularioRemitente({
-  accion,
+export function AddSenderForm({
+  action,
   placeholder,
-  texto,
-  textoAgregando,
+  text,
+  addingText,
 }: {
-  accion: (anterior: EstadoRemitente, formulario: FormData) => Promise<EstadoRemitente>;
+  action: (previous: AddSenderState, form: FormData) => Promise<AddSenderState>;
   placeholder: string;
-  texto: string;
-  textoAgregando: string;
+  text: string;
+  addingText: string;
 }) {
-  const [estado, agregar, agregando] = useActionState<EstadoRemitente, FormData>(accion, {
-    estado: "inicial",
+  const [state, add, adding] = useActionState<AddSenderState, FormData>(action, {
+    status: "inicial",
   });
 
   return (
-    <form action={agregar} className="flex flex-col gap-2">
+    <form action={add} className="flex flex-col gap-2">
       <div className="flex gap-2">
         <input
           type="email"
@@ -32,15 +32,15 @@ export function FormularioRemitente({
         />
         <button
           type="submit"
-          disabled={agregando}
+          disabled={adding}
           className="rounded-full bg-black px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-800 disabled:opacity-60 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
         >
-          {agregando ? textoAgregando : texto}
+          {adding ? addingText : text}
         </button>
       </div>
-      {estado.estado === "error" && (
+      {state.status === "error" && (
         <p role="alert" className="text-sm text-red-600">
-          {estado.mensaje}
+          {state.message}
         </p>
       )}
     </form>

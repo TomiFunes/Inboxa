@@ -1,74 +1,74 @@
 import { describe, expect, test } from "vitest";
-import type { Metricas, ResultadoCaso } from "./metrics";
-import { formatearReporte } from "./report";
+import type { Metrics, CaseResult } from "./metrics";
+import { formatReport } from "./report";
 
-const movido: ResultadoCaso = {
-  caso: {
+const movedCase: CaseResult = {
+  evalCase: {
     id: "m1",
-    de: "Jefa <jefa@x.com>",
-    asunto: "Aprobá el presupuesto hoy",
-    fecha: "2026-12-08T08:00:00.000Z",
-    cuerpo: "",
-    carpetaEsperada: "requiere_accion",
+    from: "Jefa <jefa@x.com>",
+    subject: "Aprobá el presupuesto hoy",
+    date: "2026-12-08T08:00:00.000Z",
+    body: "",
+    expectedFolder: "requiere_accion",
   },
-  obtenido: { carpeta: "informativo", confianza: "alta", quePide: "", plazo: null },
+  got: { folder: "informativo", confidence: "alta", ask: "", deadline: null },
 };
 
-const metricas = (m: Partial<Metricas> = {}): Metricas => ({
+const metrics = (m: Partial<Metrics> = {}): Metrics => ({
   total: 5,
-  fallidos: 0,
-  aciertos: 2,
-  porCarpeta: { requiere_accion: { total: 3, aciertos: 1 } },
-  dudosos: 2,
-  movidosPorError: [movido],
-  conConfianzaAlta: 3,
-  aciertosConConfianzaAlta: 2,
-  errores: [movido],
+  failed: 0,
+  hits: 2,
+  byFolder: { requiere_accion: { total: 3, hits: 1 } },
+  uncertain: 2,
+  wronglyMoved: [movedCase],
+  withHighConfidence: 3,
+  hitsWithHighConfidence: 2,
+  errors: [movedCase],
   ...m,
 });
 
-const consumo = { entrada: 1000, cacheLeida: 20000, cacheEscrita: 1200, salida: 800 };
+const tokenUsage = { input: 1000, cacheRead: 20000, cacheWrite: 1200, output: 800 };
 
 describe("formatearReporte", () => {
-  const texto = formatearReporte(metricas(), consumo, { modelo: "modelo-x", costo: 36.75, sinEtiqueta: 0 });
+  const text = formatReport(metrics(), tokenUsage, { model: "modelo-x", cost: 36.75, unlabeled: 0 });
 
   test("muestra el modelo, los movidos por error y cuáles son", () => {
-    expect(texto).toContain("modelo-x");
-    expect(texto).toContain("Movidos por error: 1");
-    expect(texto).toContain("Aprobá el presupuesto hoy");
+    expect(text).toContain("modelo-x");
+    expect(text).toContain("Movidos por error: 1");
+    expect(text).toContain("Aprobá el presupuesto hoy");
   });
 
   test("muestra aciertos, precisión de lo movido y dudosos con porcentaje", () => {
-    expect(texto).toContain("2/5 (40%)");
-    expect(texto).toContain("2/3 (67%)");
-    expect(texto).toContain("2/5");
+    expect(text).toContain("2/5 (40%)");
+    expect(text).toContain("2/3 (67%)");
+    expect(text).toContain("2/5");
   });
 
   test("muestra tokens y costo", () => {
-    expect(texto).toContain("20000");
-    expect(texto).toContain("$36.75");
+    expect(text).toContain("20000");
+    expect(text).toContain("$36.75");
   });
 
   test("sin precios, lo dice", () => {
-    const t = formatearReporte(metricas(), consumo, { modelo: "m", costo: null, sinEtiqueta: 0 });
+    const t = formatReport(metrics(), tokenUsage, { model: "m", cost: null, unlabeled: 0 });
     expect(t).toMatch(/sin precios/i);
   });
 
   test("avisa los fallidos en la API y los sin etiquetar", () => {
-    const t = formatearReporte(metricas({ fallidos: 2 }), consumo, {
-      modelo: "m",
-      costo: null,
-      sinEtiqueta: 4,
+    const t = formatReport(metrics({ failed: 2 }), tokenUsage, {
+      model: "m",
+      cost: null,
+      unlabeled: 4,
     });
     expect(t).toMatch(/2 .*fallaron/);
     expect(t).toMatch(/4 .*sin etiquetar/);
   });
 
   test("con cero mails evaluados no divide por cero", () => {
-    const t = formatearReporte(
-      metricas({ total: 0, aciertos: 0, dudosos: 0, conConfianzaAlta: 0, aciertosConConfianzaAlta: 0, movidosPorError: [] }),
-      consumo,
-      { modelo: "m", costo: null, sinEtiqueta: 0 },
+    const t = formatReport(
+      metrics({ total: 0, hits: 0, uncertain: 0, withHighConfidence: 0, hitsWithHighConfidence: 0, wronglyMoved: [] }),
+      tokenUsage,
+      { model: "m", cost: null, unlabeled: 0 },
     );
     expect(t).not.toContain("NaN");
   });

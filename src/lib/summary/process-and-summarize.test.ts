@@ -1,41 +1,41 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { ConectorEnMemoria } from "@/lib/mail/in-memory";
-import { ErrorDeConexionCorreo, type Mail } from "@/lib/mail/types";
-import { ClasificadorFalso } from "@/lib/ai/classifier";
-import { AlmacenEnMemoria } from "@/lib/processing/store";
-import { AlmacenResumenesEnMemoria } from "./store";
-import { procesarYResumir } from "./process-and-summarize";
+import { InMemoryConnector } from "@/lib/mail/in-memory";
+import { MailConnectionError, type Mail } from "@/lib/mail/types";
+import { FakeClassifier } from "@/lib/ai/classifier";
+import { InMemoryProcessingStore } from "@/lib/processing/store";
+import { InMemorySummaryStore } from "./store";
+import { processAndSummarize } from "./process-and-summarize";
 
-const USUARIO = { id: "u1", zonaHoraria: "America/Argentina/Buenos_Aires" };
-const AHORA = new Date("2026-12-08T12:00:00Z");
+const USER = { id: "u1", timeZone: "America/Argentina/Buenos_Aires" };
+const NOW = new Date("2026-12-08T12:00:00Z");
 
-const mail = (id: string): Omit<Mail, "enlace"> => ({
+const mail = (id: string): Omit<Mail, "link"> => ({
   id,
-  hiloId: `h-${id}`,
-  de: "Boletín <b@x.com>",
-  asunto: id,
-  fecha: new Date(AHORA.getTime() - 3_600_000),
-  extracto: "",
-  cuerpoTexto: "Hola",
-  carpetas: ["INBOX"],
+  threadId: `h-${id}`,
+  from: "Boletín <b@x.com>",
+  subject: id,
+  date: new Date(NOW.getTime() - 3_600_000),
+  snippet: "",
+  bodyText: "Hola",
+  folders: ["INBOX"],
 });
 
-function preparar(mails: Omit<Mail, "enlace">[]) {
-  const conector = new ConectorEnMemoria(mails);
-  const almacenResumenes = new AlmacenResumenesEnMemoria();
+function setup(mails: Omit<Mail, "link">[]) {
+  const connector = new InMemoryConnector(mails);
+  const summaryStore = new InMemorySummaryStore();
   const deps = {
-    conector,
-    clasificador: new ClasificadorFalso(() => ({
-      carpeta: "notificaciones",
-      confianza: "alta" as const,
-      quePide: "",
-      plazo: null,
+    connector,
+    classifier: new FakeClassifier(() => ({
+      folder: "notificaciones",
+      confidence: "alta" as const,
+      ask: "",
+      deadline: null,
     })),
-    almacen: new AlmacenEnMemoria(),
-    almacenResumenes,
-    ahora: () => AHORA,
+    store: new InMemoryProcessingStore(),
+    summaryStore,
+    now: () => NOW,
   };
-  return { conector, almacenResumenes, deps };
+  return { connector, summaryStore, deps };
 }
 
 beforeEach(() => {
@@ -47,62 +47,62 @@ afterEach(() => {
 
 describe("procesarYResumir", () => {
   test("con mails nuevos, ordena y deja el resumen", async () => {
-    const { conector, deps } = preparar([mail("a")]);
+    const { connector, deps } = setup([mail("a")]);
 
-    const r = await procesarYResumir(USUARIO, "en", deps);
+    const r = await processAndSummarize(USER, "en", deps);
 
-    expect(r.resumen).toBe("entregado");
-    expect(r.procesamiento.procesados).toBe(1);
-    expect(conector.insertados()).toHaveLength(1);
+    expect(r.summary).toBe("entregado");
+    expect(r.processing.processed).toBe(1);
+    expect(connector.inserted()).toHaveLength(1);
   });
 
   test("el resumen insertado no se vuelve a procesar en la corrida siguiente", async () => {
-    const { conector, deps } = preparar([mail("a")]);
+    const { connector, deps } = setup([mail("a")]);
 
     // El resumen se inserta con la hora real: las corridas van después.
-    await procesarYResumir(USUARIO, "en", { ...deps, ahora: () => new Date(Date.now() + 60_000) });
-    const segunda = await procesarYResumir(USUARIO, "en", {
+    await processAndSummarize(USER, "en", { ...deps, now: () => new Date(Date.now() + 60_000) });
+    const second = await processAndSummarize(USER, "en", {
       ...deps,
-      ahora: () => new Date(Date.now() + 120_000),
+      now: () => new Date(Date.now() + 120_000),
     });
 
-    expect(segunda.resumen).toBe("sin-mails");
-    expect(segunda.procesamiento.procesados).toBe(0);
-    expect(conector.insertados()).toHaveLength(1);
+    expect(second.summary).toBe("sin-mails");
+    expect(second.processing.processed).toBe(0);
+    expect(connector.inserted()).toHaveLength(1);
     // Y el resumen sigue en la bandeja de entrada.
-    expect(conector.carpetasDe(conector.insertados()[0].id)).toContain("INBOX");
+    expect(connector.foldersOf(connector.inserted()[0].id)).toContain("INBOX");
   });
 
   test("sin mails nuevos, no deja resumen", async () => {
-    const { conector, deps } = preparar([]);
+    const { connector, deps } = setup([]);
 
-    const r = await procesarYResumir(USUARIO, "en", deps);
+    const r = await processAndSummarize(USER, "en", deps);
 
-    expect(r.resumen).toBe("sin-mails");
-    expect(conector.insertados()).toEqual([]);
+    expect(r.summary).toBe("sin-mails");
+    expect(connector.inserted()).toEqual([]);
   });
 
   test("si falla el resumen, la bandeja igual queda ordenada y no se propaga", async () => {
-    const { conector, deps } = preparar([mail("a")]);
-    conector.insertarEnBandeja = async () => {
+    const { connector, deps } = setup([mail("a")]);
+    connector.insertIntoInbox = async () => {
       throw new Error("Gmail respondió 500");
     };
 
-    const r = await procesarYResumir(USUARIO, "en", deps);
+    const r = await processAndSummarize(USER, "en", deps);
 
-    expect(r.resumen).toBe("fallo");
-    expect(r.procesamiento.procesados).toBe(1);
-    expect(conector.carpetasDe("a")).not.toContain("INBOX");
+    expect(r.summary).toBe("fallo");
+    expect(r.processing.processed).toBe(1);
+    expect(connector.foldersOf("a")).not.toContain("INBOX");
   });
 
   test("un error de conexión al procesar sí se propaga", async () => {
-    const { conector, deps } = preparar([mail("a")]);
-    conector.listarMailsDesde = async () => {
-      throw new ErrorDeConexionCorreo("revocado");
+    const { connector, deps } = setup([mail("a")]);
+    connector.listMailsSince = async () => {
+      throw new MailConnectionError("revocado");
     };
 
-    await expect(procesarYResumir(USUARIO, "en", deps)).rejects.toBeInstanceOf(
-      ErrorDeConexionCorreo,
+    await expect(processAndSummarize(USER, "en", deps)).rejects.toBeInstanceOf(
+      MailConnectionError,
     );
   });
 });

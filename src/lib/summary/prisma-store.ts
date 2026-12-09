@@ -1,55 +1,55 @@
 import "server-only";
 import type { PrismaClient } from "@/generated/prisma/client";
-import { obtenerDb } from "@/lib/db";
-import type { AlmacenResumenes, DatosResumen, ResumenGuardado } from "./store";
-import { contenidoParaGuardar, leerContenidoGuardado } from "./stored-content";
+import { getDb } from "@/lib/db";
+import type { SummaryStore, SummaryData, StoredSummary } from "./store";
+import { toStoredContent, readStoredContent } from "./stored-content";
 
 /** El almacén real: tabla `resumenes` (y `mails_procesados.resumen_id`). */
-export class AlmacenResumenesPrisma implements AlmacenResumenes {
-  constructor(private readonly db: PrismaClient = obtenerDb()) {}
+export class PrismaSummaryStore implements SummaryStore {
+  constructor(private readonly db: PrismaClient = getDb()) {}
 
-  async ultimaEtiqueta(usuarioId: string): Promise<string | null> {
-    const ultimo = await this.db.resumen.findFirst({
-      where: { usuarioId },
-      orderBy: { creadoEn: "desc" },
-      select: { etiquetaId: true },
+  async latestLabel(userId: string): Promise<string | null> {
+    const latest = await this.db.summary.findFirst({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      select: { labelId: true },
     });
-    return ultimo?.etiquetaId ?? null;
+    return latest?.labelId ?? null;
   }
 
-  async guardar(usuarioId: string, datos: DatosResumen, mailIds: string[]): Promise<string> {
+  async save(userId: string, data: SummaryData, mailIds: string[]): Promise<string> {
     // En una transacción: o queda el resumen con sus mails vinculados, o nada.
     return this.db.$transaction(async (tx) => {
-      const resumen = await tx.resumen.create({
-        data: { usuarioId, ...datos, contenido: contenidoParaGuardar(datos.contenido) },
+      const summary = await tx.summary.create({
+        data: { userId, ...data, content: toStoredContent(data.content) },
         select: { id: true },
       });
       if (mailIds.length > 0) {
-        await tx.mailProcesado.updateMany({
-          where: { usuarioId, mailId: { in: mailIds } },
-          data: { resumenId: resumen.id },
+        await tx.processedMail.updateMany({
+          where: { userId, mailId: { in: mailIds } },
+          data: { summaryId: summary.id },
         });
       }
-      return resumen.id;
+      return summary.id;
     });
   }
 
-  async mailsInsertados(usuarioId: string, mailIds: string[]): Promise<Set<string>> {
+  async insertedMails(userId: string, mailIds: string[]): Promise<Set<string>> {
     if (mailIds.length === 0) return new Set();
-    const filas = await this.db.resumen.findMany({
-      where: { usuarioId, mailInsertadoId: { in: mailIds } },
-      select: { mailInsertadoId: true },
+    const rows = await this.db.summary.findMany({
+      where: { userId, insertedMailId: { in: mailIds } },
+      select: { insertedMailId: true },
     });
-    return new Set(filas.map((f) => f.mailInsertadoId));
+    return new Set(rows.map((f) => f.insertedMailId));
   }
 
-  async ultimos(usuarioId: string, cantidad: number): Promise<ResumenGuardado[]> {
-    const filas = await this.db.resumen.findMany({
-      where: { usuarioId },
-      orderBy: { creadoEn: "desc" },
-      take: cantidad,
-      select: { id: true, fecha: true, contenido: true, creadoEn: true },
+  async latest(userId: string, count: number): Promise<StoredSummary[]> {
+    const rows = await this.db.summary.findMany({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      take: count,
+      select: { id: true, date: true, content: true, createdAt: true },
     });
-    return filas.map((f) => ({ ...f, contenido: leerContenidoGuardado(f.contenido) }));
+    return rows.map((f) => ({ ...f, content: readStoredContent(f.content) }));
   }
 }

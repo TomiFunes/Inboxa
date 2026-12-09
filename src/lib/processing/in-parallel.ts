@@ -3,28 +3,28 @@
  * resultados en el orden de `items`, incluidos los rechazos (como
  * Promise.allSettled), para que un ítem que falla no corte a los demás.
  */
-export async function enParalelo<T, R>(
+export async function inParallel<T, R>(
   items: T[],
-  limite: number,
+  limit: number,
   fn: (item: T) => Promise<R>,
 ): Promise<PromiseSettledResult<R>[]> {
-  const resultados: PromiseSettledResult<R>[] = new Array(items.length);
-  let siguiente = 0;
+  const results: PromiseSettledResult<R>[] = new Array(items.length);
+  let next = 0;
 
   // Cada "trabajador" toma el próximo ítem libre hasta que no quede ninguno.
-  async function trabajador() {
-    while (siguiente < items.length) {
-      const i = siguiente++;
+  async function worker() {
+    while (next < items.length) {
+      const i = next++;
       try {
-        resultados[i] = { status: "fulfilled", value: await fn(items[i]) };
+        results[i] = { status: "fulfilled", value: await fn(items[i]) };
       } catch (reason) {
-        resultados[i] = { status: "rejected", reason };
+        results[i] = { status: "rejected", reason };
       }
     }
   }
 
   await Promise.all(
-    Array.from({ length: Math.min(limite, items.length) }, trabajador),
+    Array.from({ length: Math.min(limit, items.length) }, worker),
   );
-  return resultados;
+  return results;
 }

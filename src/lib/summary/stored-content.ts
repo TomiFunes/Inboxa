@@ -1,6 +1,6 @@
 import { z } from "zod";
-import type { ClaveCarpeta } from "@/lib/processing/folders";
-import type { ContenidoResumen, LineaResumen } from "./store";
+import type { FolderKey } from "@/lib/processing/folders";
+import type { SummaryContent, SummaryLine } from "./store";
 
 /**
  * The exact shape of the JSON saved in `resumenes.contenido`. Its keys are
@@ -10,7 +10,7 @@ import type { ContenidoResumen, LineaResumen } from "./store";
  */
 
 /** Folder keys as they are written inside the stored JSON. */
-export const CLAVES_GUARDADAS = [
+export const STORED_FOLDER_KEYS = [
   "requiere_accion",
   "por_responder",
   "informativo",
@@ -18,74 +18,74 @@ export const CLAVES_GUARDADAS = [
   "notificaciones",
   "newsletters",
   "personal",
-] as const satisfies readonly ClaveCarpeta[];
+] as const satisfies readonly FolderKey[];
 
-const lineaGuardada = z.object({
+const storedLineSchema = z.object({
   "mailId": z.string(),
   "remitente": z.string(),
   "asunto": z.string(),
   "quePide": z.string(),
   "plazo": z.string().nullable(),
-  "carpeta": z.enum(CLAVES_GUARDADAS).nullable(),
+  "carpeta": z.enum(STORED_FOLDER_KEYS).nullable(),
   "enlace": z.string(),
 });
 
-const contenidoGuardado = z.object({
-  "requiereAccion": z.array(lineaGuardada),
-  "porResponder": z.array(lineaGuardada),
+const storedContentSchema = z.object({
+  "requiereAccion": z.array(storedLineSchema),
+  "porResponder": z.array(storedLineSchema),
   // partialRecord: a summary only counts the folders that got mail.
-  "ordenados": z.partialRecord(z.enum(CLAVES_GUARDADAS), z.number()),
-  "dudosos": z.array(lineaGuardada),
+  "ordenados": z.partialRecord(z.enum(STORED_FOLDER_KEYS), z.number()),
+  "dudosos": z.array(storedLineSchema),
 });
 
-export type ContenidoGuardado = z.infer<typeof contenidoGuardado>;
-type LineaGuardada = z.infer<typeof lineaGuardada>;
+export type StoredContent = z.infer<typeof storedContentSchema>;
+type StoredLine = z.infer<typeof storedLineSchema>;
 
-function desdeLinea(l: LineaGuardada): LineaResumen {
+function fromStoredLine(l: StoredLine): SummaryLine {
   return {
     mailId: l["mailId"],
-    remitente: l["remitente"],
-    asunto: l["asunto"],
-    quePide: l["quePide"],
-    plazo: l["plazo"],
-    carpeta: l["carpeta"],
-    enlace: l["enlace"],
+    sender: l["remitente"],
+    subject: l["asunto"],
+    ask: l["quePide"],
+    deadline: l["plazo"],
+    folder: l["carpeta"],
+    link: l["enlace"],
   };
 }
 
-function aLinea(l: LineaResumen): LineaGuardada {
+function toStoredLine(l: SummaryLine): StoredLine {
   return {
     "mailId": l.mailId,
-    "remitente": l.remitente,
-    "asunto": l.asunto,
-    "quePide": l.quePide,
-    "plazo": l.plazo,
-    "carpeta": l.carpeta,
-    "enlace": l.enlace,
+    "remitente": l.sender,
+    "asunto": l.subject,
+    "quePide": l.ask,
+    "plazo": l.deadline,
+    "carpeta": l.folder,
+    "enlace": l.link,
   };
 }
 
 /** Reads `resumenes.contenido`; throws if the row has any other shape. */
-export function leerContenidoGuardado(json: unknown): ContenidoResumen {
-  const leido = contenidoGuardado.safeParse(json);
-  if (!leido.success) {
-    throw new Error(`resumenes.contenido has an unknown shape: ${z.prettifyError(leido.error)}`);
+export function readStoredContent(json: unknown): SummaryContent {
+  const parsed = storedContentSchema.safeParse(json);
+  if (!parsed.success) {
+    throw new Error(`resumenes.contenido has an unknown shape: ${z.prettifyError(parsed.error)}`);
   }
-  const v = leido.data;
+  const v = parsed.data;
   return {
-    requiereAccion: v["requiereAccion"].map(desdeLinea),
-    porResponder: v["porResponder"].map(desdeLinea),
-    ordenados: { ...v["ordenados"] },
-    dudosos: v["dudosos"].map(desdeLinea),
+    actionRequired: v["requiereAccion"].map(fromStoredLine),
+    toReply: v["porResponder"].map(fromStoredLine),
+    sorted: { ...v["ordenados"] },
+    uncertain: v["dudosos"].map(fromStoredLine),
   };
 }
 
 /** What `guardar` writes in `resumenes.contenido`. */
-export function contenidoParaGuardar(contenido: ContenidoResumen): ContenidoGuardado {
+export function toStoredContent(content: SummaryContent): StoredContent {
   return {
-    "requiereAccion": contenido.requiereAccion.map(aLinea),
-    "porResponder": contenido.porResponder.map(aLinea),
-    "ordenados": { ...contenido.ordenados },
-    "dudosos": contenido.dudosos.map(aLinea),
+    "requiereAccion": content.actionRequired.map(toStoredLine),
+    "porResponder": content.toReply.map(toStoredLine),
+    "ordenados": { ...content.sorted },
+    "dudosos": content.uncertain.map(toStoredLine),
   };
 }

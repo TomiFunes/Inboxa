@@ -1,4 +1,4 @@
-const REEMPLAZOS: Record<string, string> = {
+const REPLACEMENTS: Record<string, string> = {
   "&": "&amp;",
   "<": "&lt;",
   ">": "&gt;",
@@ -11,6 +11,6 @@ const REEMPLAZOS: Record<string, string> = {
  * un mail lo escribió un tercero: sin esto, un asunto como `<a href=...>`
  * se convertiría en un enlace real dentro del resumen.
  */
-export function escaparHtml(texto: string): string {
-  return texto.replace(/[&<>"']/g, (c) => REEMPLAZOS[c]);
+export function escapeHtml(text: string): string {
+  return text.replace(/[&<>"']/g, (c) => REPLACEMENTS[c]);
 }

@@ -1,54 +1,62 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import type { CarpetaParaIA } from "./classifier";
-import { ErrorDeConfiguracionIA } from "./classifier";
-import { ClasificadorClaude } from "./claude-classifier";
-import type { MailParaIA } from "./prepare-mail";
+import type { AiFolder } from "./classifier";
+import { AiConfigurationError } from "./classifier";
+import { ClaudeClassifier } from "./claude-classifier";
+import type { AiMail } from "./prepare-mail";
 
-const carpetas: CarpetaParaIA[] = [
-  { clave: "administracion", descripcion: "facturas, pagos, RR. HH." },
-  { clave: "newsletters", descripcion: "boletines y promociones" },
+const folders: AiFolder[] = [
+  { key: "administracion", description: "facturas, pagos, RR. HH." },
+  { key: "newsletters", description: "boletines y promociones" },
 ];
 
-const mail = (asunto: string, cuerpo = "Te adjunto la factura de noviembre."): MailParaIA => ({
-  de: "Ana <ana@empresa.com>",
-  asunto,
-  fecha: new Date("2026-12-07T08:00:00Z"),
-  cuerpo,
+const mail = (subject: string, body = "Te adjunto la factura de noviembre."): AiMail => ({
+  from: "Ana <ana@empresa.com>",
+  subject,
+  date: new Date("2026-12-07T08:00:00Z"),
+  body,
 });
 
-type Pedido = Record<string, unknown> & {
+type CapturedRequest = Record<string, unknown> & {
   system: { type: string; text: string; cache_control?: unknown }[];
   messages: { role: string; content: string }[];
 };
 
 /** Cliente falso: guarda los pedidos y responde lo que le digamos. */
-function clienteFalso(respuesta: () => unknown) {
-  const pedidos: Pedido[] = [];
-  const cliente = {
+function fakeClient(response: () => unknown) {
+  const requests: CapturedRequest[] = [];
+  const client = {
     messages: {
-      parse: vi.fn(async (pedido: Pedido) => {
-        pedidos.push(pedido);
-        return respuesta();
+      parse: vi.fn(async (request: CapturedRequest) => {
+        requests.push(request);
+        return response();
       }),
     },
   };
-  return { cliente: cliente as unknown as Anthropic, pedidos };
+  return { client: client as unknown as Anthropic, requests };
 }
 
-const respuesta = (parsed_output: unknown, stop_reason = "end_turn") => ({
+const response = (parsed_output: unknown, stop_reason = "end_turn") => ({
   parsed_output,
   stop_reason,
   usage: { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
 });
 
-const VALIDA = {
-  carpeta: "administracion",
-  confianza: "alta",
-  quePide: "Pagar la factura",
-  plazo: "15/12",
+// Lo que responde Claude: las claves del wire están fijadas (ver claude-classifier.ts).
+const VALID_WIRE = {
+  "carpeta": "administracion",
+  "confianza": "alta",
+  "quePide": "Pagar la factura",
+  "plazo": "15/12",
 };
-const DUDOSO = { carpeta: null, confianza: "baja", quePide: "", plazo: null };
+// Lo que devuelve el clasificador.
+const VALID = {
+  folder: "administracion",
+  confidence: "alta",
+  ask: "Pagar la factura",
+  deadline: "15/12",
+};
+const UNCERTAIN = { folder: null, confidence: "baja", ask: "", deadline: null };
 
 beforeEach(() => {
   vi.stubEnv("CLAUDE_MODELO_CLASIFICACION", "modelo-x");
@@ -61,41 +69,41 @@ afterEach(() => {
 
 describe("ClasificadorClaude", () => {
   test("usa el modelo de la variable de entorno", async () => {
-    const { cliente, pedidos } = clienteFalso(() => respuesta(VALIDA));
-    await new ClasificadorClaude({ cliente }).clasificar(mail("Factura"), carpetas, "es");
-    expect(pedidos[0].model).toBe("modelo-x");
+    const { client, requests } = fakeClient(() => response(VALID_WIRE));
+    await new ClaudeClassifier({ client }).classify(mail("Factura"), folders, "es");
+    expect(requests[0].model).toBe("modelo-x");
   });
 
   test("sin variable de entorno lanza ErrorDeConfiguracionIA", () => {
     vi.stubEnv("CLAUDE_MODELO_CLASIFICACION", "");
-    const { cliente } = clienteFalso(() => respuesta(VALIDA));
-    expect(() => new ClasificadorClaude({ cliente })).toThrow(ErrorDeConfiguracionIA);
-    expect(() => new ClasificadorClaude({ cliente })).toThrow(/CLAUDE_MODELO_CLASIFICACION/);
+    const { client } = fakeClient(() => response(VALID_WIRE));
+    expect(() => new ClaudeClassifier({ client })).toThrow(AiConfigurationError);
+    expect(() => new ClaudeClassifier({ client })).toThrow(/CLAUDE_MODELO_CLASIFICACION/);
   });
 
   test("el error por falta de modelo remite a .env.example, sin IDs de modelo", () => {
     vi.stubEnv("CLAUDE_MODELO_CLASIFICACION", "");
-    const { cliente } = clienteFalso(() => respuesta(VALIDA));
-    expect(() => new ClasificadorClaude({ cliente })).toThrow(/.env.example/);
-    expect(() => new ClasificadorClaude({ cliente })).not.toThrow(/claude-/);
+    const { client } = fakeClient(() => response(VALID_WIRE));
+    expect(() => new ClaudeClassifier({ client })).toThrow(/.env.example/);
+    expect(() => new ClaudeClassifier({ client })).not.toThrow(/claude-/);
   });
 
   test("pide effort low y no manda thinking ni temperature", async () => {
-    const { cliente, pedidos } = clienteFalso(() => respuesta(VALIDA));
-    await new ClasificadorClaude({ cliente }).clasificar(mail("Factura"), carpetas, "es");
-    expect(pedidos[0].output_config).toMatchObject({ effort: "low" });
-    expect(pedidos[0]).not.toHaveProperty("thinking");
-    expect(pedidos[0]).not.toHaveProperty("temperature");
+    const { client, requests } = fakeClient(() => response(VALID_WIRE));
+    await new ClaudeClassifier({ client }).classify(mail("Factura"), folders, "es");
+    expect(requests[0].output_config).toMatchObject({ effort: "low" });
+    expect(requests[0]).not.toHaveProperty("thinking");
+    expect(requests[0]).not.toHaveProperty("temperature");
   });
 
   test("las instrucciones van en system con cache_control y el mail en el mensaje", async () => {
-    const { cliente, pedidos } = clienteFalso(() => respuesta(VALIDA));
-    await new ClasificadorClaude({ cliente }).clasificar(
+    const { client, requests } = fakeClient(() => response(VALID_WIRE));
+    await new ClaudeClassifier({ client }).classify(
       mail("Factura noviembre", "Cuerpo único 123"),
-      carpetas,
+      folders,
       "es",
     );
-    const { system, messages } = pedidos[0];
+    const { system, messages } = requests[0];
     expect(system[0].cache_control).toEqual({ type: "ephemeral" });
     expect(system[0].text).toContain("administracion");
     expect(system[0].text).toContain("facturas, pagos, RR. HH.");
@@ -108,47 +116,47 @@ describe("ClasificadorClaude", () => {
   });
 
   test("el system no cambia entre mails", async () => {
-    const { cliente, pedidos } = clienteFalso(() => respuesta(VALIDA));
-    const clasificador = new ClasificadorClaude({ cliente });
-    await clasificador.clasificar(mail("Uno", "a"), carpetas, "en");
-    await clasificador.clasificar(mail("Dos", "b"), carpetas, "en");
-    expect(pedidos[1].system).toEqual(pedidos[0].system);
+    const { client, requests } = fakeClient(() => response(VALID_WIRE));
+    const classifier = new ClaudeClassifier({ client });
+    await classifier.classify(mail("Uno", "a"), folders, "en");
+    await classifier.classify(mail("Dos", "b"), folders, "en");
+    expect(requests[1].system).toEqual(requests[0].system);
   });
 
   test("pide quePide y plazo en el idioma del usuario", async () => {
-    const { cliente, pedidos } = clienteFalso(() => respuesta(VALIDA));
-    const clasificador = new ClasificadorClaude({ cliente });
-    await clasificador.clasificar(mail("Uno"), carpetas, "en");
-    await clasificador.clasificar(mail("Uno"), carpetas, "es");
-    expect(pedidos[0].system[0].text).toContain("in English");
-    expect(pedidos[1].system[0].text).toContain("en español");
+    const { client, requests } = fakeClient(() => response(VALID_WIRE));
+    const classifier = new ClaudeClassifier({ client });
+    await classifier.classify(mail("Uno"), folders, "en");
+    await classifier.classify(mail("Uno"), folders, "es");
+    expect(requests[0].system[0].text).toContain("in English");
+    expect(requests[1].system[0].text).toContain("en español");
   });
 
   test("devuelve la clasificación parseada", async () => {
-    const { cliente } = clienteFalso(() => respuesta(VALIDA));
+    const { client } = fakeClient(() => response(VALID_WIRE));
     expect(
-      await new ClasificadorClaude({ cliente }).clasificar(mail("Factura"), carpetas, "es"),
-    ).toEqual(VALIDA);
+      await new ClaudeClassifier({ client }).classify(mail("Factura"), folders, "es"),
+    ).toEqual(VALID);
   });
 
   test("una clave inventada se trata como dudosa", async () => {
-    const { cliente } = clienteFalso(() =>
-      respuesta({ ...VALIDA, carpeta: "inventada" }),
+    const { client } = fakeClient(() =>
+      response({ ...VALID_WIRE, "carpeta": "inventada" }),
     );
     expect(
-      await new ClasificadorClaude({ cliente }).clasificar(mail("X"), carpetas, "es"),
-    ).toEqual(DUDOSO);
+      await new ClaudeClassifier({ client }).classify(mail("X"), folders, "es"),
+    ).toEqual(UNCERTAIN);
   });
 
   test.each([
-    ["refusal", respuesta(VALIDA, "refusal")],
-    ["max_tokens", respuesta(VALIDA, "max_tokens")],
-    ["parsed_output null", respuesta(null)],
-  ])("%s → dudoso", async (_caso, r) => {
-    const { cliente } = clienteFalso(() => r);
+    ["refusal", response(VALID_WIRE, "refusal")],
+    ["max_tokens", response(VALID_WIRE, "max_tokens")],
+    ["parsed_output null", response(null)],
+  ])("%s → dudoso", async (_evalCase, r) => {
+    const { client } = fakeClient(() => r);
     expect(
-      await new ClasificadorClaude({ cliente }).clasificar(mail("X"), carpetas, "es"),
-    ).toEqual(DUDOSO);
+      await new ClaudeClassifier({ client }).classify(mail("X"), folders, "es"),
+    ).toEqual(UNCERTAIN);
   });
 
   test("AuthenticationError y PermissionDeniedError se convierten en ErrorDeConfiguracionIA", async () => {
@@ -157,44 +165,44 @@ describe("ClasificadorClaude", () => {
       new Anthropic.PermissionDeniedError(403, undefined, "sin permiso", new Headers()),
       new Anthropic.CredentialsError("sin credenciales"),
     ]) {
-      const { cliente } = clienteFalso(() => {
+      const { client } = fakeClient(() => {
         throw error;
       });
       await expect(
-        new ClasificadorClaude({ cliente }).clasificar(mail("X"), carpetas, "es"),
-      ).rejects.toBeInstanceOf(ErrorDeConfiguracionIA);
+        new ClaudeClassifier({ client }).classify(mail("X"), folders, "es"),
+      ).rejects.toBeInstanceOf(AiConfigurationError);
     }
   });
 
   test("cualquier otro error se relanza tal cual", async () => {
     const error = new Anthropic.RateLimitError(429, undefined, "despacio", new Headers());
-    const { cliente } = clienteFalso(() => {
+    const { client } = fakeClient(() => {
       throw error;
     });
     await expect(
-      new ClasificadorClaude({ cliente }).clasificar(mail("X"), carpetas, "es"),
+      new ClaudeClassifier({ client }).classify(mail("X"), folders, "es"),
     ).rejects.toBe(error);
   });
 });
 
 describe("consumo de tokens", () => {
   test("acumula los tokens de todas las llamadas; null en caché cuenta como 0", async () => {
-    const usos = [
+    const uses = [
       { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
       { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 900, cache_creation_input_tokens: null },
     ];
-    let llamada = 0;
-    const { cliente } = clienteFalso(() => ({
-      parsed_output: VALIDA,
+    let call = 0;
+    const { client } = fakeClient(() => ({
+      parsed_output: VALID_WIRE,
       stop_reason: "end_turn",
-      usage: usos[llamada++],
+      usage: uses[call++],
     }));
-    const clasificador = new ClasificadorClaude({ cliente });
+    const classifier = new ClaudeClassifier({ client });
 
-    expect(clasificador.consumo).toEqual({ entrada: 0, cacheLeida: 0, cacheEscrita: 0, salida: 0 });
-    await clasificador.clasificar(mail("Factura"), carpetas, "es");
-    await clasificador.clasificar(mail("Factura 2"), carpetas, "es");
+    expect(classifier.tokenUsage).toEqual({ input: 0, cacheRead: 0, cacheWrite: 0, output: 0 });
+    await classifier.classify(mail("Factura"), folders, "es");
+    await classifier.classify(mail("Factura 2"), folders, "es");
 
-    expect(clasificador.consumo).toEqual({ entrada: 20, cacheLeida: 900, cacheEscrita: 0, salida: 10 });
+    expect(classifier.tokenUsage).toEqual({ input: 20, cacheRead: 900, cacheWrite: 0, output: 10 });
   });
 });

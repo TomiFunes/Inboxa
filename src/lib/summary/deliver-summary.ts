@@ -1,46 +1,46 @@
 import type { MailConnector } from "@/lib/mail/types";
-import type { Idioma } from "@/lib/i18n/languages";
-import type { MailDeLaCorrida } from "@/lib/processing/process-inbox";
-import type { AlmacenResumenes } from "./store";
-import { armarResumen, nombreEtiquetaResumenes } from "./build-summary";
-import { contenidoDeResumen, fechaLocal } from "./content";
+import type { Language } from "@/lib/i18n/languages";
+import type { RunMail } from "@/lib/processing/process-inbox";
+import type { SummaryStore } from "./store";
+import { buildSummary, summariesLabelName } from "./build-summary";
+import { buildSummaryContent, localDate } from "./content";
 
-export type DependenciasResumen = {
-  conector: MailConnector;
-  almacen: AlmacenResumenes;
-  ahora?: () => Date;
+export type SummaryDeps = {
+  connector: MailConnector;
+  store: SummaryStore;
+  now?: () => Date;
 };
 
-export type UsuarioDelResumen = { id: string; zonaHoraria: string };
+export type SummaryUser = { id: string; timeZone: string };
 
 /**
  * Deja en la bandeja del usuario el resumen de los mails de una corrida y lo
  * guarda. `idioma` es el del PERFIL. Sin mails no hace nada (devuelve null).
  * Si el proveedor falla, el error se propaga y no se guarda nada.
  */
-export async function entregarResumen(
-  usuario: UsuarioDelResumen,
-  idioma: Idioma,
-  mails: MailDeLaCorrida[],
-  { conector, almacen, ahora = () => new Date() }: DependenciasResumen,
+export async function deliverSummary(
+  user: SummaryUser,
+  language: Language,
+  mails: RunMail[],
+  { connector, store, now = () => new Date() }: SummaryDeps,
 ): Promise<string | null> {
   if (mails.length === 0) return null;
 
   // Con la etiqueta del último resumen: si cambió el idioma, se renombra esa
   // misma en vez de crear una segunda.
-  const etiqueta = await conector.asegurarCarpeta({
-    id: await almacen.ultimaEtiqueta(usuario.id),
-    nombre: nombreEtiquetaResumenes(idioma),
+  const label = await connector.ensureFolder({
+    id: await store.latestLabel(user.id),
+    name: summariesLabelName(language),
   });
-  const fecha = fechaLocal(ahora(), usuario.zonaHoraria);
-  const contenido = contenidoDeResumen(mails);
-  const mailInsertadoId = await conector.insertarEnBandeja({
-    ...armarResumen(contenido, idioma, fecha),
-    carpetaId: etiqueta.id,
+  const date = localDate(now(), user.timeZone);
+  const content = buildSummaryContent(mails);
+  const insertedMailId = await connector.insertIntoInbox({
+    ...buildSummary(content, language, date),
+    folderId: label.id,
   });
-  return almacen.guardar(
-    usuario.id,
-    { fecha, contenido, mailInsertadoId, etiquetaId: etiqueta.id },
+  return store.save(
+    user.id,
+    { date, content, insertedMailId, labelId: label.id },
     mails.map((m) => m.mailId),
   );
 }

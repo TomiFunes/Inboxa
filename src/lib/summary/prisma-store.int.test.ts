@@ -1,81 +1,81 @@
 import { afterEach, expect, test } from "vitest";
-import { obtenerDb } from "@/lib/db";
-import { AlmacenResumenesPrisma } from "./prisma-store";
-import { contratoDeAlmacenResumenes } from "./store-contract";
+import { getDb } from "@/lib/db";
+import { PrismaSummaryStore } from "./prisma-store";
+import { summaryStoreContract } from "./store-contract";
 
-const db = obtenerDb();
-const usuarios: string[] = [];
+const db = getDb();
+const users: string[] = [];
 
 // Al borrar el usuario, la cascada borra sus resúmenes y mails procesados.
 afterEach(async () => {
-  await db.usuario.deleteMany({ where: { id: { in: usuarios.splice(0) } } });
+  await db.user.deleteMany({ where: { id: { in: users.splice(0) } } });
 });
 
-async function crearUsuario() {
-  const usuario = await db.usuario.create({
-    data: { email: `test-${crypto.randomUUID()}@inboxa.test`, nombre: "Ada Test" },
+async function createTestUser() {
+  const user = await db.user.create({
+    data: { email: `test-${crypto.randomUUID()}@inboxa.test`, name: "Ada Test" },
   });
-  usuarios.push(usuario.id);
-  return usuario.id;
+  users.push(user.id);
+  return user.id;
 }
 
-const registrarMail = (usuarioId: string) => async (mailId: string) => {
-  await db.mailProcesado.create({
+const recordMail = (userId: string) => async (mailId: string) => {
+  await db.processedMail.create({
     data: {
-      usuarioId,
+      userId,
       mailId,
-      hiloId: `hilo-${mailId}`,
-      confianza: "alta",
-      quePide: "",
-      movido: false,
-      remitente: "Ana <ana@empresa.com>",
-      asunto: "Hola",
-      recibidoEn: new Date("2026-12-08T08:00:00Z"),
+      threadId: `hilo-${mailId}`,
+      confidence: "alta",
+      ask: "",
+      moved: false,
+      sender: "Ana <ana@empresa.com>",
+      subject: "Hola",
+      receivedAt: new Date("2026-12-08T08:00:00Z"),
     },
   });
 };
 
-contratoDeAlmacenResumenes("Prisma", async () => {
-  const usuarioId = await crearUsuario();
+summaryStoreContract("Prisma", async () => {
+  const userId = await createTestUser();
   return {
-    almacen: new AlmacenResumenesPrisma(db),
-    usuarioId,
-    registrarMail: registrarMail(usuarioId),
-    resumenDeMail: async (mailId) =>
+    store: new PrismaSummaryStore(db),
+    userId,
+    recordMail: recordMail(userId),
+    summaryOfMail: async (mailId) =>
       (
-        await db.mailProcesado.findUniqueOrThrow({
-          where: { usuarioId_mailId: { usuarioId, mailId } },
-          select: { resumenId: true },
+        await db.processedMail.findUniqueOrThrow({
+          where: { userId_mailId: { userId, mailId } },
+          select: { summaryId: true },
         })
-      ).resumenId,
+      ).summaryId,
   };
 });
 
 test("guardar pone resumen_id a los mails procesados de la corrida", async () => {
-  const usuarioId = await crearUsuario();
-  await registrarMail(usuarioId)("m1");
-  await registrarMail(usuarioId)("m2");
-  await registrarMail(usuarioId)("m3");
+  const userId = await createTestUser();
+  await recordMail(userId)("m1");
+  await recordMail(userId)("m2");
+  await recordMail(userId)("m3");
 
-  const id = await new AlmacenResumenesPrisma(db).guardar(
-    usuarioId,
+  const id = await new PrismaSummaryStore(db).save(
+    userId,
     {
-      fecha: "2026-12-08",
-      contenido: { requiereAccion: [], porResponder: [], ordenados: {}, dudosos: [] },
-      mailInsertadoId: "ins-1",
-      etiquetaId: "et-1",
+      date: "2026-12-08",
+      content: { actionRequired: [], toReply: [], sorted: {}, uncertain: [] },
+      insertedMailId: "ins-1",
+      labelId: "et-1",
     },
     ["m1", "m2"],
   );
 
-  const mails = await db.mailProcesado.findMany({
-    where: { usuarioId },
+  const mails = await db.processedMail.findMany({
+    where: { userId },
     orderBy: { mailId: "asc" },
-    select: { mailId: true, resumenId: true },
+    select: { mailId: true, summaryId: true },
   });
   expect(mails).toEqual([
-    { mailId: "m1", resumenId: id },
-    { mailId: "m2", resumenId: id },
-    { mailId: "m3", resumenId: null },
+    { mailId: "m1", summaryId: id },
+    { mailId: "m2", summaryId: id },
+    { mailId: "m3", summaryId: null },
   ]);
 });

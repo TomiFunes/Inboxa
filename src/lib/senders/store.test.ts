@@ -1,8 +1,8 @@
-import { AlmacenRemitentesEnMemoria } from "./store";
-import { contratoDeAlmacenRemitentes } from "./store-contract";
+import { InMemorySenderStore } from "./store";
+import { senderStoreContract } from "./store-contract";
 
-contratoDeAlmacenRemitentes("en memoria", async (opciones) => ({
-  almacen: new AlmacenRemitentesEnMemoria(opciones),
-  usuarioId: "usuario-1",
-  otroUsuarioId: "usuario-2",
+senderStoreContract("en memoria", async (options) => ({
+  store: new InMemorySenderStore(options),
+  userId: "usuario-1",
+  otherUserId: "usuario-2",
 }));

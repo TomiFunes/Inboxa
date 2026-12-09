@@ -1,7 +1,7 @@
-import { AlmacenEnMemoria } from "./store";
-import { contratoDeAlmacen } from "./store-contract";
+import { InMemoryProcessingStore } from "./store";
+import { processingStoreContract } from "./store-contract";
 
-contratoDeAlmacen("en memoria", async () => ({
-  almacen: new AlmacenEnMemoria(),
-  usuarioId: "usuario-1",
+processingStoreContract("en memoria", async () => ({
+  store: new InMemoryProcessingStore(),
+  userId: "usuario-1",
 }));

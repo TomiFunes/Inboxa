@@ -1,22 +1,22 @@
 import "server-only";
-import { obtenerAuth } from "@/lib/auth/auth";
-import { incluyePermisoGmail } from "@/lib/auth/scopes";
-import { ErrorDeConexionCorreo } from "@/lib/mail/types";
-import { obtenerDb } from "@/lib/db";
+import { getAuth } from "@/lib/auth/auth";
+import { includesGmailScope } from "@/lib/auth/scopes";
+import { MailConnectionError } from "@/lib/mail/types";
+import { getDb } from "@/lib/db";
 
 /** Renovar el token un poco antes de que venza, para no usarlo justo al límite. */
-const MARGEN_MS = 60_000;
+const MARGIN_MS = 60_000;
 
-async function cuentaDeGoogle(usuarioId: string) {
-  return obtenerDb().cuenta.findFirst({
-    where: { userId: usuarioId, providerId: "google" },
+async function googleAccount(userId: string) {
+  return getDb().account.findFirst({
+    where: { userId: userId, providerId: "google" },
     select: { id: true, scope: true },
   });
 }
 
 /** ¿El usuario autorizó a Inboxa a leer su Gmail? */
-export async function tieneGmailConectado(usuarioId: string): Promise<boolean> {
-  return incluyePermisoGmail((await cuentaDeGoogle(usuarioId))?.scope);
+export async function hasGmailConnected(userId: string): Promise<boolean> {
+  return includesGmailScope((await googleAccount(userId))?.scope);
 }
 
 /**
@@ -27,28 +27,28 @@ export async function tieneGmailConectado(usuarioId: string): Promise<boolean> {
  * consulta la base (y descifra el token) 11 veces. Cuando está por vencer,
  * Better Auth lo renueva con el refresh token y guarda el nuevo, cifrado.
  */
-export function proveedorDeTokenGmail(usuarioId: string): () => Promise<string> {
+export function gmailTokenProvider(userId: string): () => Promise<string> {
   let token: string | undefined;
-  let venceEn = 0;
+  let expiresAtMs = 0;
 
   return async () => {
-    if (token && Date.now() < venceEn - MARGEN_MS) return token;
+    if (token && Date.now() < expiresAtMs - MARGIN_MS) return token;
 
-    const cuenta = await cuentaDeGoogle(usuarioId);
-    if (!cuenta || !incluyePermisoGmail(cuenta.scope)) {
-      throw new ErrorDeConexionCorreo("El usuario no conectó su Gmail.");
+    const account = await googleAccount(userId);
+    if (!account || !includesGmailScope(account.scope)) {
+      throw new MailConnectionError("El usuario no conectó su Gmail.");
     }
     try {
-      const respuesta = await obtenerAuth().api.getAccessToken({
-        body: { accountId: cuenta.id, userId: usuarioId },
+      const response = await getAuth().api.getAccessToken({
+        body: { accountId: account.id, userId: userId },
       });
-      token = respuesta.accessToken;
+      token = response.accessToken;
       // Si Google no informa vencimiento, lo usamos una sola vez.
-      venceEn = respuesta.accessTokenExpiresAt?.getTime() ?? 0;
+      expiresAtMs = response.accessTokenExpiresAt?.getTime() ?? 0;
       return token;
     } catch (error) {
       // Típicamente: el usuario revocó el acceso desde su cuenta de Google.
-      throw new ErrorDeConexionCorreo(
+      throw new MailConnectionError(
         "No se pudo renovar el acceso a Gmail. Hay que volver a conectarlo.",
         { cause: error },
       );

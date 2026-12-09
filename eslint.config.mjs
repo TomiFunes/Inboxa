@@ -4,21 +4,21 @@ import nextTs from "eslint-config-next/typescript";
 
 // Reglas de arquitectura del CLAUDE.md, verificadas por el lint en vez de
 // depender de que alguien se acuerde.
-const soloGmailEnCorreo = {
+const onlyGmailInMail = {
   group: ["@/lib/mail/gmail/*", "**/mail/gmail/*"],
   message:
     "El código de Gmail solo se usa dentro de src/lib/mail/. Pedí un MailConnector con obtenerConectorDeCorreo().",
 };
-const soloBetterAuthEnAuth = {
+const onlyBetterAuthInAuth = {
   group: ["better-auth", "better-auth/*"],
   message:
     "Better Auth solo se importa en src/lib/auth/. Usá verificarSesion() / obtenerSesion() de @/lib/auth/session.",
 };
-const soloAnthropicEnIA = {
+const onlyAnthropicInAi = {
   group: ["@anthropic-ai/sdk", "@anthropic-ai/sdk/*"],
   message: "El SDK de Anthropic solo se importa en src/lib/ai/. Usá un Clasificador.",
 };
-const prohibir = (...patterns) => ({
+const forbid = (...patterns) => ({
   "no-restricted-imports": ["error", { patterns }],
 });
 
@@ -31,19 +31,19 @@ const eslintConfig = defineConfig([
     // scripts/ también: las herramientas de evaluación respetan las mismas reglas.
     files: ["src/**/*.{ts,tsx}", "scripts/**/*.ts"],
     ignores: ["src/lib/mail/**", "src/lib/auth/**", "src/lib/ai/**"],
-    rules: prohibir(soloGmailEnCorreo, soloBetterAuthEnAuth, soloAnthropicEnIA),
+    rules: forbid(onlyGmailInMail, onlyBetterAuthInAuth, onlyAnthropicInAi),
   },
   {
     files: ["src/lib/mail/**/*.{ts,tsx}"],
-    rules: prohibir(soloBetterAuthEnAuth, soloAnthropicEnIA),
+    rules: forbid(onlyBetterAuthInAuth, onlyAnthropicInAi),
   },
   {
     files: ["src/lib/auth/**/*.{ts,tsx}"],
-    rules: prohibir(soloGmailEnCorreo, soloAnthropicEnIA),
+    rules: forbid(onlyGmailInMail, onlyAnthropicInAi),
   },
   {
     files: ["src/lib/ai/**/*.{ts,tsx}"],
-    rules: prohibir(soloGmailEnCorreo, soloBetterAuthEnAuth),
+    rules: forbid(onlyGmailInMail, onlyBetterAuthInAuth),
   },
   // Todo texto visible sale de los diccionarios (src/lib/i18n/texts): un
   // texto escrito directo en el JSX quedaría sin traducir. Bloque propio: no

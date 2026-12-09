@@ -1,98 +1,98 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ErrorDeConexionCorreo } from "@/lib/mail/types";
-import { ErrorDeConfiguracionIA } from "@/lib/ai/classifier";
-import { textosDe } from "@/lib/i18n/texts";
+import { MailConnectionError } from "@/lib/mail/types";
+import { AiConfigurationError } from "@/lib/ai/classifier";
+import { textsFor } from "@/lib/i18n/texts";
 
-const sesion = vi.hoisted(() => ({ verificarSesion: vi.fn() }));
-const crear = vi.hoisted(() => ({ procesarBandejaDe: vi.fn() }));
-const idioma = vi.hoisted(() => ({ obtenerIdioma: vi.fn() }));
+const session = vi.hoisted(() => ({ verifySession: vi.fn() }));
+const createMock = vi.hoisted(() => ({ processUserInbox: vi.fn() }));
+const language = vi.hoisted(() => ({ getLanguage: vi.fn() }));
 const cache = vi.hoisted(() => ({ refresh: vi.fn() }));
 
-vi.mock("@/lib/auth/session", () => sesion);
-vi.mock("@/lib/processing/create", () => crear);
-vi.mock("@/lib/i18n/server", () => idioma);
+vi.mock("@/lib/auth/session", () => session);
+vi.mock("@/lib/processing/create", () => createMock);
+vi.mock("@/lib/i18n/server", () => language);
 vi.mock("next/cache", () => cache);
 
-const { procesarAhora } = await import("./actions");
+const { processNow } = await import("./actions");
 
-const corrida = (resumen: "entregado" | "sin-mails" | "fallo") => ({
-  procesamiento: {
-    procesados: 1,
-    movidos: 1,
-    dudosos: 0,
-    fallidos: 0,
-    porCarpeta: { administracion: 1 },
+const run = (summary: "entregado" | "sin-mails" | "fallo") => ({
+  processing: {
+    processed: 1,
+    moved: 1,
+    uncertain: 0,
+    failed: 0,
+    byFolder: { administracion: 1 },
     mails: [],
   },
-  resumen,
+  summary,
 });
 
 describe("procesarAhora", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    sesion.verificarSesion.mockResolvedValue({
-      user: { id: "u1", idioma: "es", zonaHoraria: "America/Argentina/Buenos_Aires" },
+    session.verifySession.mockResolvedValue({
+      user: { id: "u1", language: "es", timeZone: "America/Argentina/Buenos_Aires" },
     });
-    idioma.obtenerIdioma.mockResolvedValue("en");
+    language.getLanguage.mockResolvedValue("en");
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
   it("procesa con el idioma del perfil y responde en el de la interfaz", async () => {
-    crear.procesarBandejaDe.mockResolvedValue(corrida("entregado"));
+    createMock.processUserInbox.mockResolvedValue(run("entregado"));
 
-    expect(await procesarAhora()).toEqual({ estado: "ok", mensaje: "Sorted 1 email: 1 Admin" });
-    expect(crear.procesarBandejaDe).toHaveBeenCalledWith(
-      { id: "u1", zonaHoraria: "America/Argentina/Buenos_Aires" },
+    expect(await processNow()).toEqual({ status: "ok", message: "Sorted 1 email: 1 Admin" });
+    expect(createMock.processUserInbox).toHaveBeenCalledWith(
+      { id: "u1", timeZone: "America/Argentina/Buenos_Aires" },
       "es",
     );
   });
 
   it("después de procesar, refresca la página para que la lista no muestre lo movido", async () => {
-    crear.procesarBandejaDe.mockResolvedValue(corrida("entregado"));
-    await procesarAhora();
+    createMock.processUserInbox.mockResolvedValue(run("entregado"));
+    await processNow();
     expect(cache.refresh).toHaveBeenCalledOnce();
   });
 
   it("si no se pudo dejar el resumen, lo avisa sin decir que todo falló", async () => {
-    crear.procesarBandejaDe.mockResolvedValue(corrida("fallo"));
+    createMock.processUserInbox.mockResolvedValue(run("fallo"));
 
-    expect(await procesarAhora()).toEqual({
-      estado: "ok",
-      mensaje: `Sorted 1 email: 1 Admin. ${textosDe("en").resumen.noSePudoEntregar}`,
+    expect(await processNow()).toEqual({
+      status: "ok",
+      message: `Sorted 1 email: 1 Admin. ${textsFor("en").summary.couldNotDeliver}`,
     });
   });
 
   it("si falla, no refresca", async () => {
-    crear.procesarBandejaDe.mockRejectedValue(new Error("500"));
-    await procesarAhora();
+    createMock.processUserInbox.mockRejectedValue(new Error("500"));
+    await processNow();
     expect(cache.refresh).not.toHaveBeenCalled();
   });
 
   it("sin correo conectado, pide conectarlo", async () => {
-    crear.procesarBandejaDe.mockResolvedValue(null);
-    expect(await procesarAhora()).toEqual({ estado: "reconectar" });
+    createMock.processUserInbox.mockResolvedValue(null);
+    expect(await processNow()).toEqual({ status: "reconectar" });
   });
 
   it("ErrorDeConexionCorreo → reconectar", async () => {
-    crear.procesarBandejaDe.mockRejectedValue(new ErrorDeConexionCorreo("revocado"));
-    expect(await procesarAhora()).toEqual({ estado: "reconectar" });
+    createMock.processUserInbox.mockRejectedValue(new MailConnectionError("revocado"));
+    expect(await processNow()).toEqual({ status: "reconectar" });
   });
 
   it("ErrorDeConfiguracionIA → error de configuración, sin el detalle interno", async () => {
-    crear.procesarBandejaDe.mockRejectedValue(
-      new ErrorDeConfiguracionIA("Falta CLAUDE_MODELO_CLASIFICACION"),
+    createMock.processUserInbox.mockRejectedValue(
+      new AiConfigurationError("Falta CLAUDE_MODELO_CLASIFICACION"),
     );
-    expect(await procesarAhora()).toEqual({
-      estado: "error",
-      mensaje: textosDe("en").procesar.errorConfiguracion,
+    expect(await processNow()).toEqual({
+      status: "error",
+      message: textsFor("en").processNow.configError,
     });
   });
 
   it("cualquier otro error → error genérico", async () => {
-    crear.procesarBandejaDe.mockRejectedValue(new Error("Gmail respondió 500"));
-    expect(await procesarAhora()).toEqual({
-      estado: "error",
-      mensaje: textosDe("en").procesar.errorGenerico,
+    createMock.processUserInbox.mockRejectedValue(new Error("Gmail respondió 500"));
+    expect(await processNow()).toEqual({
+      status: "error",
+      message: textsFor("en").processNow.genericError,
     });
   });
 });

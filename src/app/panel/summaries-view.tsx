@@ -1,60 +1,60 @@
-import type { Idioma } from "@/lib/i18n/languages";
-import type { Textos } from "@/lib/i18n/texts";
-import type { ContenidoResumen, LineaResumen, ResumenGuardado } from "@/lib/summary/store";
-import { fechaCorta, textoDeLinea, textoDeOrdenados } from "@/lib/summary/build-summary";
+import type { Language } from "@/lib/i18n/languages";
+import type { Texts } from "@/lib/i18n/texts";
+import type { SummaryContent, SummaryLine, StoredSummary } from "@/lib/summary/store";
+import { shortDate, lineText, sortedText } from "@/lib/summary/build-summary";
 
-type TextosResumen = Pick<Textos, "resumen" | "carpetas">;
+type SummaryTexts = Pick<Texts, "summary" | "folders">;
 
 /**
  * El último resumen completo y, debajo, los anteriores desplegables.
  * `idioma` es el de la INTERFAZ: el contenido guarda datos, no frases, así
  * que se muestra en el idioma que el usuario está mirando.
  */
-export function VistaResumenes({
-  resumenes,
-  idioma,
-  textos,
+export function SummariesView({
+  summaries,
+  language,
+  texts,
 }: {
-  resumenes: ResumenGuardado[];
-  idioma: Idioma;
-  textos: TextosResumen;
+  summaries: StoredSummary[];
+  language: Language;
+  texts: SummaryTexts;
 }) {
-  const t = textos.resumen;
-  if (resumenes.length === 0) {
-    return <p className="text-zinc-600 dark:text-zinc-400">{t.sinResumenes}</p>;
+  const t = texts.summary;
+  if (summaries.length === 0) {
+    return <p className="text-zinc-600 dark:text-zinc-400">{t.noSummaries}</p>;
   }
-  const [ultimo, ...anteriores] = resumenes;
+  const [latest, ...older] = summaries;
   return (
     <>
-      <section aria-labelledby="resumen-ultimo" className="w-full max-w-xl">
+      <section aria-labelledby="summary-latest" className="w-full max-w-xl">
         <h2
-          id="resumen-ultimo"
+          id="summary-latest"
           className="mb-2 text-sm font-semibold uppercase tracking-wide text-zinc-500"
         >
-          {t.ultimo}
+          {t.latest}
         </h2>
         <div className="rounded-xl bg-white px-4 py-3 dark:bg-zinc-900">
-          <p className="text-xs text-zinc-500">{fechaCorta(ultimo.fecha, idioma)}</p>
-          <Secciones contenido={ultimo.contenido} idioma={idioma} textos={textos} />
+          <p className="text-xs text-zinc-500">{shortDate(latest.date, language)}</p>
+          <Sections content={latest.content} language={language} texts={texts} />
         </div>
       </section>
-      {anteriores.length > 0 && (
-        <section aria-labelledby="resumen-historial" className="w-full max-w-xl">
+      {older.length > 0 && (
+        <section aria-labelledby="summary-history" className="w-full max-w-xl">
           <h2
-            id="resumen-historial"
+            id="summary-history"
             className="mb-2 text-sm font-semibold uppercase tracking-wide text-zinc-500"
           >
-            {t.historial}
+            {t.history}
           </h2>
           <ul className="divide-y divide-black/5 rounded-xl bg-white dark:divide-white/10 dark:bg-zinc-900">
-            {anteriores.map((r) => (
+            {older.map((r) => (
               <li key={r.id}>
                 {/* <details> se despliega sin JavaScript. */}
                 <details className="px-4 py-3">
                   <summary className="cursor-pointer">
-                    {`${fechaCorta(r.fecha, idioma)} · ${t.resumenCorto(r.contenido.requiereAccion.length)}`}
+                    {`${shortDate(r.date, language)} · ${t.shortSummary(r.content.actionRequired.length)}`}
                   </summary>
-                  <Secciones contenido={r.contenido} idioma={idioma} textos={textos} />
+                  <Sections content={r.content} language={language} texts={texts} />
                 </details>
               </li>
             ))}
@@ -66,53 +66,53 @@ export function VistaResumenes({
 }
 
 /** Las mismas secciones que el mail del resumen. */
-function Secciones({
-  contenido,
-  idioma,
-  textos,
+function Sections({
+  content,
+  language,
+  texts,
 }: {
-  contenido: ContenidoResumen;
-  idioma: Idioma;
-  textos: TextosResumen;
+  content: SummaryContent;
+  language: Language;
+  texts: SummaryTexts;
 }) {
-  const t = textos.resumen;
-  const ordenados = textoDeOrdenados(contenido, idioma);
-  const nadaUrgente =
-    contenido.requiereAccion.length === 0 && contenido.porResponder.length === 0;
+  const t = texts.summary;
+  const sorted = sortedText(content, language);
+  const nothingUrgent =
+    content.actionRequired.length === 0 && content.toReply.length === 0;
   return (
     <div className="flex flex-col gap-3 pt-2">
-      {nadaUrgente && <p>{t.nadaUrgente}</p>}
-      <Lista titulo={t.requiereAccion} lineas={contenido.requiereAccion} abrir={t.abrir} />
-      <Lista titulo={t.porResponder} lineas={contenido.porResponder} abrir={t.abrir} />
-      {ordenados && (
+      {nothingUrgent && <p>{t.nothingUrgent}</p>}
+      <SummaryList title={t.actionRequired} lines={content.actionRequired} open={t.open} />
+      <SummaryList title={t.toReply} lines={content.toReply} open={t.open} />
+      {sorted && (
         <div>
           <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
-            {t.ordenados}
+            {t.sorted}
           </h3>
-          <p>{ordenados}</p>
+          <p>{sorted}</p>
         </div>
       )}
-      <Lista titulo={t.dudosos} lineas={contenido.dudosos} abrir={t.abrir} />
+      <SummaryList title={t.uncertain} lines={content.uncertain} open={t.open} />
     </div>
   );
 }
 
-function Lista({ titulo, lineas, abrir }: { titulo: string; lineas: LineaResumen[]; abrir: string }) {
-  if (lineas.length === 0) return null;
+function SummaryList({ title, lines, open }: { title: string; lines: SummaryLine[]; open: string }) {
+  if (lines.length === 0) return null;
   return (
     <div>
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{titulo}</h3>
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{title}</h3>
       <ul className="flex flex-col gap-1">
-        {lineas.map((l) => (
+        {lines.map((l) => (
           <li key={l.mailId} className="flex items-baseline gap-2">
-            <span className="flex-1">{textoDeLinea(l)}</span>
+            <span className="flex-1">{lineText(l)}</span>
             <a
-              href={l.enlace}
+              href={l.link}
               target="_blank"
               rel="noopener noreferrer"
               className="shrink-0 text-sm text-blue-600 hover:underline dark:text-blue-400"
             >
-              {abrir}
+              {open}
             </a>
           </li>
         ))}

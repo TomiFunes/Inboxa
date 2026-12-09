@@ -1,26 +1,26 @@
-import { ErrorDeConexionCorreo, type Mail, type MailConnector } from "./types";
+import { MailConnectionError, type Mail, type MailConnector } from "./types";
 
-const UN_DIA_MS = 24 * 60 * 60 * 1000;
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
-export type ResultadoRecientes =
-  | { estado: "ok"; mails: Mail[] }
+export type RecentMailsResult =
+  | { status: "ok"; mails: Mail[] }
   /** Acceso revocado o vencido: se resuelve reconectando, no reintentando. */
-  | { estado: "reconectar" };
+  | { status: "reconectar" };
 
 /** Mails de las últimas 24 horas (los más recientes primero). */
-export async function mailsDeLasUltimas24Horas(
-  conector: MailConnector,
-  { limite = 10, ahora = new Date() }: { limite?: number; ahora?: Date } = {},
-): Promise<ResultadoRecientes> {
+export async function mailsFromLast24Hours(
+  connector: MailConnector,
+  { limit = 10, now = new Date() }: { limit?: number; now?: Date } = {},
+): Promise<RecentMailsResult> {
   try {
-    const desde = new Date(ahora.getTime() - UN_DIA_MS);
-    return { estado: "ok", mails: await conector.listarMailsDesde(desde, { limite }) };
+    const since = new Date(now.getTime() - ONE_DAY_MS);
+    return { status: "ok", mails: await connector.listMailsSince(since, { limit }) };
   } catch (error) {
-    if (error instanceof ErrorDeConexionCorreo) {
+    if (error instanceof MailConnectionError) {
       // El usuario solo ve "volvé a conectar"; el motivo real queda en el log
       // del servidor para poder diagnosticarlo.
       console.warn("[correo] acceso rechazado:", error.message, error.cause ?? "");
-      return { estado: "reconectar" };
+      return { status: "reconectar" };
     }
     throw error;
   }

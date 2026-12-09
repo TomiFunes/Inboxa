@@ -1,11 +1,11 @@
 import { getSessionCookie } from "better-auth/cookies";
 
 /** Rutas que exigen haber iniciado sesión (incluye sus subrutas). */
-export const RUTAS_PROTEGIDAS = ["/panel"] as const;
+export const PROTECTED_ROUTES = ["/panel"] as const;
 
-export function requiereLogin(pathname: string): boolean {
-  return RUTAS_PROTEGIDAS.some(
-    (ruta) => pathname === ruta || pathname.startsWith(`${ruta}/`),
+export function requiresLogin(pathname: string): boolean {
+  return PROTECTED_ROUTES.some(
+    (path) => pathname === path || pathname.startsWith(`${path}/`),
   );
 }
 
@@ -14,11 +14,11 @@ export function requiereLogin(pathname: string): boolean {
  * Es un chequeo OPTIMISTA: solo mira si existe la cookie, no si la sesión
  * sigue vigente (eso lo hace verificarSesion() contra la base).
  */
-export function debeIrALogin(pathname: string, hayCookie: boolean): boolean {
-  return requiereLogin(pathname) && !hayCookie;
+export function shouldRedirectToLogin(pathname: string, hasCookie: boolean): boolean {
+  return requiresLogin(pathname) && !hasCookie;
 }
 
 /** ¿El navegador mandó la cookie de sesión de Better Auth? */
-export function hayCookieDeSesion(request: Request): boolean {
+export function hasSessionCookie(request: Request): boolean {
   return getSessionCookie(request) !== null;
 }

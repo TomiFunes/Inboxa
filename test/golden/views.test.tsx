@@ -3,104 +3,104 @@
 import { cleanup, render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { expect, it, vi } from "vitest";
-import { Esqueleto } from "@/app/skeleton";
-import { VistaLogin, AvisoErrorLogin } from "@/app/login/login-view";
-import { BotonProcesar } from "@/app/panel/process-button";
-import { FormularioRemitente } from "@/app/panel/sender-form";
-import { ConectarGmail, ListaMails } from "@/app/panel/mail-view";
-import { VistaPanel } from "@/app/panel/panel-view";
-import { VistaRemitentes } from "@/app/panel/senders-view";
-import { VistaResumenes } from "@/app/panel/summaries-view";
-import { SelectorIdioma } from "@/app/language-selector";
-import { VistaInicio } from "@/app/home-view";
-import { textosDe } from "@/lib/i18n/texts";
+import { Skeleton } from "@/app/skeleton";
+import { LoginView, LoginErrorNotice } from "@/app/login/login-view";
+import { ProcessButton } from "@/app/panel/process-button";
+import { AddSenderForm } from "@/app/panel/sender-form";
+import { ConnectGmail, MailList } from "@/app/panel/mail-view";
+import { PanelView } from "@/app/panel/panel-view";
+import { SendersView } from "@/app/panel/senders-view";
+import { SummariesView } from "@/app/panel/summaries-view";
+import { LanguageSelector } from "@/app/language-selector";
+import { HomeView } from "@/app/home-view";
+import { textsFor } from "@/lib/i18n/texts";
 import { sampleMail, STORED_SUMMARIES } from "./fixtures";
 
 vi.mock("@/lib/auth/client", () => ({
-  authCliente: { signIn: { social: vi.fn() }, signOut: vi.fn(), linkSocial: vi.fn() },
+  authClient: { signIn: { social: vi.fn() }, signOut: vi.fn(), linkSocial: vi.fn() },
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), replace: vi.fn(), push: vi.fn() }),
 }));
 
-const addSender = async () => ({ estado: "ok" as const });
+const addSender = async () => ({ status: "ok" as const });
 const removeSender = async () => {};
 
 it.each(["en", "es"] as const)("views (%s)", async (language) => {
-  const t = textosDe(language);
+  const t = textsFor(language);
   const zone = "America/Argentina/Buenos_Aires";
   const cases: [string, ReactNode][] = [
-    ["home", <VistaInicio key="x" textos={t.inicio} />],
+    ["home", <HomeView key="x" texts={t.home} />],
     [
       "login with error",
-      <VistaLogin key="x" textos={t.login}>
-        <AvisoErrorLogin texto={t.login.errorGoogle} />
-      </VistaLogin>,
+      <LoginView key="x" texts={t.login}>
+        <LoginErrorNotice text={t.login.googleError} />
+      </LoginView>,
     ],
-    ["panel", <VistaPanel key="x" nombre="Ana" horaEntrada="08:30" textos={t.panel} />],
-    ["connect gmail: new", <ConectarGmail key="x" motivo="nuevo" textos={t} />],
-    ["connect gmail: reconnect", <ConectarGmail key="x" motivo="reconectar" textos={t} />],
-    ["connect gmail: error", <ConectarGmail key="x" motivo="error" textos={t} />],
-    ["mail list: empty", <ListaMails key="x" mails={[]} zonaHoraria={zone} idioma={language} textos={t.correo} />],
+    ["panel", <PanelView key="x" name="Ana" workStartTime="08:30" texts={t.panel} />],
+    ["connect gmail: new", <ConnectGmail key="x" reason="nuevo" texts={t} />],
+    ["connect gmail: reconnect", <ConnectGmail key="x" reason="reconectar" texts={t} />],
+    ["connect gmail: error", <ConnectGmail key="x" reason="error" texts={t} />],
+    ["mail list: empty", <MailList key="x" mails={[]} timeZone={zone} language={language} texts={t.mail} />],
     [
       "mail list: two mails",
-      <ListaMails
+      <MailList
         key="x"
-        mails={[sampleMail(), sampleMail({ id: "m2", hiloId: "t2", de: "avisos@ejemplo.com", asunto: "Tu pedido" })]}
-        zonaHoraria={zone}
-        idioma={language}
-        textos={t.correo}
+        mails={[sampleMail(), sampleMail({ id: "m2", threadId: "t2", from: "avisos@ejemplo.com", subject: "Tu pedido" })]}
+        timeZone={zone}
+        language={language}
+        texts={t.mail}
       />,
     ],
     [
       "senders: empty",
-      <VistaRemitentes key="x" remitentes={[]} textos={t.remitentes} agregar={addSender} quitar={removeSender} />,
+      <SendersView key="x" senders={[]} texts={t.senders} add={addSender} remove={removeSender} />,
     ],
     [
       "senders: two",
-      <VistaRemitentes
+      <SendersView
         key="x"
-        remitentes={[
+        senders={[
           { id: "s1", email: "ana@ejemplo.com" },
           { id: "s2", email: "juan@ejemplo.com" },
         ]}
-        textos={t.remitentes}
-        agregar={addSender}
-        quitar={removeSender}
+        texts={t.senders}
+        add={addSender}
+        remove={removeSender}
       />,
     ],
-    ["summaries: empty", <VistaResumenes key="x" resumenes={[]} idioma={language} textos={t} />],
-    ["summaries: latest and history", <VistaResumenes key="x" resumenes={STORED_SUMMARIES} idioma={language} textos={t} />],
+    ["summaries: empty", <SummariesView key="x" summaries={[]} language={language} texts={t} />],
+    ["summaries: latest and history", <SummariesView key="x" summaries={STORED_SUMMARIES} language={language} texts={t} />],
     [
       "process button",
-      <BotonProcesar
+      <ProcessButton
         key="x"
-        accion={async () => ({ estado: "ok", mensaje: "done" })}
-        texto={t.procesar.boton}
-        textoProcesando={t.procesar.procesando}
-        avisoReconectar={<ConectarGmail motivo="reconectar" textos={t} />}
+        action={async () => ({ status: "ok", message: "done" })}
+        text={t.processNow.button}
+        processingText={t.processNow.processing}
+        reconnectNotice={<ConnectGmail reason="reconectar" texts={t} />}
       />,
     ],
     [
       "sender form",
-      <FormularioRemitente
+      <AddSenderForm
         key="x"
-        accion={addSender}
-        placeholder={t.remitentes.placeholder}
-        texto={t.remitentes.agregar}
-        textoAgregando={t.remitentes.agregando}
+        action={addSender}
+        placeholder={t.senders.placeholder}
+        text={t.senders.add}
+        addingText={t.senders.adding}
       />,
     ],
-    ["skeleton: page", <Esqueleto key="x" />],
-    ["skeleton: block", <Esqueleto key="x" variante="bloque" />],
+    ["skeleton: page", <Skeleton key="x" />],
+    ["skeleton: block", <Skeleton key="x" variant="bloque" />],
     [
       "language selector",
-      <SelectorIdioma
+      <LanguageSelector
         key="x"
-        actual={language}
-        etiqueta={t.selector.etiqueta}
-        nombres={t.selector.nombres}
-        accion={async () => {}}
+        current={language}
+        label={t.selector.label}
+        names={t.selector.names}
+        action={async () => {}}
       />,
     ],
   ];

@@ -1,16 +1,16 @@
-import type { Idioma } from "@/lib/i18n/languages";
+import type { Language } from "@/lib/i18n/languages";
 import {
-  procesarBandeja,
-  type DependenciasProcesamiento,
-  type ResultadoProcesamiento,
+  processInbox,
+  type ProcessingDeps,
+  type ProcessingResult,
 } from "@/lib/processing/process-inbox";
-import type { AlmacenProcesamiento } from "@/lib/processing/store";
-import type { AlmacenResumenes } from "./store";
-import { entregarResumen, type UsuarioDelResumen } from "./deliver-summary";
+import type { ProcessingStore } from "@/lib/processing/store";
+import type { SummaryStore } from "./store";
+import { deliverSummary, type SummaryUser } from "./deliver-summary";
 
-export type ResultadoCorrida = {
-  procesamiento: ResultadoProcesamiento;
-  resumen: "entregado" | "sin-mails" | "fallo";
+export type RunResult = {
+  processing: ProcessingResult;
+  summary: "entregado" | "sin-mails" | "fallo";
 };
 
 /**
@@ -19,26 +19,26 @@ export type ResultadoCorrida = {
  * Los errores al ordenar se propagan como siempre. Si falla solo el resumen,
  * la bandeja ya quedó ordenada: se avisa con `resumen: "fallo"`, sin cortar.
  */
-export async function procesarYResumir(
-  usuario: UsuarioDelResumen,
-  idioma: Idioma,
-  deps: DependenciasProcesamiento & { almacenResumenes: AlmacenResumenes },
-): Promise<ResultadoCorrida> {
-  const procesamiento = await procesarBandeja(usuario.id, idioma, {
+export async function processAndSummarize(
+  user: SummaryUser,
+  language: Language,
+  deps: ProcessingDeps & { summaryStore: SummaryStore },
+): Promise<RunResult> {
+  const processing = await processInbox(user.id, language, {
     ...deps,
-    almacen: sinLosResumenes(deps.almacen, deps.almacenResumenes),
+    store: withoutSummaries(deps.store, deps.summaryStore),
   });
-  if (procesamiento.mails.length === 0) return { procesamiento, resumen: "sin-mails" };
+  if (processing.mails.length === 0) return { processing, summary: "sin-mails" };
   try {
-    await entregarResumen(usuario, idioma, procesamiento.mails, {
-      conector: deps.conector,
-      almacen: deps.almacenResumenes,
-      ahora: deps.ahora,
+    await deliverSummary(user, language, processing.mails, {
+      connector: deps.connector,
+      store: deps.summaryStore,
+      now: deps.now,
     });
-    return { procesamiento, resumen: "entregado" };
+    return { processing, summary: "entregado" };
   } catch (error) {
     console.error("[resumen] no se pudo entregar", error);
-    return { procesamiento, resumen: "fallo" };
+    return { processing, summary: "fallo" };
   }
 }
 
@@ -47,22 +47,22 @@ export async function procesarYResumir(
  * orquestador cuentan como "ya procesados", así no se clasifican (ni se
  * mueven, ni generan un resumen del resumen).
  */
-function sinLosResumenes(
-  almacen: AlmacenProcesamiento,
-  resumenes: AlmacenResumenes,
-): AlmacenProcesamiento {
+function withoutSummaries(
+  store: ProcessingStore,
+  summaries: SummaryStore,
+): ProcessingStore {
   return {
-    asegurarCarpetas: (usuarioId) => almacen.asegurarCarpetas(usuarioId),
-    guardarIdEnProveedor: (carpetaId, id) => almacen.guardarIdEnProveedor(carpetaId, id),
-    hilosProtegidos: (usuarioId, hiloIds) =>
-      almacen.hilosProtegidos(usuarioId, hiloIds),
-    guardarProcesado: (usuarioId, registro) => almacen.guardarProcesado(usuarioId, registro),
-    mailsYaProcesados: async (usuarioId, mailIds) => {
-      const [procesados, insertados] = await Promise.all([
-        almacen.mailsYaProcesados(usuarioId, mailIds),
-        resumenes.mailsInsertados(usuarioId, mailIds),
+    ensureFolders: (userId) => store.ensureFolders(userId),
+    saveExternalId: (folderId, id) => store.saveExternalId(folderId, id),
+    protectedThreads: (userId, threadIds) =>
+      store.protectedThreads(userId, threadIds),
+    saveProcessed: (userId, record) => store.saveProcessed(userId, record),
+    alreadyProcessedIds: async (userId, mailIds) => {
+      const [processed, inserted] = await Promise.all([
+        store.alreadyProcessedIds(userId, mailIds),
+        summaries.insertedMails(userId, mailIds),
       ]);
-      return new Set([...procesados, ...insertados]);
+      return new Set([...processed, ...inserted]);
     },
   };
 }

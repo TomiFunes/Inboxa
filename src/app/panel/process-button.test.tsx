@@ -1,72 +1,72 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { textosDe } from "@/lib/i18n/texts";
-import type { EstadoProcesamiento } from "./actions";
-import { BotonProcesar } from "./process-button";
+import { textsFor } from "@/lib/i18n/texts";
+import type { ProcessingState } from "./actions";
+import { ProcessButton } from "./process-button";
 
-const { procesar } = textosDe("en");
+const { processNow } = textsFor("en");
 
-function renderizar(accion: () => Promise<EstadoProcesamiento>) {
+function renderButton(action: () => Promise<ProcessingState>) {
   render(
-    <BotonProcesar
-      accion={accion}
-      texto={procesar.boton}
-      textoProcesando={procesar.procesando}
-      avisoReconectar={<p>aviso de reconexión</p>}
+    <ProcessButton
+      action={action}
+      text={processNow.button}
+      processingText={processNow.processing}
+      reconnectNotice={<p>aviso de reconexión</p>}
     />,
   );
 }
 
-const boton = () => screen.getByRole<HTMLButtonElement>("button");
+const button = () => screen.getByRole<HTMLButtonElement>("button");
 
 describe("BotonProcesar", () => {
   it("muestra el texto del botón", () => {
-    renderizar(vi.fn());
-    expect(boton().textContent).toBe("Process now");
-    expect(boton().disabled).toBe(false);
+    renderButton(vi.fn());
+    expect(button().textContent).toBe("Process now");
+    expect(button().disabled).toBe(false);
   });
 
   it("mientras corre, queda deshabilitado con el texto de procesando", async () => {
-    let terminar!: (estado: EstadoProcesamiento) => void;
-    renderizar(() => new Promise((resolve) => (terminar = resolve)));
+    let finish!: (status: ProcessingState) => void;
+    renderButton(() => new Promise((resolve) => (finish = resolve)));
 
-    fireEvent.click(boton());
+    fireEvent.click(button());
 
-    await waitFor(() => expect(boton().textContent).toBe("Processing…"));
-    expect(boton().disabled).toBe(true);
-    terminar({ estado: "ok", mensaje: "listo" });
-    await waitFor(() => expect(boton().disabled).toBe(false));
+    await waitFor(() => expect(button().textContent).toBe("Processing…"));
+    expect(button().disabled).toBe(true);
+    finish({ status: "ok", message: "listo" });
+    await waitFor(() => expect(button().disabled).toBe(false));
   });
 
   it("con ok, muestra el mensaje", async () => {
-    renderizar(async () => ({ estado: "ok", mensaje: "Sorted 2 emails: 2 FYI" }));
-    fireEvent.click(boton());
+    renderButton(async () => ({ status: "ok", message: "Sorted 2 emails: 2 FYI" }));
+    fireEvent.click(button());
     await screen.findByText("Sorted 2 emails: 2 FYI");
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("con error, muestra el texto como alerta", async () => {
-    renderizar(async () => ({ estado: "error", mensaje: "Algo falló" }));
-    fireEvent.click(boton());
+    renderButton(async () => ({ status: "error", message: "Algo falló" }));
+    fireEvent.click(button());
     expect((await screen.findByRole("alert")).textContent).toBe("Algo falló");
   });
 
   it("con reconectar, muestra el aviso de reconexión", async () => {
-    renderizar(async () => ({ estado: "reconectar" }));
-    fireEvent.click(boton());
+    renderButton(async () => ({ status: "reconectar" }));
+    fireEvent.click(button());
     await screen.findByText("aviso de reconexión");
   });
 
   it("funciona con los textos en español", () => {
-    const es = textosDe("es").procesar;
+    const es = textsFor("es").processNow;
     render(
-      <BotonProcesar
-        accion={vi.fn()}
-        texto={es.boton}
-        textoProcesando={es.procesando}
-        avisoReconectar={null}
+      <ProcessButton
+        action={vi.fn()}
+        text={es.button}
+        processingText={es.processing}
+        reconnectNotice={null}
       />,
     );
-    expect(boton().textContent).toBe("Procesar ahora");
+    expect(button().textContent).toBe("Procesar ahora");
   });
 });

@@ -1,120 +1,120 @@
-import type { Confianza } from "@/lib/ai/classifier";
-import { CARPETAS_POR_DEFECTO, type ClaveCarpeta } from "./folders";
+import type { Confidence } from "@/lib/ai/classifier";
+import { DEFAULT_FOLDERS, type FolderKey } from "./folders";
 
 /** Una carpeta del usuario tal como la usa el orquestador. */
-export type CarpetaGuardada = {
+export type StoredFolder = {
   id: string;
-  clave: ClaveCarpeta;
+  key: FolderKey;
   /** Sale de CARPETAS_POR_DEFECTO según la clave: no se guarda en la base. */
-  descripcion: string;
-  quedaEnBandeja: boolean;
-  idEnProveedor: string | null;
+  description: string;
+  staysInInbox: boolean;
+  externalId: string | null;
 };
 
 /** Lo que queda registrado de un mail clasificado. Sin el cuerpo, a propósito. */
-export type RegistroProcesado = {
+export type ProcessedRecord = {
   mailId: string;
-  hiloId: string;
-  carpetaId: string | null;
-  confianza: Confianza;
-  quePide: string;
-  plazo: string | null;
-  movido: boolean;
-  remitente: string;
-  asunto: string;
-  recibidoEn: Date;
+  threadId: string;
+  folderId: string | null;
+  confidence: Confidence;
+  ask: string;
+  deadline: string | null;
+  moved: boolean;
+  sender: string;
+  subject: string;
+  receivedAt: Date;
 };
 
 /** Dónde guarda el orquestador lo que ya hizo (la base, o memoria en los tests). */
-export interface AlmacenProcesamiento {
+export interface ProcessingStore {
   /** Crea las carpetas por defecto que falten; devuelve las activas, por orden. */
-  asegurarCarpetas(usuarioId: string): Promise<CarpetaGuardada[]>;
-  guardarIdEnProveedor(carpetaId: string, idEnProveedor: string): Promise<void>;
+  ensureFolders(userId: string): Promise<StoredFolder[]>;
+  saveExternalId(folderId: string, externalId: string): Promise<void>;
   /** De `mailIds`, los que ya se clasificaron antes. */
-  mailsYaProcesados(usuarioId: string, mailIds: string[]): Promise<Set<string>>;
+  alreadyProcessedIds(userId: string, mailIds: string[]): Promise<Set<string>>;
   /** De `hiloIds`, las conversaciones que alguna vez fueron a una carpeta que queda en la bandeja (requiere_accion, personal). */
-  hilosProtegidos(usuarioId: string, hiloIds: string[]): Promise<Set<string>>;
+  protectedThreads(userId: string, threadIds: string[]): Promise<Set<string>>;
   /** Registra el mail; si ya estaba registrado, no hace nada. */
-  guardarProcesado(usuarioId: string, registro: RegistroProcesado): Promise<void>;
+  saveProcessed(userId: string, record: ProcessedRecord): Promise<void>;
 }
 
-export function descripcionDe(clave: string): string {
-  return CARPETAS_POR_DEFECTO.find((c) => c.clave === clave)?.descripcion ?? "";
+export function descriptionOf(key: string): string {
+  return DEFAULT_FOLDERS.find((c) => c.key === key)?.description ?? "";
 }
 
-type CarpetaEnMemoria = CarpetaGuardada & { usuarioId: string; orden: number };
+type InMemoryFolder = StoredFolder & { userId: string; position: number };
 
 /** Almacén de mentira para testear el orquestador sin base. */
-export class AlmacenEnMemoria implements AlmacenProcesamiento {
-  readonly registros: (RegistroProcesado & { usuarioId: string })[] = [];
-  private carpetas: CarpetaEnMemoria[] = [];
-  private proximoId = 1;
+export class InMemoryProcessingStore implements ProcessingStore {
+  readonly records: (ProcessedRecord & { userId: string })[] = [];
+  private folders: InMemoryFolder[] = [];
+  private nextId = 1;
 
-  async asegurarCarpetas(usuarioId: string) {
-    for (const definicion of CARPETAS_POR_DEFECTO) {
-      const existe = this.carpetas.some(
-        (c) => c.usuarioId === usuarioId && c.clave === definicion.clave,
+  async ensureFolders(userId: string) {
+    for (const definition of DEFAULT_FOLDERS) {
+      const exists = this.folders.some(
+        (c) => c.userId === userId && c.key === definition.key,
       );
-      if (!existe) {
-        this.carpetas.push({
-          id: `carpeta-db-${this.proximoId++}`,
-          usuarioId,
-          clave: definicion.clave,
-          descripcion: definicion.descripcion,
-          quedaEnBandeja: definicion.quedaEnBandeja,
-          orden: definicion.orden,
-          idEnProveedor: null,
+      if (!exists) {
+        this.folders.push({
+          id: `carpeta-db-${this.nextId++}`,
+          userId,
+          key: definition.key,
+          description: definition.description,
+          staysInInbox: definition.staysInInbox,
+          position: definition.position,
+          externalId: null,
         });
       }
     }
-    return this.carpetas
-      .filter((c) => c.usuarioId === usuarioId)
-      .sort((a, b) => a.orden - b.orden)
-      .map(({ id, clave, descripcion, quedaEnBandeja, idEnProveedor }) => ({
+    return this.folders
+      .filter((c) => c.userId === userId)
+      .sort((a, b) => a.position - b.position)
+      .map(({ id, key, description, staysInInbox, externalId }) => ({
         id,
-        clave,
-        descripcion,
-        quedaEnBandeja,
-        idEnProveedor,
+        key,
+        description,
+        staysInInbox,
+        externalId,
       }));
   }
 
-  async guardarIdEnProveedor(carpetaId: string, idEnProveedor: string) {
-    const carpeta = this.carpetas.find((c) => c.id === carpetaId);
-    if (carpeta) carpeta.idEnProveedor = idEnProveedor;
+  async saveExternalId(folderId: string, externalId: string) {
+    const folder = this.folders.find((c) => c.id === folderId);
+    if (folder) folder.externalId = externalId;
   }
 
-  async mailsYaProcesados(usuarioId: string, mailIds: string[]) {
+  async alreadyProcessedIds(userId: string, mailIds: string[]) {
     return new Set(
-      this.registros
-        .filter((r) => r.usuarioId === usuarioId && mailIds.includes(r.mailId))
+      this.records
+        .filter((r) => r.userId === userId && mailIds.includes(r.mailId))
         .map((r) => r.mailId),
     );
   }
 
-  async hilosProtegidos(usuarioId: string, hiloIds: string[]) {
+  async protectedThreads(userId: string, threadIds: string[]) {
     const ids = new Set(
-      this.carpetas
-        .filter((c) => c.usuarioId === usuarioId && c.quedaEnBandeja)
+      this.folders
+        .filter((c) => c.userId === userId && c.staysInInbox)
         .map((c) => c.id),
     );
     return new Set(
-      this.registros
+      this.records
         .filter(
           (r) =>
-            r.usuarioId === usuarioId &&
-            hiloIds.includes(r.hiloId) &&
-            r.carpetaId !== null &&
-            ids.has(r.carpetaId),
+            r.userId === userId &&
+            threadIds.includes(r.threadId) &&
+            r.folderId !== null &&
+            ids.has(r.folderId),
         )
-        .map((r) => r.hiloId),
+        .map((r) => r.threadId),
     );
   }
 
-  async guardarProcesado(usuarioId: string, registro: RegistroProcesado) {
-    const existe = this.registros.some(
-      (r) => r.usuarioId === usuarioId && r.mailId === registro.mailId,
+  async saveProcessed(userId: string, record: ProcessedRecord) {
+    const exists = this.records.some(
+      (r) => r.userId === userId && r.mailId === record.mailId,
     );
-    if (!existe) this.registros.push({ ...registro, usuarioId });
+    if (!exists) this.records.push({ ...record, userId });
   }
 }

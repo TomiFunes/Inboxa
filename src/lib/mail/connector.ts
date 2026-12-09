@@ -1,5 +1,5 @@
 import "server-only";
-import { proveedorDeTokenGmail, tieneGmailConectado } from "@/lib/auth/mail-tokens";
+import { gmailTokenProvider, hasGmailConnected } from "@/lib/auth/mail-tokens";
 import { GmailConnector } from "./gmail/gmail-connector";
 import type { MailConnector } from "./types";
 
@@ -9,11 +9,11 @@ import type { MailConnector } from "./types";
  *
  * Devuelve null si el usuario todavía no conectó ningún correo.
  */
-export async function obtenerConectorDeCorreo(
-  usuarioId: string,
+export async function getMailConnector(
+  userId: string,
 ): Promise<MailConnector | null> {
-  if (await tieneGmailConectado(usuarioId)) {
-    return new GmailConnector({ obtenerToken: proveedorDeTokenGmail(usuarioId) });
+  if (await hasGmailConnected(userId)) {
+    return new GmailConnector({ getToken: gmailTokenProvider(userId) });
   }
   // Fase 6: acá se suma Outlook.
   return null;

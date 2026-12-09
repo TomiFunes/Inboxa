@@ -1,61 +1,61 @@
 // Baja tus mails, ya preparados como los ve la IA, a un JSON local para
 // etiquetarlos a mano. Uso:
-//   npm run eval:export -- --email tu@gmail.com [--cantidad 50] [--dias 30] [--reemplazar]
+//   npm run eval:export -- --email tu@gmail.com [--count 50] [--days 30] [--replace]
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { obtenerConectorDeCorreo } from "@/lib/mail/connector";
-import { obtenerDb } from "@/lib/db";
-import { armarArchivo, seleccionarParaEvaluar } from "@/lib/evaluation/eval-file";
-import { ErrorArgumentos, leerArgumentos, numeroPositivo } from "@/lib/evaluation/cli-args";
-import { AlmacenResumenesPrisma } from "@/lib/summary/prisma-store";
+import { getMailConnector } from "@/lib/mail/connector";
+import { getDb } from "@/lib/db";
+import { buildEvalFile, selectForEvaluation } from "@/lib/evaluation/eval-file";
+import { CliArgsError, readCliArgs, positiveNumber } from "@/lib/evaluation/cli-args";
+import { PrismaSummaryStore } from "@/lib/summary/prisma-store";
 
-const ARCHIVO = "evals/clasificacion/mails.local.json";
+const EVAL_FILE_PATH = "evals/clasificacion/mails.local.json";
 
 async function main() {
-  const args = leerArgumentos(process.argv.slice(2));
+  const args = readCliArgs(process.argv.slice(2));
   if (typeof args.email !== "string") {
     console.error(
-      "Uso: npm run eval:export -- --email tu@gmail.com [--cantidad 50] [--dias 30] [--reemplazar]",
+      "Uso: npm run eval:export -- --email tu@gmail.com [--count 50] [--days 30] [--replace]",
     );
     process.exit(1);
   }
-  const cantidad = numeroPositivo(args, "cantidad", 50);
-  const dias = numeroPositivo(args, "dias", 30);
+  const count = positiveNumber(args, "count", 50);
+  const days = positiveNumber(args, "days", 30);
 
   // Antes de leer Gmail: no pisar un archivo que ya puede estar etiquetado.
-  if (existsSync(ARCHIVO) && args.reemplazar !== true) {
+  if (existsSync(EVAL_FILE_PATH) && args.replace !== true) {
     console.error(
-      `Ya existe ${ARCHIVO} (puede tener tu etiquetado). Para generarlo de nuevo, agregá --reemplazar.`,
+      `Ya existe ${EVAL_FILE_PATH} (puede tener tu etiquetado). Para generarlo de nuevo, agregá --replace.`,
     );
     process.exit(1);
   }
 
-  const usuario = await obtenerDb().usuario.findUnique({ where: { email: args.email } });
-  if (!usuario) {
+  const user = await getDb().user.findUnique({ where: { email: args.email } });
+  if (!user) {
     console.error(`No hay ningún usuario con el email ${args.email}. Entrá una vez a Inboxa.`);
     process.exit(1);
   }
-  const conector = await obtenerConectorDeCorreo(usuario.id);
-  if (!conector) {
+  const connector = await getMailConnector(user.id);
+  if (!connector) {
     console.error("Ese usuario no conectó Gmail: conectalo desde el panel de Inboxa.");
     process.exit(1);
   }
 
-  const desde = new Date(Date.now() - dias * 24 * 3_600_000);
+  const since = new Date(Date.now() - days * 24 * 3_600_000);
   // De más: después se descartan los resúmenes y los mensajes viejos de cada hilo.
-  const mails = await conector.listarMailsDesde(desde, {
-    incluirArchivados: true,
-    limite: cantidad * 4,
+  const mails = await connector.listMailsSince(since, {
+    includeArchived: true,
+    limit: count * 4,
   });
-  const resumenes = await new AlmacenResumenesPrisma().mailsInsertados(
-    usuario.id,
+  const summaries = await new PrismaSummaryStore().insertedMails(
+    user.id,
     mails.map((m) => m.id),
   );
-  const archivo = armarArchivo(seleccionarParaEvaluar(mails, resumenes, cantidad));
+  const evalFile = buildEvalFile(selectForEvaluation(mails, summaries, count));
 
-  mkdirSync(dirname(ARCHIVO), { recursive: true });
-  writeFileSync(ARCHIVO, `${JSON.stringify(archivo, null, 2)}\n`);
-  console.log(`Exporté ${archivo.mails.length} mails a ${ARCHIVO}.`);
+  mkdirSync(dirname(EVAL_FILE_PATH), { recursive: true });
+  writeFileSync(EVAL_FILE_PATH, `${JSON.stringify(evalFile, null, 2)}\n`);
+  console.log(`Exporté ${evalFile.mails.length} mails a ${EVAL_FILE_PATH}.`);
   console.log(
     'Siguiente paso: completá "carpetaEsperada" en cada mail con una de las claves de "carpetas" (o dejá null para saltearlo).',
   );
@@ -64,6 +64,6 @@ async function main() {
 main()
   .then(() => process.exit(0))
   .catch((error) => {
-    console.error(error instanceof ErrorArgumentos ? error.message : error);
+    console.error(error instanceof CliArgsError ? error.message : error);
     process.exit(1);
   });

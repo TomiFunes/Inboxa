@@ -1,22 +1,22 @@
 import type { Mail } from "@/lib/mail/types";
 
 /** Lo único que la IA ve de un mail: sin extracto, carpetas ni IDs. */
-export type MailParaIA = { de: string; asunto: string; fecha: Date; cuerpo: string };
+export type AiMail = { from: string; subject: string; date: Date; body: string };
 
 /**
  * Tope del cuerpo que se manda a la IA. Clasificar no necesita el mail entero
  * y cada carácter cuesta tokens.
  */
-export const LARGO_MAXIMO_CUERPO = 4000;
+export const MAX_BODY_LENGTH = 4000;
 
-const SIN_TEXTO = "(sin texto)";
-const MARCA_RECORTADO = "\n[…recortado]";
+const NO_TEXT = "(sin texto)";
+const TRUNCATED_MARK = "\n[…recortado]";
 
 /**
  * Líneas donde empieza el mensaje anterior citado o la firma: desde ahí, todo
  * se descarta. Cada una se prueba contra una línea sola.
  */
-const MARCADORES_DE_CORTE: RegExp[] = [
+const CUT_MARKERS: RegExp[] = [
   // "El lun, 1 dic 2026 a las 10:00, Ana <a@x.com> escribió:"
   /^El .+ escribió:\s*$/,
   // "On Mon, Dec 1, 2026 at 10:00 AM Ana <a@x.com> wrote:"
@@ -29,41 +29,41 @@ const MARCADORES_DE_CORTE: RegExp[] = [
 
 // Encabezado de Outlook al responder: "De: Ana <a@x.com>" y abajo
 // "Enviado: lunes, 1 de diciembre de 2026 10:00" (o "From:" / "Sent:").
-const ENCABEZADO_DE = /^(De|From):\s/;
-const ENCABEZADO_ENVIADO = /^(Enviado|Sent):\s/;
+const FROM_HEADER = /^(De|From):\s/;
+const SENT_HEADER = /^(Enviado|Sent):\s/;
 
 // "> Hola" (línea citada)
-const LINEA_CITADA = /^\s*>/;
+const QUOTED_LINE = /^\s*>/;
 
 /** Deja solo lo que el remitente escribió en este mail, con un tope de largo. */
-export function prepararMail(mail: Mail): MailParaIA {
+export function prepareMail(mail: Mail): AiMail {
   return {
-    de: mail.de,
-    asunto: mail.asunto,
-    fecha: mail.fecha,
-    cuerpo: recortar(sinCitas(hastaElPrimerCorte(mail.cuerpoTexto)).trim()),
+    from: mail.from,
+    subject: mail.subject,
+    date: mail.date,
+    body: truncate(withoutQuotes(upToFirstCut(mail.bodyText)).trim()),
   };
 }
 
-function hastaElPrimerCorte(texto: string): string {
-  const lineas = texto.split(/\r?\n/);
-  const corte = lineas.findIndex(
-    (linea, i) =>
-      MARCADORES_DE_CORTE.some((marcador) => marcador.test(linea)) ||
-      (ENCABEZADO_DE.test(linea) && ENCABEZADO_ENVIADO.test(lineas[i + 1] ?? "")),
+function upToFirstCut(text: string): string {
+  const lines = text.split(/\r?\n/);
+  const cut = lines.findIndex(
+    (line, i) =>
+      CUT_MARKERS.some((marker) => marker.test(line)) ||
+      (FROM_HEADER.test(line) && SENT_HEADER.test(lines[i + 1] ?? "")),
   );
-  return (corte === -1 ? lineas : lineas.slice(0, corte)).join("\n");
+  return (cut === -1 ? lines : lines.slice(0, cut)).join("\n");
 }
 
-function sinCitas(texto: string): string {
-  return texto
+function withoutQuotes(text: string): string {
+  return text
     .split("\n")
-    .filter((linea) => !LINEA_CITADA.test(linea))
+    .filter((line) => !QUOTED_LINE.test(line))
     .join("\n");
 }
 
-function recortar(texto: string): string {
-  if (texto === "") return SIN_TEXTO;
-  if (texto.length <= LARGO_MAXIMO_CUERPO) return texto;
-  return texto.slice(0, LARGO_MAXIMO_CUERPO) + MARCA_RECORTADO;
+function truncate(text: string): string {
+  if (text === "") return NO_TEXT;
+  if (text.length <= MAX_BODY_LENGTH) return text;
+  return text.slice(0, MAX_BODY_LENGTH) + TRUNCATED_MARK;
 }

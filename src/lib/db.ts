@@ -6,7 +6,7 @@ import { PrismaClient } from "@/generated/prisma/client";
  * La app usa la URL POOLED de Neon (DATABASE_URL): el pooler permite que
  * muchas funciones del servidor compartan pocas conexiones a la base.
  */
-export function crearPrismaClient(
+export function createPrismaClient(
   connectionString: string | undefined = process.env.DATABASE_URL,
 ): PrismaClient {
   if (!connectionString) {
@@ -20,16 +20,16 @@ export function crearPrismaClient(
 
 // En desarrollo, Next recarga los módulos en cada cambio. Sin esto, cada
 // recarga abriría un cliente nuevo y se agotarían las conexiones a la base.
-const globalParaPrisma = globalThis as unknown as { prisma?: PrismaClient };
+const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
 /**
  * Devuelve el cliente compartido de la app (lo crea la primera vez).
  * Es una función y no una constante para que importar este módulo no falle
  * cuando no hay base configurada (por ejemplo, en los tests unitarios).
  */
-export function obtenerDb(): PrismaClient {
-  if (!globalParaPrisma.prisma) {
-    globalParaPrisma.prisma = crearPrismaClient();
+export function getDb(): PrismaClient {
+  if (!globalForPrisma.prisma) {
+    globalForPrisma.prisma = createPrismaClient();
   }
-  return globalParaPrisma.prisma;
+  return globalForPrisma.prisma;
 }

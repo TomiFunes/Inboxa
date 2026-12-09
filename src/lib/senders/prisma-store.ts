@@ -1,43 +1,43 @@
 import "server-only";
-import { obtenerDb } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import {
-  MAX_REMITENTES_PERSONALES,
-  type AlmacenRemitentes,
-  type ResultadoAgregar,
+  MAX_PERSONAL_SENDERS,
+  type SenderStore,
+  type AddResult,
 } from "./store";
 
 /** El almacén real: tabla `remitentes_personales`. */
-export class AlmacenRemitentesPrisma implements AlmacenRemitentes {
-  private readonly tope: number;
+export class PrismaSenderStore implements SenderStore {
+  private readonly limit: number;
 
   constructor(
-    private readonly db: PrismaClient = obtenerDb(),
-    { tope = MAX_REMITENTES_PERSONALES }: { tope?: number } = {},
+    private readonly db: PrismaClient = getDb(),
+    { limit = MAX_PERSONAL_SENDERS }: { limit?: number } = {},
   ) {
-    this.tope = tope;
+    this.limit = limit;
   }
 
-  async listar(usuarioId: string) {
-    return this.db.remitentePersonal.findMany({
-      where: { usuarioId },
+  async list(userId: string) {
+    return this.db.personalSender.findMany({
+      where: { userId },
       select: { id: true, email: true },
       orderBy: { email: "asc" },
     });
   }
 
-  async agregar(usuarioId: string, email: string): Promise<ResultadoAgregar> {
-    const existente = await this.db.remitentePersonal.findUnique({
-      where: { usuarioId_email: { usuarioId, email } },
+  async add(userId: string, email: string): Promise<AddResult> {
+    const existing = await this.db.personalSender.findUnique({
+      where: { userId_email: { userId, email } },
       select: { id: true },
     });
-    if (existente) return "ya-estaba";
-    if ((await this.db.remitentePersonal.count({ where: { usuarioId } })) >= this.tope) {
+    if (existing) return "ya-estaba";
+    if ((await this.db.personalSender.count({ where: { userId } })) >= this.limit) {
       return "tope";
     }
     // El tope es aproximado si dos pedidos llegan a la vez (puede pasarse por uno).
     try {
-      await this.db.remitentePersonal.create({ data: { usuarioId, email } });
+      await this.db.personalSender.create({ data: { userId, email } });
       return "agregado";
     } catch (error) {
       // P2002 = otro pedido simultáneo la agregó primero: el índice único evitó el duplicado.
@@ -48,7 +48,7 @@ export class AlmacenRemitentesPrisma implements AlmacenRemitentes {
     }
   }
 
-  async quitar(usuarioId: string, id: string) {
-    await this.db.remitentePersonal.deleteMany({ where: { id, usuarioId } });
+  async remove(userId: string, id: string) {
+    await this.db.personalSender.deleteMany({ where: { id, userId } });
   }
 }

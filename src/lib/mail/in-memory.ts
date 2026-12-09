@@ -1,127 +1,127 @@
 import type {
-  Carpeta,
+  Folder,
   Mail,
   MailConnector,
-  MailParaInsertar,
-  OpcionesListado,
+  MailToInsert,
+  ListOptions,
 } from "./types";
 
-const BANDEJA_DE_ENTRADA = "INBOX";
+const INBOX = "INBOX";
 
 /**
  * Conector falso que guarda todo en memoria. Sirve para testear el núcleo
  * (clasificación, scheduler) sin Gmail ni red. Se comporta como el contrato
  * de MailConnector: si un test pasa con este, el núcleo no depende de Gmail.
  */
-export class ConectorEnMemoria implements MailConnector {
+export class InMemoryConnector implements MailConnector {
   private mails: Mail[];
-  private listaCarpetas: Carpeta[] = [];
-  private listaInsertados: (MailParaInsertar & { id: string })[] = [];
-  private proximoId = 1;
+  private folderList: Folder[] = [];
+  private insertedList: (MailToInsert & { id: string })[] = [];
+  private nextId = 1;
 
   /** Si un mail no trae enlace, se le inventa uno por conversación. */
-  constructor(mails: (Omit<Mail, "enlace"> & { enlace?: string })[] = []) {
+  constructor(mails: (Omit<Mail, "link"> & { link?: string })[] = []) {
     this.mails = mails.map((mail) => ({
       ...mail,
-      enlace: mail.enlace ?? `https://correo.test/${mail.hiloId}`,
-      carpetas: [...mail.carpetas],
+      link: mail.link ?? `https://correo.test/${mail.threadId}`,
+      folders: [...mail.folders],
     }));
   }
 
-  async listarMailsDesde(desde: Date, { limite, incluirArchivados = false }: OpcionesListado = {}) {
-    const resultado = this.mails
+  async listMailsSince(since: Date, { limit, includeArchived = false }: ListOptions = {}) {
+    const result = this.mails
       .filter(
         (mail) =>
-          mail.fecha >= desde &&
-          (incluirArchivados || mail.carpetas.includes(BANDEJA_DE_ENTRADA)),
+          mail.date >= since &&
+          (includeArchived || mail.folders.includes(INBOX)),
       )
-      .sort((a, b) => b.fecha.getTime() - a.fecha.getTime());
+      .sort((a, b) => b.date.getTime() - a.date.getTime());
     return structuredClone(
-      limite === undefined ? resultado : resultado.slice(0, limite),
+      limit === undefined ? result : result.slice(0, limit),
     );
   }
 
-  async moverConversacionACarpeta(hiloId: string, carpetaId: string) {
-    for (const mail of this.mailsDelHilo(hiloId, carpetaId)) {
-      mail.carpetas = [
-        ...mail.carpetas.filter((c) => c !== BANDEJA_DE_ENTRADA && c !== carpetaId),
-        carpetaId,
+  async moveThreadToFolder(threadId: string, folderId: string) {
+    for (const mail of this.threadMails(threadId, folderId)) {
+      mail.folders = [
+        ...mail.folders.filter((c) => c !== INBOX && c !== folderId),
+        folderId,
       ];
     }
   }
 
-  async marcarConversacionConCarpeta(hiloId: string, carpetaId: string) {
-    for (const mail of this.mailsDelHilo(hiloId, carpetaId)) {
-      if (!mail.carpetas.includes(carpetaId)) mail.carpetas.push(carpetaId);
+  async tagThreadWithFolder(threadId: string, folderId: string) {
+    for (const mail of this.threadMails(threadId, folderId)) {
+      if (!mail.folders.includes(folderId)) mail.folders.push(folderId);
     }
   }
 
-  async asegurarCarpeta({ id, nombre }: { id: string | null; nombre: string }) {
-    const porId = id === null ? undefined : this.listaCarpetas.find((c) => c.id === id);
-    const mismoNombre = (c: Carpeta) =>
-      c.nombre.toLocaleLowerCase() === nombre.toLocaleLowerCase();
-    if (porId) {
+  async ensureFolder({ id, name }: { id: string | null; name: string }) {
+    const byId = id === null ? undefined : this.folderList.find((c) => c.id === id);
+    const sameName = (c: Folder) =>
+      c.name.toLocaleLowerCase() === name.toLocaleLowerCase();
+    if (byId) {
       // Igual que Gmail: no puede haber dos carpetas con el mismo nombre.
-      const otra = this.listaCarpetas.find((c) => c.id !== porId.id && mismoNombre(c));
-      if (otra) return { ...otra };
-      porId.nombre = nombre;
-      return { ...porId };
+      const other = this.folderList.find((c) => c.id !== byId.id && sameName(c));
+      if (other) return { ...other };
+      byId.name = name;
+      return { ...byId };
     }
-    const porNombre = this.listaCarpetas.find(mismoNombre);
-    if (porNombre) return { ...porNombre };
-    const carpeta = { id: `carpeta-${this.proximoId++}`, nombre };
-    this.listaCarpetas.push(carpeta);
-    return { ...carpeta };
+    const byName = this.folderList.find(sameName);
+    if (byName) return { ...byName };
+    const folder = { id: `carpeta-${this.nextId++}`, name };
+    this.folderList.push(folder);
+    return { ...folder };
   }
 
-  async insertarEnBandeja(mail: MailParaInsertar) {
-    const id = `insertado-${this.proximoId++}`;
-    this.listaInsertados.push({ ...mail, id });
+  async insertIntoInbox(mail: MailToInsert) {
+    const id = `insertado-${this.nextId++}`;
+    this.insertedList.push({ ...mail, id });
     // Como en Gmail: queda en la bandeja de entrada, así que el próximo
     // listado lo ve. El núcleo tiene que saber no volver a procesarlo.
     this.mails.push({
       id,
-      hiloId: `hilo-${id}`,
-      de: "Inboxa <yo@correo.test>",
-      asunto: mail.asunto,
-      fecha: new Date(),
-      extracto: "",
-      cuerpoTexto: mail.texto,
-      carpetas: [BANDEJA_DE_ENTRADA, mail.carpetaId],
-      enlace: `https://correo.test/hilo-${id}`,
+      threadId: `hilo-${id}`,
+      from: "Inboxa <yo@correo.test>",
+      subject: mail.subject,
+      date: new Date(),
+      snippet: "",
+      bodyText: mail.text,
+      folders: [INBOX, mail.folderId],
+      link: `https://correo.test/hilo-${id}`,
     });
     return id;
   }
 
   /** Solo para tests: los mails que Inboxa dejó en la bandeja. */
-  insertados() {
-    return this.listaInsertados.map((m) => ({ ...m }));
+  inserted() {
+    return this.insertedList.map((m) => ({ ...m }));
   }
 
   /** Solo para tests: ver el estado interno. */
-  carpetasDe(mailId: string): string[] {
-    return [...(this.mails.find((m) => m.id === mailId)?.carpetas ?? [])];
+  foldersOf(mailId: string): string[] {
+    return [...(this.mails.find((m) => m.id === mailId)?.folders ?? [])];
   }
 
   /** Solo para tests: las carpetas que existen. */
-  carpetas(): Carpeta[] {
-    return this.listaCarpetas.map((c) => ({ ...c }));
+  folders(): Folder[] {
+    return this.folderList.map((c) => ({ ...c }));
   }
 
   /** Solo para tests: simula que el usuario borró la carpeta a mano. */
-  borrarCarpeta(id: string) {
-    this.listaCarpetas = this.listaCarpetas.filter((c) => c.id !== id);
+  deleteFolder(id: string) {
+    this.folderList = this.folderList.filter((c) => c.id !== id);
     for (const mail of this.mails) {
-      mail.carpetas = mail.carpetas.filter((c) => c !== id);
+      mail.folders = mail.folders.filter((c) => c !== id);
     }
   }
 
-  private mailsDelHilo(hiloId: string, carpetaId: string): Mail[] {
-    if (!this.listaCarpetas.some((c) => c.id === carpetaId)) {
-      throw new Error(`No existe la carpeta ${carpetaId}`);
+  private threadMails(threadId: string, folderId: string): Mail[] {
+    if (!this.folderList.some((c) => c.id === folderId)) {
+      throw new Error(`No existe la carpeta ${folderId}`);
     }
-    const mails = this.mails.filter((m) => m.hiloId === hiloId);
-    if (mails.length === 0) throw new Error(`No existe la conversación ${hiloId}`);
+    const mails = this.mails.filter((m) => m.threadId === threadId);
+    if (mails.length === 0) throw new Error(`No existe la conversación ${threadId}`);
     return mails;
   }
 }

@@ -1,58 +1,58 @@
-import type { MailDeLaCorrida } from "@/lib/processing/process-inbox";
-import type { ContenidoResumen, LineaResumen } from "./store";
+import type { RunMail } from "@/lib/processing/process-inbox";
+import type { SummaryContent, SummaryLine } from "./store";
 
 /**
  * Reparte los mails de la corrida en las secciones del resumen.
  * "Requiere acción" y "Por responder" se muestran con cualquier confianza:
  * esos mails no salen de la bandeja, y es mejor ver de más que perderse algo.
  */
-export function contenidoDeResumen(mails: MailDeLaCorrida[]): ContenidoResumen {
-  const contenido: ContenidoResumen = {
-    requiereAccion: [],
-    porResponder: [],
-    ordenados: {},
-    dudosos: [],
+export function buildSummaryContent(mails: RunMail[]): SummaryContent {
+  const content: SummaryContent = {
+    actionRequired: [],
+    toReply: [],
+    sorted: {},
+    uncertain: [],
   };
   for (const mail of mails) {
-    if (mail.carpeta === "requiere_accion") {
-      contenido.requiereAccion.push(aLinea(mail));
-    } else if (mail.carpeta === "por_responder") {
-      contenido.porResponder.push(aLinea(mail));
-    } else if (mail.carpeta !== null && mail.confianza === "alta") {
-      contenido.ordenados[mail.carpeta] = (contenido.ordenados[mail.carpeta] ?? 0) + 1;
+    if (mail.folder === "requiere_accion") {
+      content.actionRequired.push(toStoredLine(mail));
+    } else if (mail.folder === "por_responder") {
+      content.toReply.push(toStoredLine(mail));
+    } else if (mail.folder !== null && mail.confidence === "alta") {
+      content.sorted[mail.folder] = (content.sorted[mail.folder] ?? 0) + 1;
     } else {
-      contenido.dudosos.push(aLinea(mail));
+      content.uncertain.push(toStoredLine(mail));
     }
   }
-  return contenido;
+  return content;
 }
 
-function aLinea(mail: MailDeLaCorrida): LineaResumen {
+function toStoredLine(mail: RunMail): SummaryLine {
   return {
     mailId: mail.mailId,
-    remitente: nombreDelRemitente(mail.remitente),
-    asunto: mail.asunto,
-    quePide: mail.quePide,
-    plazo: mail.plazo,
-    carpeta: mail.carpeta,
-    enlace: mail.enlace,
+    sender: senderName(mail.sender),
+    subject: mail.subject,
+    ask: mail.ask,
+    deadline: mail.deadline,
+    folder: mail.folder,
+    link: mail.link,
   };
 }
 
 /** `Ana López <ana@x.com>` → `Ana López`; sin nombre, la dirección. */
-export function nombreDelRemitente(de: string): string {
-  const conNombre = /^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/.exec(de);
-  if (!conNombre) return de.trim();
-  return conNombre[1].trim() || conNombre[2].trim();
+export function senderName(from: string): string {
+  const withName = /^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/.exec(from);
+  if (!withName) return from.trim();
+  return withName[1].trim() || withName[2].trim();
 }
 
 /** Día local ("YYYY-MM-DD") de un instante en la zona horaria del usuario. */
-export function fechaLocal(instante: Date, zonaHoraria: string): string {
+export function localDate(instant: Date, timeZone: string): string {
   // en-CA formatea las fechas como YYYY-MM-DD.
   return new Intl.DateTimeFormat("en-CA", {
-    timeZone: zonaHoraria,
+    timeZone: timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(instante);
+  }).format(instant);
 }

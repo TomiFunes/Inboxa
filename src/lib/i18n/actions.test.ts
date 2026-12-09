@@ -1,62 +1,62 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const cookiesFalsas = vi.hoisted(() => ({ set: vi.fn() }));
-const sesion = vi.hoisted(() => ({ obtenerSesion: vi.fn() }));
-const perfil = vi.hoisted(() => ({ guardarIdiomaDelUsuario: vi.fn() }));
+const fakeCookies = vi.hoisted(() => ({ set: vi.fn() }));
+const session = vi.hoisted(() => ({ getSession: vi.fn() }));
+const profile = vi.hoisted(() => ({ saveUserLanguage: vi.fn() }));
 
-vi.mock("next/headers", () => ({ cookies: async () => cookiesFalsas }));
-vi.mock("@/lib/auth/session", () => sesion);
-vi.mock("@/lib/i18n/profile", () => perfil);
+vi.mock("next/headers", () => ({ cookies: async () => fakeCookies }));
+vi.mock("@/lib/auth/session", () => session);
+vi.mock("@/lib/i18n/profile", () => profile);
 
-const { cambiarIdioma } = await import("./actions");
+const { changeLanguage } = await import("./actions");
 
 describe("cambiarIdioma", () => {
   beforeEach(() => {
-    cookiesFalsas.set.mockReset();
-    sesion.obtenerSesion.mockReset();
-    perfil.guardarIdiomaDelUsuario.mockReset();
+    fakeCookies.set.mockReset();
+    session.getSession.mockReset();
+    profile.saveUserLanguage.mockReset();
   });
 
   it("con sesión, escribe la cookie y el perfil", async () => {
-    sesion.obtenerSesion.mockResolvedValue({ user: { id: "u1" } });
+    session.getSession.mockResolvedValue({ user: { id: "u1" } });
 
-    await cambiarIdioma("es");
+    await changeLanguage("es");
 
-    expect(cookiesFalsas.set).toHaveBeenCalledWith("inboxa-idioma", "es", {
+    expect(fakeCookies.set).toHaveBeenCalledWith("inboxa-idioma", "es", {
       maxAge: 31536000,
       sameSite: "lax",
       path: "/",
     });
-    expect(perfil.guardarIdiomaDelUsuario).toHaveBeenCalledWith("u1", "es");
+    expect(profile.saveUserLanguage).toHaveBeenCalledWith("u1", "es");
   });
 
   it("sin sesión, solo escribe la cookie", async () => {
-    sesion.obtenerSesion.mockResolvedValue(null);
+    session.getSession.mockResolvedValue(null);
 
-    await cambiarIdioma("es");
+    await changeLanguage("es");
 
-    expect(cookiesFalsas.set).toHaveBeenCalledOnce();
-    expect(perfil.guardarIdiomaDelUsuario).not.toHaveBeenCalled();
+    expect(fakeCookies.set).toHaveBeenCalledOnce();
+    expect(profile.saveUserLanguage).not.toHaveBeenCalled();
   });
 
   it("si falla guardar el perfil, igual queda la cookie y no rompe la página", async () => {
-    sesion.obtenerSesion.mockResolvedValue({ user: { id: "u1" } });
-    perfil.guardarIdiomaDelUsuario.mockRejectedValue(new Error("base caída"));
-    const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
+    session.getSession.mockResolvedValue({ user: { id: "u1" } });
+    profile.saveUserLanguage.mockRejectedValue(new Error("base caída"));
+    const notice = vi.spyOn(console, "warn").mockImplementation(() => {});
 
-    await expect(cambiarIdioma("es")).resolves.toBeUndefined();
+    await expect(changeLanguage("es")).resolves.toBeUndefined();
 
-    expect(cookiesFalsas.set).toHaveBeenCalledOnce();
-    expect(aviso).toHaveBeenCalled();
-    aviso.mockRestore();
+    expect(fakeCookies.set).toHaveBeenCalledOnce();
+    expect(notice).toHaveBeenCalled();
+    notice.mockRestore();
   });
 
   it("un idioma inválido no escribe nada y no falla", async () => {
-    sesion.obtenerSesion.mockResolvedValue({ user: { id: "u1" } });
+    session.getSession.mockResolvedValue({ user: { id: "u1" } });
 
-    await expect(cambiarIdioma("xx")).resolves.toBeUndefined();
+    await expect(changeLanguage("xx")).resolves.toBeUndefined();
 
-    expect(cookiesFalsas.set).not.toHaveBeenCalled();
-    expect(perfil.guardarIdiomaDelUsuario).not.toHaveBeenCalled();
+    expect(fakeCookies.set).not.toHaveBeenCalled();
+    expect(profile.saveUserLanguage).not.toHaveBeenCalled();
   });
 });

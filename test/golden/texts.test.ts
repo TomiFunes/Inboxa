@@ -1,7 +1,7 @@
 // Golden: every visible text, as a list of VALUES in declaration order and
 // without keys, so renaming a key does not change it but changing a text does.
 import { expect, it } from "vitest";
-import { textosDe } from "@/lib/i18n/texts";
+import { textsFor } from "@/lib/i18n/texts";
 
 function fingerprint(value: unknown, out: string[]): void {
   if (typeof value === "string") {
@@ -19,6 +19,6 @@ function fingerprint(value: unknown, out: string[]): void {
 
 it.each(["en", "es"] as const)("every visible text (%s)", async (language) => {
   const out: string[] = [];
-  fingerprint(textosDe(language), out);
+  fingerprint(textsFor(language), out);
   await expect(out.join("\n") + "\n").toMatchFileSnapshot(`./snapshots/texts.${language}.txt`);
 });

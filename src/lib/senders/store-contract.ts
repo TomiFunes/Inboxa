@@ -2,76 +2,76 @@
 // (almacen.test.ts) y contra AlmacenRemitentesPrisma con la base real
 // (almacen-prisma.int.test.ts). Así el doble en memoria se comporta como la base.
 import { describe, expect, test } from "vitest";
-import type { AlmacenRemitentes } from "./store";
+import type { SenderStore } from "./store";
 
-export type CrearAlmacenRemitentes = (opciones?: { tope?: number }) => Promise<{
-  almacen: AlmacenRemitentes;
-  usuarioId: string;
-  otroUsuarioId: string;
+export type CreateSenderStore = (options?: { limit?: number }) => Promise<{
+  store: SenderStore;
+  userId: string;
+  otherUserId: string;
 }>;
 
-export function contratoDeAlmacenRemitentes(nombre: string, crear: CrearAlmacenRemitentes) {
-  describe(`contrato de AlmacenRemitentes: ${nombre}`, () => {
+export function senderStoreContract(name: string, create: CreateSenderStore) {
+  describe(`contrato de AlmacenRemitentes: ${name}`, () => {
     test("sin remitentes, la lista está vacía", async () => {
-      const { almacen, usuarioId } = await crear();
-      expect(await almacen.listar(usuarioId)).toEqual([]);
+      const { store, userId } = await create();
+      expect(await store.list(userId)).toEqual([]);
     });
 
     test("agrega y lista ordenado por email", async () => {
-      const { almacen, usuarioId } = await crear();
-      expect(await almacen.agregar(usuarioId, "zoe@x.com")).toBe("agregado");
-      expect(await almacen.agregar(usuarioId, "ana@x.com")).toBe("agregado");
-      expect((await almacen.listar(usuarioId)).map((r) => r.email)).toEqual([
+      const { store, userId } = await create();
+      expect(await store.add(userId, "zoe@x.com")).toBe("agregado");
+      expect(await store.add(userId, "ana@x.com")).toBe("agregado");
+      expect((await store.list(userId)).map((r) => r.email)).toEqual([
         "ana@x.com",
         "zoe@x.com",
       ]);
     });
 
     test("uno repetido no se duplica", async () => {
-      const { almacen, usuarioId } = await crear();
-      await almacen.agregar(usuarioId, "ana@x.com");
-      expect(await almacen.agregar(usuarioId, "ana@x.com")).toBe("ya-estaba");
-      expect(await almacen.listar(usuarioId)).toHaveLength(1);
+      const { store, userId } = await create();
+      await store.add(userId, "ana@x.com");
+      expect(await store.add(userId, "ana@x.com")).toBe("ya-estaba");
+      expect(await store.list(userId)).toHaveLength(1);
     });
 
     test("dos agregados iguales a la vez dejan una sola fila y ninguno falla", async () => {
-      const { almacen, usuarioId } = await crear();
-      const resultados = await Promise.all([
-        almacen.agregar(usuarioId, "ana@x.com"),
-        almacen.agregar(usuarioId, "ana@x.com"),
+      const { store, userId } = await create();
+      const results = await Promise.all([
+        store.add(userId, "ana@x.com"),
+        store.add(userId, "ana@x.com"),
       ]);
-      expect(resultados.sort()).toEqual(["agregado", "ya-estaba"]);
-      expect(await almacen.listar(usuarioId)).toHaveLength(1);
+      expect(results.sort()).toEqual(["agregado", "ya-estaba"]);
+      expect(await store.list(userId)).toHaveLength(1);
     });
 
     test("respeta el tope", async () => {
-      const { almacen, usuarioId } = await crear({ tope: 2 });
-      await almacen.agregar(usuarioId, "a@x.com");
-      await almacen.agregar(usuarioId, "b@x.com");
-      expect(await almacen.agregar(usuarioId, "c@x.com")).toBe("tope");
+      const { store, userId } = await create({ limit: 2 });
+      await store.add(userId, "a@x.com");
+      await store.add(userId, "b@x.com");
+      expect(await store.add(userId, "c@x.com")).toBe("tope");
       // Uno que ya estaba no choca con el tope.
-      expect(await almacen.agregar(usuarioId, "a@x.com")).toBe("ya-estaba");
-      expect(await almacen.listar(usuarioId)).toHaveLength(2);
+      expect(await store.add(userId, "a@x.com")).toBe("ya-estaba");
+      expect(await store.list(userId)).toHaveLength(2);
     });
 
     test("quitar borra solo el del usuario", async () => {
-      const { almacen, usuarioId, otroUsuarioId } = await crear();
-      await almacen.agregar(usuarioId, "ana@x.com");
-      await almacen.agregar(otroUsuarioId, "ana@x.com");
-      const [mio] = await almacen.listar(usuarioId);
-      const [ajeno] = await almacen.listar(otroUsuarioId);
+      const { store, userId, otherUserId } = await create();
+      await store.add(userId, "ana@x.com");
+      await store.add(otherUserId, "ana@x.com");
+      const [mine] = await store.list(userId);
+      const [theirs] = await store.list(otherUserId);
 
-      await almacen.quitar(usuarioId, ajeno.id);
-      expect(await almacen.listar(otroUsuarioId)).toHaveLength(1);
+      await store.remove(userId, theirs.id);
+      expect(await store.list(otherUserId)).toHaveLength(1);
 
-      await almacen.quitar(usuarioId, mio.id);
-      expect(await almacen.listar(usuarioId)).toEqual([]);
+      await store.remove(userId, mine.id);
+      expect(await store.list(userId)).toEqual([]);
     });
 
     test("cada usuario ve solo lo suyo", async () => {
-      const { almacen, usuarioId, otroUsuarioId } = await crear();
-      await almacen.agregar(usuarioId, "ana@x.com");
-      expect(await almacen.listar(otroUsuarioId)).toEqual([]);
+      const { store, userId, otherUserId } = await create();
+      await store.add(userId, "ana@x.com");
+      expect(await store.list(otherUserId)).toEqual([]);
     });
   });
 }

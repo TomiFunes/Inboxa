@@ -1,65 +1,65 @@
 import { describe, expect, test } from "vitest";
-import { ErrorArgumentos, leerArgumentos, leerPrecios, numeroPositivo } from "./cli-args";
+import { CliArgsError, readCliArgs, readPrices, positiveNumber } from "./cli-args";
 
 test("lee valores con --clave valor y flags sueltas como true", () => {
-  expect(leerArgumentos(["--modelo", "x", "--reemplazar"])).toEqual({
-    modelo: "x",
-    reemplazar: true,
+  expect(readCliArgs(["--model", "x", "--replace"])).toEqual({
+    model: "x",
+    replace: true,
   });
 });
 
 test("una flag seguida de otra flag es true", () => {
-  expect(leerArgumentos(["--reemplazar", "--cantidad", "30"])).toEqual({
-    reemplazar: true,
-    cantidad: "30",
+  expect(readCliArgs(["--replace", "--count", "30"])).toEqual({
+    replace: true,
+    count: "30",
   });
 });
 
 test("ignora lo que no empieza con --", () => {
-  expect(leerArgumentos(["suelto", "--email", "yo@x.com"])).toEqual({ email: "yo@x.com" });
+  expect(readCliArgs(["suelto", "--email", "yo@x.com"])).toEqual({ email: "yo@x.com" });
 });
 
 test("mantiene los guiones del nombre", () => {
-  expect(leerArgumentos(["--precio-entrada", "5"])).toEqual({ "precio-entrada": "5" });
+  expect(readCliArgs(["--input-price", "5"])).toEqual({ "input-price": "5" });
 });
 
 describe("numeroPositivo", () => {
   test("usa el valor por defecto si no se pasó", () => {
-    expect(numeroPositivo({}, "cantidad", 50)).toBe(50);
+    expect(positiveNumber({}, "count", 50)).toBe(50);
   });
 
   test("lee un número", () => {
-    expect(numeroPositivo({ cantidad: "30" }, "cantidad", 50)).toBe(30);
+    expect(positiveNumber({ count: "30" }, "count", 50)).toBe(30);
   });
 
-  test.each<[string | true]>([["abc"], ["0"], ["-3"], [true]])("rechaza %s con un mensaje que nombra el argumento", (valor) => {
-    expect(() => numeroPositivo({ cantidad: valor }, "cantidad", 50)).toThrow(ErrorArgumentos);
-    expect(() => numeroPositivo({ cantidad: valor }, "cantidad", 50)).toThrow(/--cantidad/);
+  test.each<[string | true]>([["abc"], ["0"], ["-3"], [true]])("rechaza %s con un mensaje que nombra el argumento", (value) => {
+    expect(() => positiveNumber({ count: value }, "count", 50)).toThrow(CliArgsError);
+    expect(() => positiveNumber({ count: value }, "count", 50)).toThrow(/--count/);
   });
 });
 
 describe("leerPrecios", () => {
   test("sin precios, null", () => {
-    expect(leerPrecios({})).toBeNull();
+    expect(readPrices({})).toBeNull();
   });
 
   test("con los tres, los devuelve", () => {
     expect(
-      leerPrecios({ "precio-entrada": "4", "precio-cache-leida": "0.2", "precio-salida": "20" }),
-    ).toEqual({ entrada: 4, cacheLeida: 0.2, salida: 20 });
+      readPrices({ "input-price": "4", "cache-read-price": "0.2", "output-price": "20" }),
+    ).toEqual({ input: 4, cacheRead: 0.2, output: 20 });
   });
 
   test("con algunos solamente, error que nombra los tres", () => {
-    expect(() => leerPrecios({ "precio-entrada": "5", "precio-salida": "25" })).toThrow(
-      /--precio-cache-leida/,
+    expect(() => readPrices({ "input-price": "5", "output-price": "25" })).toThrow(
+      /--cache-read-price/,
     );
   });
 
   test("con un precio que no es número, error", () => {
     expect(() =>
-      leerPrecios({ "precio-entrada": "abc", "precio-cache-leida": "1", "precio-salida": "25" }),
+      readPrices({ "input-price": "abc", "cache-read-price": "1", "output-price": "25" }),
     ).toThrow(
-      /--precio-entrada/,
+      /--input-price/,
     );
   });
 });

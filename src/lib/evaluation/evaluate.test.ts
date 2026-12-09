@@ -1,27 +1,27 @@
 import { expect, test } from "vitest";
-import type { Clasificacion } from "@/lib/ai/classifier";
-import type { CasoEtiquetado } from "./eval-file";
-import { ErrorEvaluacionCortada, evaluarCasos } from "./evaluate";
+import type { Classification } from "@/lib/ai/classifier";
+import type { LabeledCase } from "./eval-file";
+import { EvaluationAbortedError, evaluateCases } from "./evaluate";
 
-const caso = (id: string): CasoEtiquetado => ({
+const evalCase = (id: string): LabeledCase => ({
   id,
-  de: "Ana <ana@x.com>",
-  asunto: id,
-  fecha: "2026-12-08T08:00:00.000Z",
-  cuerpo: "Hola",
-  carpetaEsperada: "newsletters",
+  from: "Ana <ana@x.com>",
+  subject: id,
+  date: "2026-12-08T08:00:00.000Z",
+  body: "Hola",
+  expectedFolder: "newsletters",
 });
-const ok: Clasificacion = { carpeta: "newsletters", confianza: "alta", quePide: "", plazo: null };
+const ok: Classification = { folder: "newsletters", confidence: "alta", ask: "", deadline: null };
 
 test("clasifica el primero solo y después el resto, en orden", async () => {
-  const orden: string[] = [];
-  const resultados = await evaluarCasos([caso("a"), caso("b"), caso("c")], async (c) => {
-    orden.push(c.id);
+  const order: string[] = [];
+  const results = await evaluateCases([evalCase("a"), evalCase("b"), evalCase("c")], async (c) => {
+    order.push(c.id);
     return ok;
   });
 
-  expect(orden[0]).toBe("a");
-  expect(resultados.map((r) => [r.caso.id, r.obtenido])).toEqual([
+  expect(order[0]).toBe("a");
+  expect(results.map((r) => [r.evalCase.id, r.got])).toEqual([
     ["a", ok],
     ["b", ok],
     ["c", ok],
@@ -29,21 +29,21 @@ test("clasifica el primero solo y después el resto, en orden", async () => {
 });
 
 test("un mail que falla después del primero queda como fallido y no corta", async () => {
-  const resultados = await evaluarCasos([caso("a"), caso("b")], async (c) => {
+  const results = await evaluateCases([evalCase("a"), evalCase("b")], async (c) => {
     if (c.id === "b") throw new Error("529");
     return ok;
   });
-  expect(resultados.map((r) => r.obtenido)).toEqual([ok, null]);
+  expect(results.map((r) => r.got)).toEqual([ok, null]);
 });
 
 test("si falla el primero, corta: seguramente es el modelo o la clave", async () => {
-  let llamadas = 0;
-  const evaluar = evaluarCasos([caso("a"), caso("b"), caso("c")], async () => {
-    llamadas++;
+  let calls = 0;
+  const evaluate = evaluateCases([evalCase("a"), evalCase("b"), evalCase("c")], async () => {
+    calls++;
     throw new Error("404 model not found");
   });
 
-  await expect(evaluar).rejects.toBeInstanceOf(ErrorEvaluacionCortada);
-  await expect(evaluar).rejects.toThrow(/404 model not found/);
-  expect(llamadas).toBe(1);
+  await expect(evaluate).rejects.toBeInstanceOf(EvaluationAbortedError);
+  await expect(evaluate).rejects.toThrow(/404 model not found/);
+  expect(calls).toBe(1);
 });

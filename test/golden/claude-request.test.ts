@@ -2,21 +2,21 @@
 // single byte unless the prompt is changed on purpose (and evaluated again).
 import type Anthropic from "@anthropic-ai/sdk";
 import { expect, it, vi } from "vitest";
-import { ClasificadorClaude } from "@/lib/ai/claude-classifier";
-import { LARGO_MAXIMO_CUERPO, prepararMail } from "@/lib/ai/prepare-mail";
-import { descripcionDe } from "@/lib/processing/store";
-import { CARPETAS_POR_DEFECTO } from "@/lib/processing/folders";
+import { ClaudeClassifier } from "@/lib/ai/claude-classifier";
+import { MAX_BODY_LENGTH, prepareMail } from "@/lib/ai/prepare-mail";
+import { descriptionOf } from "@/lib/processing/store";
+import { DEFAULT_FOLDERS } from "@/lib/processing/folders";
 import { sampleMail } from "./fixtures";
 
 /** One mail per case the prompt content depends on. */
 const MAILS = [
   sampleMail({
-    cuerpoTexto:
+    bodyText:
       "Hola Tomás,\n> esto es una cita suelta\n¿Podés aprobar el presupuesto antes del viernes?\n\n" +
       "El lun, 1 dic 2026 a las 10:00, Juan <juan@ejemplo.com> escribió:\n> mensaje anterior\n-- \nAna",
   }),
-  sampleMail({ id: "m2", hiloId: "t2", asunto: "", cuerpoTexto: "" }),
-  sampleMail({ id: "m3", hiloId: "t3", cuerpoTexto: "x".repeat(LARGO_MAXIMO_CUERPO + 100) }),
+  sampleMail({ id: "m2", threadId: "t2", subject: "", bodyText: "" }),
+  sampleMail({ id: "m3", threadId: "t3", bodyText: "x".repeat(MAX_BODY_LENGTH + 100) }),
 ];
 
 it.each(["es", "en"] as const)("request sent to Claude (%s)", async (language) => {
@@ -27,17 +27,17 @@ it.each(["es", "en"] as const)("request sent to Claude (%s)", async (language) =
       parse: async (params: unknown) => {
         calls.push(params);
         return {
-          parsed_output: { carpeta: "requiere_accion", confianza: "alta", quePide: "x", plazo: null },
+          parsed_output: { "carpeta": "requiere_accion", "confianza": "alta", "quePide": "x", "plazo": null },
           stop_reason: "end_turn",
           usage: { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
         };
       },
     },
   } as unknown as Anthropic;
-  const folders = CARPETAS_POR_DEFECTO.map((c) => ({ clave: c.clave, descripcion: descripcionDe(c.clave) }));
-  const classifier = new ClasificadorClaude({ modelo: "golden-model", cliente: client });
+  const folders = DEFAULT_FOLDERS.map((c) => ({ key: c.key, description: descriptionOf(c.key) }));
+  const classifier = new ClaudeClassifier({ model: "golden-model", client: client });
 
-  for (const mail of MAILS) await classifier.clasificar(prepararMail(mail), folders, language);
+  for (const mail of MAILS) await classifier.classify(prepareMail(mail), folders, language);
 
   await expect(JSON.stringify(calls, null, 2) + "\n").toMatchFileSnapshot(
     `./snapshots/claude-request.${language}.json`,

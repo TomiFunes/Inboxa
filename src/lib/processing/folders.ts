@@ -1,8 +1,8 @@
-import type { Idioma } from "@/lib/i18n/languages";
-import { textosDe } from "@/lib/i18n/texts";
+import type { Language } from "@/lib/i18n/languages";
+import { textsFor } from "@/lib/i18n/texts";
 
 /** Identificador estable de cada carpeta: la IA y la base usan esto, nunca el nombre. */
-export type ClaveCarpeta =
+export type FolderKey =
   | "requiere_accion"
   | "por_responder"
   | "informativo"
@@ -15,13 +15,13 @@ export type ClaveCarpeta =
  * Una carpeta por defecto. No tiene nombre: el nombre visible depende del
  * idioma del perfil y sale de los diccionarios (`nombreDeCarpeta`).
  */
-export type DefinicionCarpeta = {
-  clave: ClaveCarpeta;
+export type FolderDefinition = {
+  key: FolderKey;
   /** El criterio que lee la IA para decidir si un mail va acá. */
-  descripcion: string;
+  description: string;
   /** Si es true, la conversación se etiqueta pero no sale de la bandeja. */
-  quedaEnBandeja: boolean;
-  orden: number;
+  staysInInbox: boolean;
+  position: number;
 };
 
 /**
@@ -29,62 +29,62 @@ export type DefinicionCarpeta = {
  * más "personal"). Una carpeta nueva va al final: `asegurarCarpetas` no cambia
  * el orden de las que ya existen en la base.
  */
-export const CARPETAS_POR_DEFECTO: readonly DefinicionCarpeta[] = [
+export const DEFAULT_FOLDERS: readonly FolderDefinition[] = [
   {
-    clave: "requiere_accion",
-    descripcion:
+    key: "requiere_accion",
+    description:
       "pide hacer algo hoy o tiene un plazo cercano: aprobar, pagar, firmar, confirmar, entregar, asistir",
-    quedaEnBandeja: true,
-    orden: 1,
+    staysInInbox: true,
+    position: 1,
   },
   {
-    clave: "por_responder",
-    descripcion:
+    key: "por_responder",
+    description:
       "una persona espera una respuesta, pero sin urgencia ni plazo cercano",
-    quedaEnBandeja: false,
-    orden: 2,
+    staysInInbox: false,
+    position: 2,
   },
   {
-    clave: "informativo",
-    descripcion:
+    key: "informativo",
+    description:
       "comunicaciones de personas o del equipo que conviene leer pero no piden nada: novedades, minutas, avisos internos",
-    quedaEnBandeja: false,
-    orden: 3,
+    staysInInbox: false,
+    position: 3,
   },
   {
-    clave: "administracion",
-    descripcion: "facturas, pagos, recibos, contratos, impuestos y RR. HH.",
-    quedaEnBandeja: false,
-    orden: 4,
+    key: "administracion",
+    description: "facturas, pagos, recibos, contratos, impuestos y RR. HH.",
+    staysInInbox: false,
+    position: 4,
   },
   {
-    clave: "notificaciones",
-    descripcion:
+    key: "notificaciones",
+    description:
       "avisos automáticos de sistemas y alertas: herramientas, servicios, seguridad, envíos, calendario, turnos",
-    quedaEnBandeja: false,
-    orden: 5,
+    staysInInbox: false,
+    position: 5,
   },
   {
-    clave: "newsletters",
-    descripcion: "boletines, publicidad, promociones y marketing",
-    quedaEnBandeja: false,
-    orden: 6,
+    key: "newsletters",
+    description: "boletines, publicidad, promociones y marketing",
+    staysInInbox: false,
+    position: 6,
   },
   {
-    clave: "personal",
-    descripcion:
+    key: "personal",
+    description:
       "escrito por una persona, no por un sistema, sobre la vida personal de quien lo recibe y no sobre su trabajo: pareja, familia, amigos; también las respuestas a sus postulaciones de empleo",
-    quedaEnBandeja: true,
-    orden: 7,
+    staysInInbox: true,
+    position: 7,
   },
 ];
 
 /** Nombre visible de la carpeta en el idioma pedido. */
-export function nombreDeCarpeta(clave: ClaveCarpeta, idioma: Idioma): string {
-  return textosDe(idioma).carpetas[clave];
+export function folderName(key: FolderKey, language: Language): string {
+  return textsFor(language).folders[key];
 }
 
 /** Nombre de la etiqueta en el proveedor: todo bajo "Inboxa/" para no chocar con las del usuario. */
-export function nombreDeEtiqueta(clave: ClaveCarpeta, idioma: Idioma): string {
-  return `Inboxa/${nombreDeCarpeta(clave, idioma)}`;
+export function labelName(key: FolderKey, language: Language): string {
+  return `Inboxa/${folderName(key, language)}`;
 }

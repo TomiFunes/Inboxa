@@ -1,56 +1,56 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { textosDe } from "@/lib/i18n/texts";
-import { SelectorIdioma } from "./language-selector";
+import { textsFor } from "@/lib/i18n/texts";
+import { LanguageSelector } from "./language-selector";
 
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
-const { selector } = textosDe("en");
+const { selector } = textsFor("en");
 
-function renderizar(accion = vi.fn().mockResolvedValue(undefined)) {
+function renderSelector(action = vi.fn().mockResolvedValue(undefined)) {
   render(
-    <SelectorIdioma
-      actual="en"
-      etiqueta={selector.etiqueta}
-      nombres={selector.nombres}
-      accion={accion}
+    <LanguageSelector
+      current="en"
+      label={selector.label}
+      names={selector.names}
+      action={action}
     />,
   );
-  return accion;
+  return action;
 }
 
-function boton(nombre: string) {
-  return screen.getByRole<HTMLButtonElement>("button", { name: nombre });
+function button(name: string) {
+  return screen.getByRole<HTMLButtonElement>("button", { name: name });
 }
 
 describe("SelectorIdioma", () => {
   it("muestra los dos idiomas, cada uno en su idioma", () => {
-    renderizar();
+    renderSelector();
     screen.getByRole("navigation", { name: "Language" });
-    boton("English");
-    boton("Español");
+    button("English");
+    button("Español");
   });
 
   it("marca el idioma actual y no deja volver a elegirlo", () => {
-    renderizar();
-    expect(boton("English").getAttribute("aria-current")).toBe("true");
-    expect(boton("English").disabled).toBe(true);
-    expect(boton("Español").getAttribute("aria-current")).toBeNull();
+    renderSelector();
+    expect(button("English").getAttribute("aria-current")).toBe("true");
+    expect(button("English").disabled).toBe(true);
+    expect(button("Español").getAttribute("aria-current")).toBeNull();
   });
 
   it("al elegir Español, llama a la acción y refresca la página", async () => {
-    const accion = renderizar();
+    const action = renderSelector();
 
-    fireEvent.click(boton("Español"));
+    fireEvent.click(button("Español"));
 
     await waitFor(() => expect(refresh).toHaveBeenCalled());
-    expect(accion).toHaveBeenCalledWith("es");
+    expect(action).toHaveBeenCalledWith("es");
   });
 
   it("actualiza el idioma del documento (accesibilidad)", () => {
     document.documentElement.lang = "xx";
-    renderizar();
+    renderSelector();
     expect(document.documentElement.lang).toBe("en");
   });
 });

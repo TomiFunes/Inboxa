@@ -1,59 +1,59 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { ConectorEnMemoria } from "@/lib/mail/in-memory";
+import { InMemoryConnector } from "@/lib/mail/in-memory";
 import type { Mail } from "@/lib/mail/types";
 import {
-  ClasificadorFalso,
-  ErrorDeConfiguracionIA,
-  type Clasificacion,
+  FakeClassifier,
+  AiConfigurationError,
+  type Classification,
 } from "@/lib/ai/classifier";
-import type { MailParaIA } from "@/lib/ai/prepare-mail";
-import { AlmacenRemitentesEnMemoria } from "@/lib/senders/store";
-import { AlmacenEnMemoria } from "./store";
-import { procesarBandeja } from "./process-inbox";
+import type { AiMail } from "@/lib/ai/prepare-mail";
+import { InMemorySenderStore } from "@/lib/senders/store";
+import { InMemoryProcessingStore } from "./store";
+import { processInbox } from "./process-inbox";
 
-const USUARIO = "usuario-1";
-const ahora = () => new Date("2026-12-08T11:59:00Z");
-const haceHoras = (h: number) => new Date(ahora().getTime() - h * 3_600_000);
+const USER = "usuario-1";
+const now = () => new Date("2026-12-08T11:59:00Z");
+const hoursAgo = (h: number) => new Date(now().getTime() - h * 3_600_000);
 
-const mail = (id: string, opciones: Partial<Mail> = {}): Mail => ({
+const mail = (id: string, options: Partial<Mail> = {}): Mail => ({
   id,
-  hiloId: `h-${id}`,
-  de: "Ana <ana@empresa.com>",
-  asunto: id,
-  fecha: haceHoras(1),
-  extracto: "",
-  cuerpoTexto: `Cuerpo de ${id}`,
-  carpetas: ["INBOX"],
-  enlace: `https://correo.test/h-${id}`,
-  ...opciones,
+  threadId: `h-${id}`,
+  from: "Ana <ana@empresa.com>",
+  subject: id,
+  date: hoursAgo(1),
+  snippet: "",
+  bodyText: `Cuerpo de ${id}`,
+  folders: ["INBOX"],
+  link: `https://correo.test/h-${id}`,
+  ...options,
 });
 
-const como = (
-  carpeta: string | null,
-  confianza: Clasificacion["confianza"] = "alta",
-): Clasificacion => ({ carpeta, confianza, quePide: "", plazo: null });
+const classifiedAs = (
+  folder: string | null,
+  confidence: Classification["confidence"] = "alta",
+): Classification => ({ folder, confidence, ask: "", deadline: null });
 
 /** Clasifica según el asunto: "news…" → newsletters, "accion…" → requiere_accion. */
-function clasificadorPorAsunto(
-  reglas: Record<string, Clasificacion> = {},
-): ClasificadorFalso {
-  return new ClasificadorFalso((m: MailParaIA) => {
-    if (reglas[m.asunto]) return reglas[m.asunto];
-    if (m.asunto.startsWith("news")) return como("newsletters");
-    if (m.asunto.startsWith("accion")) return como("requiere_accion");
-    return como("informativo");
+function classifierBySubject(
+  rules: Record<string, Classification> = {},
+): FakeClassifier {
+  return new FakeClassifier((m: AiMail) => {
+    if (rules[m.subject]) return rules[m.subject];
+    if (m.subject.startsWith("news")) return classifiedAs("newsletters");
+    if (m.subject.startsWith("action")) return classifiedAs("requiere_accion");
+    return classifiedAs("informativo");
   });
 }
 
-function preparar(mails: Mail[], clasificador = clasificadorPorAsunto()) {
-  const conector = new ConectorEnMemoria(mails);
-  const almacen = new AlmacenEnMemoria();
-  const deps = { conector, clasificador, almacen, ahora };
-  return { conector, almacen, clasificador, deps };
+function setup(mails: Mail[], classifier = classifierBySubject()) {
+  const connector = new InMemoryConnector(mails);
+  const store = new InMemoryProcessingStore();
+  const deps = { connector, classifier, store, now };
+  return { connector, store, classifier, deps };
 }
 
-const idDeEtiqueta = (conector: ConectorEnMemoria, nombre: string) =>
-  conector.carpetas().find((c) => c.nombre === nombre)!.id;
+const labelIdOf = (connector: InMemoryConnector, name: string) =>
+  connector.folders().find((c) => c.name === name)!.id;
 
 beforeEach(() => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -64,9 +64,9 @@ afterEach(() => {
 
 describe("procesarBandeja", () => {
   test("crea las etiquetas Inboxa/… en el idioma del perfil", async () => {
-    const es = preparar([]);
-    await procesarBandeja(USUARIO, "es", es.deps);
-    expect(es.conector.carpetas().map((c) => c.nombre)).toEqual([
+    const es = setup([]);
+    await processInbox(USER, "es", es.deps);
+    expect(es.connector.folders().map((c) => c.name)).toEqual([
       "Inboxa/Requiere acción",
       "Inboxa/Por responder",
       "Inboxa/Informativo",
@@ -76,9 +76,9 @@ describe("procesarBandeja", () => {
       "Inboxa/Personal",
     ]);
 
-    const en = preparar([]);
-    await procesarBandeja(USUARIO, "en", en.deps);
-    expect(en.conector.carpetas().map((c) => c.nombre)).toEqual([
+    const en = setup([]);
+    await processInbox(USER, "en", en.deps);
+    expect(en.connector.folders().map((c) => c.name)).toEqual([
       "Inboxa/Action required",
       "Inboxa/To reply",
       "Inboxa/FYI",
@@ -90,398 +90,398 @@ describe("procesarBandeja", () => {
   });
 
   test("si cambia el idioma, renombra las etiquetas y los mails siguen etiquetados", async () => {
-    const { conector, deps } = preparar([mail("news1")]);
-    await procesarBandeja(USUARIO, "es", deps);
-    const antes = conector.carpetas();
-    const idNews = idDeEtiqueta(conector, "Inboxa/Newsletters y promociones");
+    const { connector, deps } = setup([mail("news1")]);
+    await processInbox(USER, "es", deps);
+    const before = connector.folders();
+    const idNews = labelIdOf(connector, "Inboxa/Newsletters y promociones");
 
-    await procesarBandeja(USUARIO, "en", deps);
+    await processInbox(USER, "en", deps);
 
-    const despues = conector.carpetas();
-    expect(despues).toHaveLength(7);
-    expect(despues.map((c) => c.id)).toEqual(antes.map((c) => c.id));
-    expect(despues.map((c) => c.nombre)).toContain("Inboxa/Newsletters & promotions");
-    expect(conector.carpetasDe("news1")).toEqual([idNews]);
+    const after = connector.folders();
+    expect(after).toHaveLength(7);
+    expect(after.map((c) => c.id)).toEqual(before.map((c) => c.id));
+    expect(after.map((c) => c.name)).toContain("Inboxa/Newsletters & promotions");
+    expect(connector.foldersOf("news1")).toEqual([idNews]);
   });
 
   test("si el nombre nuevo ya lo tiene otra etiqueta, la corrida sigue y la adopta", async () => {
-    const { conector, almacen, deps } = preparar([]);
-    await procesarBandeja(USUARIO, "es", deps);
+    const { connector, store, deps } = setup([]);
+    await processInbox(USER, "es", deps);
     // Quedó una etiqueta en inglés de antes (por ejemplo, la base se reinició).
-    const vieja = await conector.asegurarCarpeta({ id: null, nombre: "Inboxa/FYI" });
+    const old = await connector.ensureFolder({ id: null, name: "Inboxa/FYI" });
 
-    const resultado = await procesarBandeja(USUARIO, "en", deps);
+    const result = await processInbox(USER, "en", deps);
 
-    expect(resultado.fallidos).toBe(0);
-    const informativo = (await almacen.asegurarCarpetas(USUARIO)).find(
-      (c) => c.clave === "informativo",
+    expect(result.failed).toBe(0);
+    const informativo = (await store.ensureFolders(USER)).find(
+      (c) => c.key === "informativo",
     );
-    expect(informativo?.idEnProveedor).toBe(vieja.id);
+    expect(informativo?.externalId).toBe(old.id);
   });
 
   test("el clasificador recibe el idioma del perfil", async () => {
-    const { clasificador, deps } = preparar([mail("a")]);
-    await procesarBandeja(USUARIO, "es", deps);
-    expect(clasificador.idiomas).toEqual(["es"]);
+    const { classifier, deps } = setup([mail("a")]);
+    await processInbox(USER, "es", deps);
+    expect(classifier.languages).toEqual(["es"]);
   });
 
   test("mueve lo clasificado con confianza alta", async () => {
-    const { conector, deps } = preparar([mail("news1")]);
-    const resultado = await procesarBandeja(USUARIO, "en", deps);
-    expect(conector.carpetasDe("news1")).toEqual([
-      idDeEtiqueta(conector, "Inboxa/Newsletters & promotions"),
+    const { connector, deps } = setup([mail("news1")]);
+    const result = await processInbox(USER, "en", deps);
+    expect(connector.foldersOf("news1")).toEqual([
+      labelIdOf(connector, "Inboxa/Newsletters & promotions"),
     ]);
-    expect(resultado).toMatchObject({ procesados: 1, movidos: 1, dudosos: 0, fallidos: 0 });
+    expect(result).toMatchObject({ processed: 1, moved: 1, uncertain: 0, failed: 0 });
   });
 
   test("requiere acción nunca sale de la bandeja, aunque la confianza sea alta", async () => {
-    const { conector, deps } = preparar([mail("accion1")]);
-    const resultado = await procesarBandeja(USUARIO, "en", deps);
-    expect(conector.carpetasDe("accion1")).toEqual([
+    const { connector, deps } = setup([mail("action1")]);
+    const result = await processInbox(USER, "en", deps);
+    expect(connector.foldersOf("action1")).toEqual([
       "INBOX",
-      idDeEtiqueta(conector, "Inboxa/Action required"),
+      labelIdOf(connector, "Inboxa/Action required"),
     ]);
-    expect(resultado).toMatchObject({ movidos: 0, dudosos: 0 });
+    expect(result).toMatchObject({ moved: 0, uncertain: 0 });
   });
 
   test("un mail personal se etiqueta y no sale de la bandeja, aunque la confianza sea alta", async () => {
-    const clasificador = clasificadorPorAsunto({ cv: como("personal") });
-    const { conector, deps } = preparar([mail("cv")], clasificador);
-    const resultado = await procesarBandeja(USUARIO, "en", deps);
-    expect(conector.carpetasDe("cv")).toEqual(["INBOX", idDeEtiqueta(conector, "Inboxa/Personal")]);
-    expect(resultado).toMatchObject({ movidos: 0, dudosos: 0, porCarpeta: { personal: 1 } });
+    const classifier = classifierBySubject({ cv: classifiedAs("personal") });
+    const { connector, deps } = setup([mail("cv")], classifier);
+    const result = await processInbox(USER, "en", deps);
+    expect(connector.foldersOf("cv")).toEqual(["INBOX", labelIdOf(connector, "Inboxa/Personal")]);
+    expect(result).toMatchObject({ moved: 0, uncertain: 0, byFolder: { personal: 1 } });
   });
 
   describe("remitentes personales", () => {
-    const deMili = (id: string) => mail(id, { de: "Milagros <Mili@gmail.com>" });
+    const fromMili = (id: string) => mail(id, { from: "Milagros <Mili@gmail.com>" });
 
-    async function conRemitentes(mails: Mail[], clasificador = clasificadorPorAsunto()) {
-      const base = preparar(mails, clasificador);
-      const remitentes = new AlmacenRemitentesEnMemoria();
-      await remitentes.agregar(USUARIO, "mili@gmail.com");
-      return { ...base, remitentes, deps: { ...base.deps, remitentes } };
+    async function withSenders(mails: Mail[], classifier = classifierBySubject()) {
+      const base = setup(mails, classifier);
+      const senders = new InMemorySenderStore();
+      await senders.add(USER, "mili@gmail.com");
+      return { ...base, senders, deps: { ...base.deps, senders } };
     }
 
     test("un mail de la lista va a Personal y queda en la bandeja, aunque la IA dijera otra cosa", async () => {
-      const { conector, almacen, deps } = await conRemitentes([deMili("cv")]);
-      const resultado = await procesarBandeja(USUARIO, "en", deps);
-      expect(conector.carpetasDe("cv")).toEqual(["INBOX", idDeEtiqueta(conector, "Inboxa/Personal")]);
-      expect(resultado.porCarpeta).toEqual({ personal: 1 });
-      const carpetaPersonal = (await almacen.asegurarCarpetas(USUARIO)).find(
-        (c) => c.clave === "personal",
+      const { connector, store, deps } = await withSenders([fromMili("cv")]);
+      const result = await processInbox(USER, "en", deps);
+      expect(connector.foldersOf("cv")).toEqual(["INBOX", labelIdOf(connector, "Inboxa/Personal")]);
+      expect(result.byFolder).toEqual({ personal: 1 });
+      const personalFolder = (await store.ensureFolders(USER)).find(
+        (c) => c.key === "personal",
       )!;
-      expect(almacen.registros[0]).toMatchObject({ carpetaId: carpetaPersonal.id, confianza: "alta" });
+      expect(store.records[0]).toMatchObject({ folderId: personalFolder.id, confidence: "alta" });
     });
 
     test("si la IA dice requiere_accion, gana la IA", async () => {
-      const { conector, deps } = await conRemitentes([deMili("accion-cv")]);
-      await procesarBandeja(USUARIO, "en", deps);
-      expect(conector.carpetasDe("accion-cv")).toEqual([
+      const { connector, deps } = await withSenders([fromMili("action-cv")]);
+      await processInbox(USER, "en", deps);
+      expect(connector.foldersOf("action-cv")).toEqual([
         "INBOX",
-        idDeEtiqueta(conector, "Inboxa/Action required"),
+        labelIdOf(connector, "Inboxa/Action required"),
       ]);
     });
 
     test("la lista se lee una sola vez por corrida", async () => {
-      const { remitentes, deps } = await conRemitentes([deMili("a"), deMili("b"), mail("news1")]);
-      const listar = vi.spyOn(remitentes, "listar");
-      await procesarBandeja(USUARIO, "en", deps);
-      expect(listar).toHaveBeenCalledTimes(1);
+      const { senders, deps } = await withSenders([fromMili("a"), fromMili("b"), mail("news1")]);
+      const list = vi.spyOn(senders, "list");
+      await processInbox(USER, "en", deps);
+      expect(list).toHaveBeenCalledTimes(1);
     });
 
     test("sin almacén de remitentes, todo sigue como antes", async () => {
-      const { conector, deps } = preparar([deMili("news2")]);
-      await procesarBandeja(USUARIO, "en", deps);
-      expect(conector.carpetasDe("news2")).toEqual([
-        idDeEtiqueta(conector, "Inboxa/Newsletters & promotions"),
+      const { connector, deps } = setup([fromMili("news2")]);
+      await processInbox(USER, "en", deps);
+      expect(connector.foldersOf("news2")).toEqual([
+        labelIdOf(connector, "Inboxa/Newsletters & promotions"),
       ]);
     });
   });
 
   test("confianza media queda en la bandeja con la etiqueta", async () => {
-    const { conector, deps } = preparar(
-      [mail("dudosa")],
-      clasificadorPorAsunto({ dudosa: como("administracion", "media") }),
+    const { connector, deps } = setup(
+      [mail("unsure")],
+      classifierBySubject({ unsure: classifiedAs("administracion", "media") }),
     );
-    const resultado = await procesarBandeja(USUARIO, "en", deps);
-    expect(conector.carpetasDe("dudosa")).toEqual([
+    const result = await processInbox(USER, "en", deps);
+    expect(connector.foldersOf("unsure")).toEqual([
       "INBOX",
-      idDeEtiqueta(conector, "Inboxa/Admin"),
+      labelIdOf(connector, "Inboxa/Admin"),
     ]);
-    expect(resultado).toMatchObject({ procesados: 1, movidos: 0, dudosos: 1 });
-    expect(resultado.porCarpeta).toEqual({});
+    expect(result).toMatchObject({ processed: 1, moved: 0, uncertain: 1 });
+    expect(result.byFolder).toEqual({});
   });
 
   test("carpeta null no toca Gmail y se registra como dudoso", async () => {
-    const { conector, almacen, deps } = preparar(
-      [mail("rara")],
-      clasificadorPorAsunto({ rara: como(null, "baja") }),
+    const { connector, store, deps } = setup(
+      [mail("odd")],
+      classifierBySubject({ odd: classifiedAs(null, "baja") }),
     );
-    const resultado = await procesarBandeja(USUARIO, "en", deps);
-    expect(conector.carpetasDe("rara")).toEqual(["INBOX"]);
-    expect(almacen.registros).toHaveLength(1);
-    expect(almacen.registros[0]).toMatchObject({ mailId: "rara", carpetaId: null, movido: false });
-    expect(resultado.dudosos).toBe(1);
+    const result = await processInbox(USER, "en", deps);
+    expect(connector.foldersOf("odd")).toEqual(["INBOX"]);
+    expect(store.records).toHaveLength(1);
+    expect(store.records[0]).toMatchObject({ mailId: "odd", folderId: null, moved: false });
+    expect(result.uncertain).toBe(1);
   });
 
   test("un hilo personal no sale de la bandeja aunque el mensaje nuevo sea una promo", async () => {
-    const { conector, almacen, deps } = preparar([mail("news3", { hiloId: "familia" })]);
-    const carpetas = await almacen.asegurarCarpetas(USUARIO);
-    await almacen.guardarProcesado(USUARIO, {
+    const { connector, store, deps } = setup([mail("news3", { threadId: "familia" })]);
+    const folders = await store.ensureFolders(USER);
+    await store.saveProcessed(USER, {
       mailId: "viejo-familia",
-      hiloId: "familia",
-      carpetaId: carpetas.find((c) => c.clave === "personal")!.id,
-      confianza: "alta",
-      quePide: "",
-      plazo: null,
-      movido: false,
-      remitente: "x",
-      asunto: "x",
-      recibidoEn: haceHoras(100),
+      threadId: "familia",
+      folderId: folders.find((c) => c.key === "personal")!.id,
+      confidence: "alta",
+      ask: "",
+      deadline: null,
+      moved: false,
+      sender: "x",
+      subject: "x",
+      receivedAt: hoursAgo(100),
     });
 
-    const resultado = await procesarBandeja(USUARIO, "en", deps);
+    const result = await processInbox(USER, "en", deps);
 
-    expect(conector.carpetasDe("news3")).toContain("INBOX");
-    expect(resultado.movidos).toBe(0);
+    expect(connector.foldersOf("news3")).toContain("INBOX");
+    expect(result.moved).toBe(0);
   });
 
   test("un hilo con requiere_accion previo no sale de la bandeja", async () => {
-    const { conector, almacen, deps } = preparar([mail("news2", { hiloId: "h1" })]);
-    const carpetas = await almacen.asegurarCarpetas(USUARIO);
-    await almacen.guardarProcesado(USUARIO, {
+    const { connector, store, deps } = setup([mail("news2", { threadId: "h1" })]);
+    const folders = await store.ensureFolders(USER);
+    await store.saveProcessed(USER, {
       mailId: "viejo",
-      hiloId: "h1",
-      carpetaId: carpetas.find((c) => c.clave === "requiere_accion")!.id,
-      confianza: "alta",
-      quePide: "Aprobar",
-      plazo: null,
-      movido: false,
-      remitente: "x",
-      asunto: "x",
-      recibidoEn: haceHoras(100),
+      threadId: "h1",
+      folderId: folders.find((c) => c.key === "requiere_accion")!.id,
+      confidence: "alta",
+      ask: "Aprobar",
+      deadline: null,
+      moved: false,
+      sender: "x",
+      subject: "x",
+      receivedAt: hoursAgo(100),
     });
 
-    await procesarBandeja(USUARIO, "en", deps);
+    await processInbox(USER, "en", deps);
 
-    expect(conector.carpetasDe("news2")).toContain("INBOX");
+    expect(connector.foldersOf("news2")).toContain("INBOX");
   });
 
   test("varios mensajes del mismo hilo: se clasifica solo el más nuevo", async () => {
-    const { clasificador, almacen, deps } = preparar([
-      mail("viejo", { hiloId: "h1", fecha: haceHoras(5) }),
-      mail("nuevo", { hiloId: "h1", fecha: haceHoras(2) }),
+    const { classifier, store, deps } = setup([
+      mail("viejo", { threadId: "h1", date: hoursAgo(5) }),
+      mail("nuevo", { threadId: "h1", date: hoursAgo(2) }),
     ]);
-    await procesarBandeja(USUARIO, "en", deps);
-    expect(clasificador.llamadas.map((m) => m.asunto)).toEqual(["nuevo"]);
-    expect(almacen.registros.map((r) => r.mailId)).toEqual(["nuevo"]);
+    await processInbox(USER, "en", deps);
+    expect(classifier.calls.map((m) => m.subject)).toEqual(["nuevo"]);
+    expect(store.records.map((r) => r.mailId)).toEqual(["nuevo"]);
   });
 
   test("segunda corrida no vuelve a clasificar", async () => {
-    const { clasificador, deps } = preparar([mail("accion1"), mail("b")]);
-    await procesarBandeja(USUARIO, "en", deps);
-    const llamadas = clasificador.llamadas.length;
+    const { classifier, deps } = setup([mail("action1"), mail("b")]);
+    await processInbox(USER, "en", deps);
+    const calls = classifier.calls.length;
 
-    const segunda = await procesarBandeja(USUARIO, "en", deps);
+    const second = await processInbox(USER, "en", deps);
 
-    expect(clasificador.llamadas).toHaveLength(llamadas);
-    expect(segunda).toEqual({
-      procesados: 0,
-      movidos: 0,
-      dudosos: 0,
-      fallidos: 0,
-      porCarpeta: {},
+    expect(classifier.calls).toHaveLength(calls);
+    expect(second).toEqual({
+      processed: 0,
+      moved: 0,
+      uncertain: 0,
+      failed: 0,
+      byFolder: {},
       mails: [],
     });
   });
 
   test("ignora mails fuera de la ventana de 72 h", async () => {
-    const { clasificador, deps } = preparar([
-      mail("viejo", { fecha: haceHoras(73) }),
-      mail("nuevo", { fecha: haceHoras(71) }),
+    const { classifier, deps } = setup([
+      mail("viejo", { date: hoursAgo(73) }),
+      mail("nuevo", { date: hoursAgo(71) }),
     ]);
-    await procesarBandeja(USUARIO, "en", deps);
-    expect(clasificador.llamadas.map((m) => m.asunto)).toEqual(["nuevo"]);
+    await processInbox(USER, "en", deps);
+    expect(classifier.calls.map((m) => m.subject)).toEqual(["nuevo"]);
   });
 
   test("si falla un mail, los demás siguen y el fallido se reintenta", async () => {
-    let sano = false;
-    const clasificador = new ClasificadorFalso((m) => {
-      if (m.asunto === "b" && !sano) throw new Error("529");
-      return como("informativo");
+    let healthy = false;
+    const classifier = new FakeClassifier((m) => {
+      if (m.subject === "b" && !healthy) throw new Error("529");
+      return classifiedAs("informativo");
     });
-    const { almacen, deps } = preparar(
+    const { store, deps } = setup(
       [
-        mail("a", { fecha: haceHoras(3) }),
-        mail("b", { fecha: haceHoras(2) }),
-        mail("c", { fecha: haceHoras(1) }),
+        mail("a", { date: hoursAgo(3) }),
+        mail("b", { date: hoursAgo(2) }),
+        mail("c", { date: hoursAgo(1) }),
       ],
-      clasificador,
+      classifier,
     );
 
-    const primera = await procesarBandeja(USUARIO, "en", deps);
-    expect(primera).toMatchObject({ procesados: 2, fallidos: 1 });
-    expect(almacen.registros).toHaveLength(2);
+    const first = await processInbox(USER, "en", deps);
+    expect(first).toMatchObject({ processed: 2, failed: 1 });
+    expect(store.records).toHaveLength(2);
 
-    sano = true;
-    const antes = clasificador.llamadas.length;
-    await procesarBandeja(USUARIO, "en", deps);
-    expect(clasificador.llamadas.slice(antes).map((m) => m.asunto)).toEqual(["b"]);
+    healthy = true;
+    const before = classifier.calls.length;
+    await processInbox(USER, "en", deps);
+    expect(classifier.calls.slice(before).map((m) => m.subject)).toEqual(["b"]);
   });
 
   test("ErrorDeConfiguracionIA corta la corrida", async () => {
-    const { deps } = preparar(
+    const { deps } = setup(
       [mail("a"), mail("b")],
-      new ClasificadorFalso(() => {
-        throw new ErrorDeConfiguracionIA("sin modelo");
+      new FakeClassifier(() => {
+        throw new AiConfigurationError("sin modelo");
       }),
     );
-    await expect(procesarBandeja(USUARIO, "en", deps)).rejects.toBeInstanceOf(
-      ErrorDeConfiguracionIA,
+    await expect(processInbox(USER, "en", deps)).rejects.toBeInstanceOf(
+      AiConfigurationError,
     );
   });
 
   test("si el primer mail muestra un error de configuración, no se intenta con los demás", async () => {
-    const clasificador = new ClasificadorFalso(() => {
-      throw new ErrorDeConfiguracionIA("clave inválida");
+    const classifier = new FakeClassifier(() => {
+      throw new AiConfigurationError("clave inválida");
     });
-    const { deps } = preparar([mail("a"), mail("b"), mail("c")], clasificador);
-    await expect(procesarBandeja(USUARIO, "en", deps)).rejects.toBeInstanceOf(
-      ErrorDeConfiguracionIA,
+    const { deps } = setup([mail("a"), mail("b"), mail("c")], classifier);
+    await expect(processInbox(USER, "en", deps)).rejects.toBeInstanceOf(
+      AiConfigurationError,
     );
-    expect(clasificador.llamadas).toHaveLength(1);
+    expect(classifier.calls).toHaveLength(1);
   });
 
     test("etiqueta borrada a mano se recrea", async () => {
-    const { conector, almacen, deps } = preparar([]);
-    await procesarBandeja(USUARIO, "en", deps);
-    const idViejo = idDeEtiqueta(conector, "Inboxa/FYI");
-    conector.borrarCarpeta(idViejo);
+    const { connector, store, deps } = setup([]);
+    await processInbox(USER, "en", deps);
+    const oldId = labelIdOf(connector, "Inboxa/FYI");
+    connector.deleteFolder(oldId);
 
-    await procesarBandeja(USUARIO, "en", deps);
+    await processInbox(USER, "en", deps);
 
-    const idNuevo = idDeEtiqueta(conector, "Inboxa/FYI");
-    expect(idNuevo).not.toBe(idViejo);
-    const guardada = (await almacen.asegurarCarpetas(USUARIO)).find(
-      (c) => c.clave === "informativo",
+    const newId = labelIdOf(connector, "Inboxa/FYI");
+    expect(newId).not.toBe(oldId);
+    const saved = (await store.ensureFolders(USER)).find(
+      (c) => c.key === "informativo",
     );
-    expect(guardada?.idEnProveedor).toBe(idNuevo);
+    expect(saved?.externalId).toBe(newId);
   });
 
   test("el primer mail se clasifica antes que el resto", async () => {
-    const eventos: string[] = [];
-    const clasificador = new ClasificadorFalso(async (m) => {
-      eventos.push(`inicio ${m.asunto}`);
+    const events: string[] = [];
+    const classifier = new FakeClassifier(async (m) => {
+      events.push(`inicio ${m.subject}`);
       await new Promise((r) => setTimeout(r, 5));
-      eventos.push(`fin ${m.asunto}`);
-      return como("informativo");
+      events.push(`fin ${m.subject}`);
+      return classifiedAs("informativo");
     });
-    const { deps } = preparar(
+    const { deps } = setup(
       [
-        mail("a", { fecha: haceHoras(1) }),
-        mail("b", { fecha: haceHoras(2) }),
-        mail("c", { fecha: haceHoras(3) }),
+        mail("a", { date: hoursAgo(1) }),
+        mail("b", { date: hoursAgo(2) }),
+        mail("c", { date: hoursAgo(3) }),
       ],
-      clasificador,
+      classifier,
     );
 
-    await procesarBandeja(USUARIO, "en", deps);
+    await processInbox(USER, "en", deps);
 
-    expect(eventos.slice(0, 2)).toEqual(["inicio a", "fin a"]);
-    expect(eventos).toHaveLength(6);
+    expect(events.slice(0, 2)).toEqual(["inicio a", "fin a"]);
+    expect(events).toHaveLength(6);
   });
 
   test("porCarpeta cuenta por clave", async () => {
-    const { deps } = preparar([mail("news1"), mail("news2"), mail("accion1"), mail("info")]);
-    const resultado = await procesarBandeja(USUARIO, "en", deps);
-    expect(resultado.porCarpeta).toEqual({
+    const { deps } = setup([mail("news1"), mail("news2"), mail("action1"), mail("info")]);
+    const result = await processInbox(USER, "en", deps);
+    expect(result.byFolder).toEqual({
       newsletters: 2,
       requiere_accion: 1,
       informativo: 1,
     });
-    expect(resultado).toMatchObject({ procesados: 4, movidos: 3, dudosos: 0 });
+    expect(result).toMatchObject({ processed: 4, moved: 3, uncertain: 0 });
   });
 
   test("registra remitente, asunto, fecha y lo que pide, sin el cuerpo", async () => {
-    const { almacen, deps } = preparar(
-      [mail("accion1")],
-      clasificadorPorAsunto({
-        accion1: { carpeta: "requiere_accion", confianza: "alta", quePide: "Aprobar", plazo: "hoy" },
+    const { store, deps } = setup(
+      [mail("action1")],
+      classifierBySubject({
+        action1: { folder: "requiere_accion", confidence: "alta", ask: "Aprobar", deadline: "hoy" },
       }),
     );
-    await procesarBandeja(USUARIO, "en", deps);
-    expect(almacen.registros[0]).toMatchObject({
-      mailId: "accion1",
-      hiloId: "h-accion1",
-      remitente: "Ana <ana@empresa.com>",
-      asunto: "accion1",
-      recibidoEn: haceHoras(1),
-      quePide: "Aprobar",
-      plazo: "hoy",
-      movido: false,
+    await processInbox(USER, "en", deps);
+    expect(store.records[0]).toMatchObject({
+      mailId: "action1",
+      threadId: "h-action1",
+      sender: "Ana <ana@empresa.com>",
+      subject: "action1",
+      receivedAt: hoursAgo(1),
+      ask: "Aprobar",
+      deadline: "hoy",
+      moved: false,
     });
-    expect(JSON.stringify(almacen.registros[0])).not.toContain("Cuerpo de");
+    expect(JSON.stringify(store.records[0])).not.toContain("Cuerpo de");
   });
 
   describe("mails de la corrida", () => {
     test("devuelve cada mail registrado con su clasificación y su enlace", async () => {
-      const clasificador = new ClasificadorFalso((m) =>
-        m.asunto === "accion"
-          ? { carpeta: "requiere_accion", confianza: "media", quePide: "Aprobar", plazo: "viernes" }
-          : como("informativo"),
+      const classifier = new FakeClassifier((m) =>
+        m.subject === "action"
+          ? { folder: "requiere_accion", confidence: "media", ask: "Aprobar", deadline: "viernes" }
+          : classifiedAs("informativo"),
       );
-      const { deps } = preparar(
+      const { deps } = setup(
         [
-          mail("info", { fecha: haceHoras(2), de: "Boletín <b@x.com>" }),
-          mail("accion", { fecha: haceHoras(1), de: "Ana <ana@x.com>" }),
+          mail("info", { date: hoursAgo(2), from: "Boletín <b@x.com>" }),
+          mail("action", { date: hoursAgo(1), from: "Ana <ana@x.com>" }),
         ],
-        clasificador,
+        classifier,
       );
 
-      const resultado = await procesarBandeja(USUARIO, "en", deps);
+      const result = await processInbox(USER, "en", deps);
 
-      expect(resultado.mails).toEqual([
+      expect(result.mails).toEqual([
         {
-          mailId: "accion",
-          remitente: "Ana <ana@x.com>",
-          asunto: "accion",
-          carpeta: "requiere_accion",
-          confianza: "media",
-          quePide: "Aprobar",
-          plazo: "viernes",
-          enlace: "https://correo.test/h-accion",
+          mailId: "action",
+          sender: "Ana <ana@x.com>",
+          subject: "action",
+          folder: "requiere_accion",
+          confidence: "media",
+          ask: "Aprobar",
+          deadline: "viernes",
+          link: "https://correo.test/h-action",
         },
         {
           mailId: "info",
-          remitente: "Boletín <b@x.com>",
-          asunto: "info",
-          carpeta: "informativo",
-          confianza: "alta",
-          quePide: "",
-          plazo: null,
-          enlace: "https://correo.test/h-info",
+          sender: "Boletín <b@x.com>",
+          subject: "info",
+          folder: "informativo",
+          confidence: "alta",
+          ask: "",
+          deadline: null,
+          link: "https://correo.test/h-info",
         },
       ]);
     });
 
     test("un mail que falló no aparece", async () => {
-      const clasificador = new ClasificadorFalso((m) => {
-        if (m.asunto === "b") throw new Error("529");
-        return como("informativo");
+      const classifier = new FakeClassifier((m) => {
+        if (m.subject === "b") throw new Error("529");
+        return classifiedAs("informativo");
       });
-      const { deps } = preparar(
-        [mail("a", { fecha: haceHoras(2) }), mail("b", { fecha: haceHoras(1) })],
-        clasificador,
+      const { deps } = setup(
+        [mail("a", { date: hoursAgo(2) }), mail("b", { date: hoursAgo(1) })],
+        classifier,
       );
 
-      const resultado = await procesarBandeja(USUARIO, "en", deps);
+      const result = await processInbox(USER, "en", deps);
 
-      expect(resultado.mails.map((m) => m.mailId)).toEqual(["a"]);
+      expect(result.mails.map((m) => m.mailId)).toEqual(["a"]);
     });
 
     test("sin pendientes, la lista está vacía", async () => {
-      const { deps } = preparar([]);
-      expect((await procesarBandeja(USUARIO, "en", deps)).mails).toEqual([]);
+      const { deps } = setup([]);
+      expect((await processInbox(USER, "en", deps)).mails).toEqual([]);
     });
   });
 });

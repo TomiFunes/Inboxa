@@ -1,35 +1,35 @@
 "use client";
 
 import { useState } from "react";
-import { authCliente } from "@/lib/auth/client";
-import { PERMISO_GMAIL } from "@/lib/auth/scopes";
+import { authClient } from "@/lib/auth/client";
+import { GMAIL_SCOPE } from "@/lib/auth/scopes";
 
-export function BotonConectarGmail({
-  texto,
-  redirigiendo,
-  noPudimosConectar,
+export function ConnectGmailButton({
+  text,
+  redirecting,
+  couldNotConnect,
 }: {
-  texto: string;
-  redirigiendo: string;
-  noPudimosConectar: string;
+  text: string;
+  redirecting: string;
+  couldNotConnect: string;
 }) {
-  const [cargando, setCargando] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function conectar() {
-    setCargando(true);
+  async function connect() {
+    setLoading(true);
     setError(null);
     // Pide el permiso de Gmail sobre la MISMA cuenta de Google del login
     // (autorización incremental). Google muestra qué va a poder hacer Inboxa.
-    const { error } = await authCliente.linkSocial({
+    const { error } = await authClient.linkSocial({
       provider: "google",
-      scopes: [PERMISO_GMAIL],
+      scopes: [GMAIL_SCOPE],
       callbackURL: "/panel",
       errorCallbackURL: "/panel?error=gmail",
     });
     if (error) {
-      setError(noPudimosConectar);
-      setCargando(false);
+      setError(couldNotConnect);
+      setLoading(false);
     }
   }
 
@@ -37,11 +37,11 @@ export function BotonConectarGmail({
     <div className="flex flex-col items-center gap-2">
       <button
         type="button"
-        onClick={conectar}
-        disabled={cargando}
+        onClick={connect}
+        disabled={loading}
         className="rounded-full bg-black px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-800 disabled:opacity-60 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
       >
-        {cargando ? redirigiendo : texto}
+        {loading ? redirecting : text}
       </button>
       {error && (
         <p role="alert" className="text-sm text-red-600">

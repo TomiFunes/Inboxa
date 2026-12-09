@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
-import { cambiarIdioma } from "@/lib/i18n/actions";
-import { obtenerIdioma, obtenerTextos } from "@/lib/i18n/server";
-import { SelectorIdioma } from "./language-selector";
+import { changeLanguage } from "@/lib/i18n/actions";
+import { getLanguage, getTexts } from "@/lib/i18n/server";
+import { LanguageSelector } from "./language-selector";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -47,13 +47,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
 }
 
 async function Selector() {
-  const [idioma, textos] = await Promise.all([obtenerIdioma(), obtenerTextos()]);
+  const [language, texts] = await Promise.all([getLanguage(), getTexts()]);
   return (
-    <SelectorIdioma
-      actual={idioma}
-      etiqueta={textos.selector.etiqueta}
-      nombres={textos.selector.nombres}
-      accion={cambiarIdioma}
+    <LanguageSelector
+      current={language}
+      label={texts.selector.label}
+      names={texts.selector.names}
+      action={changeLanguage}
     />
   );
 }

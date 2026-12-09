@@ -1,62 +1,62 @@
-import { ErrorDeConexionCorreo, type Mail, type MailConnector } from "@/lib/mail/types";
+import { MailConnectionError, type Mail, type MailConnector } from "@/lib/mail/types";
 import {
-  ErrorDeConfiguracionIA,
-  type Clasificacion,
-  type Clasificador,
-  type Confianza,
+  AiConfigurationError,
+  type Classification,
+  type Classifier,
+  type Confidence,
 } from "@/lib/ai/classifier";
-import { prepararMail } from "@/lib/ai/prepare-mail";
-import type { Idioma } from "@/lib/i18n/languages";
-import type { AlmacenRemitentes } from "@/lib/senders/store";
-import { aplicarRemitentesPersonales } from "@/lib/senders/rule";
-import type { AlmacenProcesamiento, CarpetaGuardada } from "./store";
-import { nombreDeEtiqueta, type ClaveCarpeta } from "./folders";
-import { enParalelo } from "./in-parallel";
+import { prepareMail } from "@/lib/ai/prepare-mail";
+import type { Language } from "@/lib/i18n/languages";
+import type { SenderStore } from "@/lib/senders/store";
+import { applyPersonalSenders } from "@/lib/senders/rule";
+import type { ProcessingStore, StoredFolder } from "./store";
+import { labelName, type FolderKey } from "./folders";
+import { inParallel } from "./in-parallel";
 
 /** Solo se miran los mails de las últimas 72 h (ventana fija, sin cursor). */
-export const VENTANA_HORAS = 72;
+export const RECENT_WINDOW_HOURS = 72;
 /** Tope de mails por corrida: lo que exceda queda para la próxima. */
-export const TOPE_POR_CORRIDA = 200;
+export const MAX_MAILS_PER_RUN = 200;
 /** Llamadas a la IA en paralelo (después de la primera). */
-export const EN_PARALELO = 5;
+export const CONCURRENCY = 5;
 
-export type DependenciasProcesamiento = {
-  conector: MailConnector;
-  clasificador: Clasificador;
-  almacen: AlmacenProcesamiento;
+export type ProcessingDeps = {
+  connector: MailConnector;
+  classifier: Classifier;
+  store: ProcessingStore;
   /** Las direcciones que el usuario marcó como personales. Sin él, no hay ninguna. */
-  remitentes?: Pick<AlmacenRemitentes, "listar">;
-  ahora?: () => Date;
+  senders?: Pick<SenderStore, "list">;
+  now?: () => Date;
 };
 
-export type ResultadoProcesamiento = {
+export type ProcessingResult = {
   /** Mails clasificados y registrados en esta corrida. */
-  procesados: number;
+  processed: number;
   /** Conversaciones que salieron de la bandeja de entrada. */
-  movidos: number;
+  moved: number;
   /** Clasificados sin confianza alta o sin carpeta: quedaron en la bandeja. */
-  dudosos: number;
+  uncertain: number;
   /** Fallaron (por ejemplo, la IA no respondió): se reintentan en la próxima corrida. */
-  fallidos: number;
+  failed: number;
   /** Mails clasificados con confianza alta, por carpeta. La interfaz traduce la clave. */
-  porCarpeta: Partial<Record<ClaveCarpeta, number>>;
+  byFolder: Partial<Record<FolderKey, number>>;
   /** Los mails registrados en esta corrida, el más nuevo primero. */
-  mails: MailDeLaCorrida[];
+  mails: RunMail[];
 };
 
 /** Lo que hace falta de cada mail de la corrida para armar el resumen. */
-export type MailDeLaCorrida = {
+export type RunMail = {
   mailId: string;
-  remitente: string;
-  asunto: string;
-  carpeta: ClaveCarpeta | null;
-  confianza: Confianza;
-  quePide: string;
-  plazo: string | null;
-  enlace: string;
+  sender: string;
+  subject: string;
+  folder: FolderKey | null;
+  confidence: Confidence;
+  ask: string;
+  deadline: string | null;
+  link: string;
 };
 
-type Accion = "mover" | "marcar" | "nada";
+type Action = "mover" | "marcar" | "nada";
 
 /**
  * Clasifica con IA los mails nuevos de la bandeja de entrada y los ordena.
@@ -64,87 +64,87 @@ type Accion = "mover" | "marcar" | "nada";
  * "qué pide". Errores de conexión o de configuración cortan la corrida; un
  * error en un mail solo lo deja para la próxima.
  */
-export async function procesarBandeja(
-  usuarioId: string,
-  idioma: Idioma,
-  { conector, clasificador, almacen, remitentes, ahora = () => new Date() }: DependenciasProcesamiento,
-): Promise<ResultadoProcesamiento> {
-  const carpetas = await asegurarEtiquetas(usuarioId, idioma, conector, almacen);
-  const pendientes = await pendientesDeClasificar(usuarioId, conector, almacen, ahora());
-  const resultado: ResultadoProcesamiento = {
-    procesados: 0,
-    movidos: 0,
-    dudosos: 0,
-    fallidos: 0,
-    porCarpeta: {},
+export async function processInbox(
+  userId: string,
+  language: Language,
+  { connector, classifier, store, senders, now = () => new Date() }: ProcessingDeps,
+): Promise<ProcessingResult> {
+  const folders = await ensureLabels(userId, language, connector, store);
+  const pending = await toClassify(userId, connector, store, now());
+  const result: ProcessingResult = {
+    processed: 0,
+    moved: 0,
+    uncertain: 0,
+    failed: 0,
+    byFolder: {},
     mails: [],
   };
-  if (pendientes.length === 0) return resultado;
+  if (pending.length === 0) return result;
 
-  const hilosProtegidos = await almacen.hilosProtegidos(
-    usuarioId,
-    pendientes.map((m) => m.hiloId),
+  const protectedThreads = await store.protectedThreads(
+    userId,
+    pending.map((m) => m.threadId),
   );
-  const paraIA = carpetas.map(({ clave, descripcion }) => ({ clave, descripcion }));
+  const forAi = folders.map(({ key, description }) => ({ key, description }));
   // Una sola lectura por corrida, no una por mail.
-  const personales = new Set(
-    (await remitentes?.listar(usuarioId))?.map((r) => r.email) ?? [],
+  const personalSenders = new Set(
+    (await senders?.list(userId))?.map((r) => r.email) ?? [],
   );
 
-  const procesar = async (mail: Mail) => {
-    const clasificacion = aplicarRemitentesPersonales(
-      await clasificador.clasificar(prepararMail(mail), paraIA, idioma),
-      mail.de,
-      personales,
+  const processNow = async (mail: Mail) => {
+    const classification = applyPersonalSenders(
+      await classifier.classify(prepareMail(mail), forAi, language),
+      mail.from,
+      personalSenders,
     );
-    const carpeta = carpetas.find((c) => c.clave === clasificacion.carpeta) ?? null;
-    const accion = decidirAccion(clasificacion, carpeta, hilosProtegidos.has(mail.hiloId));
-    await aplicarYGuardar(usuarioId, mail, clasificacion, carpeta, accion, conector, almacen);
-    return { clasificacion, carpeta, accion };
+    const folder = folders.find((c) => c.key === classification.folder) ?? null;
+    const action = decideAction(classification, folder, protectedThreads.has(mail.threadId));
+    await applyAndSave(userId, mail, classification, folder, action, connector, store);
+    return { classification, folder, action };
   };
 
   // El primero va solo: escribe el caché de las instrucciones, así los demás
   // ya lo leen. Si fueran todos juntos, cada uno pagaría el prompt completo.
-  const [primero, ...resto] = pendientes;
-  const resultadoPrimero = await enParalelo([primero], 1, procesar);
+  const [first, ...rest] = pending;
+  const firstResult = await inParallel([first], 1, processNow);
   // Si el primero ya mostró que falta configuración o conexión, no tiene
   // sentido intentar con los demás.
-  if (resultadoPrimero[0].status === "rejected" && cortaLaCorrida(resultadoPrimero[0].reason)) {
-    throw resultadoPrimero[0].reason;
+  if (firstResult[0].status === "rejected" && abortsRun(firstResult[0].reason)) {
+    throw firstResult[0].reason;
   }
-  const resultados = [
-    ...resultadoPrimero,
-    ...(await enParalelo(resto, EN_PARALELO, procesar)),
+  const results = [
+    ...firstResult,
+    ...(await inParallel(rest, CONCURRENCY, processNow)),
   ];
 
-  resultados.forEach((r, i) => {
+  results.forEach((r, i) => {
     if (r.status === "rejected") {
-      if (cortaLaCorrida(r.reason)) throw r.reason;
-      resultado.fallidos++;
-      console.warn("[procesamiento] falló", pendientes[i].id, r.reason);
+      if (abortsRun(r.reason)) throw r.reason;
+      result.failed++;
+      console.warn("[procesamiento] falló", pending[i].id, r.reason);
       return;
     }
-    const { clasificacion, carpeta, accion } = r.value;
-    const mail = pendientes[i];
-    resultado.mails.push({
+    const { classification, folder, action } = r.value;
+    const mail = pending[i];
+    result.mails.push({
       mailId: mail.id,
-      remitente: mail.de,
-      asunto: mail.asunto,
-      carpeta: carpeta?.clave ?? null,
-      confianza: clasificacion.confianza,
-      quePide: clasificacion.quePide,
-      plazo: clasificacion.plazo,
-      enlace: mail.enlace,
+      sender: mail.from,
+      subject: mail.subject,
+      folder: folder?.key ?? null,
+      confidence: classification.confidence,
+      ask: classification.ask,
+      deadline: classification.deadline,
+      link: mail.link,
     });
-    resultado.procesados++;
-    if (accion === "mover") resultado.movidos++;
-    if (carpeta === null || clasificacion.confianza !== "alta") {
-      resultado.dudosos++;
+    result.processed++;
+    if (action === "mover") result.moved++;
+    if (folder === null || classification.confidence !== "alta") {
+      result.uncertain++;
     } else {
-      resultado.porCarpeta[carpeta.clave] = (resultado.porCarpeta[carpeta.clave] ?? 0) + 1;
+      result.byFolder[folder.key] = (result.byFolder[folder.key] ?? 0) + 1;
     }
   });
-  return resultado;
+  return result;
 }
 
 /**
@@ -152,101 +152,101 @@ export async function procesarBandeja(
  * cada corrida: así se recrea una etiqueta borrada a mano y se renombran
  * todas si cambió el idioma del perfil.
  */
-async function asegurarEtiquetas(
-  usuarioId: string,
-  idioma: Idioma,
-  conector: MailConnector,
-  almacen: AlmacenProcesamiento,
-): Promise<CarpetaGuardada[]> {
-  const carpetas = await almacen.asegurarCarpetas(usuarioId);
-  const resultado: CarpetaGuardada[] = [];
+async function ensureLabels(
+  userId: string,
+  language: Language,
+  connector: MailConnector,
+  store: ProcessingStore,
+): Promise<StoredFolder[]> {
+  const folders = await store.ensureFolders(userId);
+  const result: StoredFolder[] = [];
   // Una por una: el proveedor puede chocar si se crean dos etiquetas a la vez.
-  for (const carpeta of carpetas) {
-    const enProveedor = await conector.asegurarCarpeta({
-      id: carpeta.idEnProveedor,
-      nombre: nombreDeEtiqueta(carpeta.clave, idioma),
+  for (const folder of folders) {
+    const externalFolder = await connector.ensureFolder({
+      id: folder.externalId,
+      name: labelName(folder.key, language),
     });
-    if (enProveedor.id !== carpeta.idEnProveedor) {
-      await almacen.guardarIdEnProveedor(carpeta.id, enProveedor.id);
+    if (externalFolder.id !== folder.externalId) {
+      await store.saveExternalId(folder.id, externalFolder.id);
     }
-    resultado.push({ ...carpeta, idEnProveedor: enProveedor.id });
+    result.push({ ...folder, externalId: externalFolder.id });
   }
-  return resultado;
+  return result;
 }
 
 /** Mails de la ventana, el más nuevo de cada conversación, sin los ya procesados. */
-async function pendientesDeClasificar(
-  usuarioId: string,
-  conector: MailConnector,
-  almacen: AlmacenProcesamiento,
-  ahora: Date,
+async function toClassify(
+  userId: string,
+  connector: MailConnector,
+  store: ProcessingStore,
+  now: Date,
 ): Promise<Mail[]> {
-  const desde = new Date(ahora.getTime() - VENTANA_HORAS * 3_600_000);
-  const mails = await conector.listarMailsDesde(desde, { limite: TOPE_POR_CORRIDA });
+  const since = new Date(now.getTime() - RECENT_WINDOW_HOURS * 3_600_000);
+  const mails = await connector.listMailsSince(since, { limit: MAX_MAILS_PER_RUN });
 
   // La conversación recibe una sola acción: decide el mensaje más nuevo.
-  const masNuevoPorHilo = new Map<string, Mail>();
+  const newestByThread = new Map<string, Mail>();
   for (const mail of mails) {
-    const actual = masNuevoPorHilo.get(mail.hiloId);
-    if (!actual || mail.fecha > actual.fecha) masNuevoPorHilo.set(mail.hiloId, mail);
+    const current = newestByThread.get(mail.threadId);
+    if (!current || mail.date > current.date) newestByThread.set(mail.threadId, mail);
   }
-  const candidatos = [...masNuevoPorHilo.values()].sort(
-    (a, b) => b.fecha.getTime() - a.fecha.getTime(),
+  const candidates = [...newestByThread.values()].sort(
+    (a, b) => b.date.getTime() - a.date.getTime(),
   );
-  const yaProcesados = await almacen.mailsYaProcesados(
-    usuarioId,
-    candidatos.map((m) => m.id),
+  const alreadyProcessed = await store.alreadyProcessedIds(
+    userId,
+    candidates.map((m) => m.id),
   );
-  return candidatos.filter((m) => !yaProcesados.has(m.id));
+  return candidates.filter((m) => !alreadyProcessed.has(m.id));
 }
 
 /**
  * Solo sale de la bandeja lo que es seguro: confianza alta, en una carpeta que
  * no se queda en la bandeja, y en una conversación que nunca pasó por una carpeta que queda en la bandeja.
  */
-function decidirAccion(
-  clasificacion: Clasificacion,
-  carpeta: CarpetaGuardada | null,
-  hiloProtegido: boolean,
-): Accion {
-  if (carpeta === null) return "nada";
-  const mover =
-    clasificacion.confianza === "alta" && !carpeta.quedaEnBandeja && !hiloProtegido;
-  return mover ? "mover" : "marcar";
+function decideAction(
+  classification: Classification,
+  folder: StoredFolder | null,
+  threadIsProtected: boolean,
+): Action {
+  if (folder === null) return "nada";
+  const shouldMove =
+    classification.confidence === "alta" && !folder.staysInInbox && !threadIsProtected;
+  return shouldMove ? "mover" : "marcar";
 }
 
-async function aplicarYGuardar(
-  usuarioId: string,
+async function applyAndSave(
+  userId: string,
   mail: Mail,
-  clasificacion: Clasificacion,
-  carpeta: CarpetaGuardada | null,
-  accion: Accion,
-  conector: MailConnector,
-  almacen: AlmacenProcesamiento,
+  classification: Classification,
+  folder: StoredFolder | null,
+  action: Action,
+  connector: MailConnector,
+  store: ProcessingStore,
 ) {
   // Primero el proveedor y después el registro: si el proveedor falla, el mail
   // no queda registrado y la próxima corrida lo reintenta.
-  if (carpeta?.idEnProveedor) {
-    if (accion === "mover") {
-      await conector.moverConversacionACarpeta(mail.hiloId, carpeta.idEnProveedor);
-    } else if (accion === "marcar") {
-      await conector.marcarConversacionConCarpeta(mail.hiloId, carpeta.idEnProveedor);
+  if (folder?.externalId) {
+    if (action === "mover") {
+      await connector.moveThreadToFolder(mail.threadId, folder.externalId);
+    } else if (action === "marcar") {
+      await connector.tagThreadWithFolder(mail.threadId, folder.externalId);
     }
   }
-  await almacen.guardarProcesado(usuarioId, {
+  await store.saveProcessed(userId, {
     mailId: mail.id,
-    hiloId: mail.hiloId,
-    carpetaId: carpeta?.id ?? null,
-    confianza: clasificacion.confianza,
-    quePide: clasificacion.quePide,
-    plazo: clasificacion.plazo,
-    movido: accion === "mover",
-    remitente: mail.de,
-    asunto: mail.asunto,
-    recibidoEn: mail.fecha,
+    threadId: mail.threadId,
+    folderId: folder?.id ?? null,
+    confidence: classification.confidence,
+    ask: classification.ask,
+    deadline: classification.deadline,
+    moved: action === "mover",
+    sender: mail.from,
+    subject: mail.subject,
+    receivedAt: mail.date,
   });
 }
 
-function cortaLaCorrida(error: unknown): boolean {
-  return error instanceof ErrorDeConexionCorreo || error instanceof ErrorDeConfiguracionIA;
+function abortsRun(error: unknown): boolean {
+  return error instanceof MailConnectionError || error instanceof AiConfigurationError;
 }

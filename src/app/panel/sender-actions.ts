@@ -1,44 +1,44 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { verificarSesion } from "@/lib/auth/session";
-import { obtenerIdioma } from "@/lib/i18n/server";
-import { textosDe } from "@/lib/i18n/texts";
-import { AlmacenRemitentesPrisma } from "@/lib/senders/prisma-store";
-import { normalizarEmail } from "@/lib/senders/rule";
+import { verifySession } from "@/lib/auth/session";
+import { getLanguage } from "@/lib/i18n/server";
+import { textsFor } from "@/lib/i18n/texts";
+import { PrismaSenderStore } from "@/lib/senders/prisma-store";
+import { normalizeEmail } from "@/lib/senders/rule";
 
-export type EstadoRemitente =
-  | { estado: "inicial" }
-  | { estado: "ok" }
-  | { estado: "error"; mensaje: string };
+export type AddSenderState =
+  | { status: "inicial" }
+  | { status: "ok" }
+  | { status: "error"; message: string };
 
 /**
  * Agrega una dirección a los remitentes personales del usuario de la SESIÓN
  * (nunca de un id que venga del formulario). Repetida no es un error.
  */
-export async function agregarRemitente(
-  _anterior: EstadoRemitente,
-  formulario: FormData,
-): Promise<EstadoRemitente> {
-  const { user } = await verificarSesion();
-  const textos = textosDe(await obtenerIdioma()).remitentes;
+export async function addSender(
+  _previous: AddSenderState,
+  form: FormData,
+): Promise<AddSenderState> {
+  const { user } = await verifySession();
+  const texts = textsFor(await getLanguage()).senders;
 
-  const campo = formulario.get("email");
-  const email = typeof campo === "string" ? normalizarEmail(campo) : null;
-  if (email === null) return { estado: "error", mensaje: textos.emailInvalido };
+  const field = form.get("email");
+  const email = typeof field === "string" ? normalizeEmail(field) : null;
+  if (email === null) return { status: "error", message: texts.invalidEmail };
 
-  const resultado = await new AlmacenRemitentesPrisma().agregar(user.id, email);
-  if (resultado === "tope") return { estado: "error", mensaje: textos.tope };
+  const result = await new PrismaSenderStore().add(user.id, email);
+  if (result === "tope") return { status: "error", message: texts.limit };
   refresh();
-  return { estado: "ok" };
+  return { status: "ok" };
 }
 
 /** Quita una dirección; el almacén solo borra si es del usuario de la sesión. */
-export async function quitarRemitente(id: string): Promise<void> {
-  const { user } = await verificarSesion();
+export async function removeSender(id: string): Promise<void> {
+  const { user } = await verifySession();
   // Una Server Action se puede llamar a mano con cualquier valor: un objeto
   // llegaría a Prisma como filtro (por ejemplo, { not: "" } borraría todas).
   if (typeof id !== "string" || id === "") return;
-  await new AlmacenRemitentesPrisma().quitar(user.id, id);
+  await new PrismaSenderStore().remove(user.id, id);
   refresh();
 }

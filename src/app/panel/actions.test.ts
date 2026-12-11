@@ -115,7 +115,7 @@ describe("processNow", () => {
     it("a successful run resolves it, on the user's local date", async () => {
       createMock.processUserInbox.mockResolvedValue(run("delivered"));
       await processNow();
-      expect(runs.resolveToday).toHaveBeenCalledWith("u1", "2026-12-11");
+      expect(runs.resolveToday).toHaveBeenCalledWith("u1", "2026-12-11", expect.any(Date));
     });
 
     it("is not resolved when the run fails or Gmail is not connected", async () => {

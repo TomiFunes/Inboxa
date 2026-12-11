@@ -153,9 +153,6 @@ async function FailedRunSection({
   timeZone: string;
   text: string;
 }) {
-  const kind = await new PrismaScheduledRunStore().failedToday(
-    userId,
-    localDate(new Date(), timeZone),
-  );
-  return <FailedRunNotice kind={kind} text={text} />;
+  const run = await new PrismaScheduledRunStore().runOn(userId, localDate(new Date(), timeZone));
+  return <FailedRunNotice kind={run?.status === "failed" ? run.failureKind : null} text={text} />;
 }

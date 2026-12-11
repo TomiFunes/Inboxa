@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  formatMinutes,
   dueAt,
   isDue,
   isValidTimeZone,
@@ -100,5 +101,15 @@ describe("isValidTimeZone", () => {
     expect(isValidTimeZone(BUENOS_AIRES)).toBe(true);
     expect(isValidTimeZone("Mars/Base")).toBe(false);
     expect(isValidTimeZone("")).toBe(false);
+  });
+});
+
+describe("formatMinutes", () => {
+  test.each([
+    [0, "00:00"],
+    [510, "08:30"],
+    [1439, "23:59"],
+  ])("%i minutes is %s", (minutes, text) => {
+    expect(formatMinutes(minutes)).toBe(text);
   });
 });

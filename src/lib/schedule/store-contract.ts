@@ -14,6 +14,7 @@ export type CreateScheduledRunStore = () => Promise<{
 
 const NOW = new Date("2026-12-11T11:30:00Z");
 const LATER = new Date("2026-12-11T11:40:00Z");
+const RESOLVED = new Date("2026-12-11T12:05:00Z");
 
 export function scheduledRunStoreContract(name: string, create: CreateScheduledRunStore) {
   describe(`ScheduledRunStore contract: ${name}`, () => {
@@ -33,6 +34,20 @@ export function scheduledRunStoreContract(name: string, create: CreateScheduledR
       expect(await store.claim(connectedUserId, "2026-12-12", LATER)).toBe(true);
     });
 
+    test("runOn is null without a run and returns only that day's row", async () => {
+      const { store, connectedUserId } = await create();
+      expect(await store.runOn(connectedUserId, "2026-12-11")).toBeNull();
+      await store.claim(connectedUserId, "2026-12-11", NOW);
+      expect(await store.runOn(connectedUserId, "2026-12-11")).toEqual({
+        status: "running",
+        failureKind: null,
+        startedAt: NOW,
+        finishedAt: null,
+      });
+      // Yesterday's row is never today's.
+      expect(await store.runOn(connectedUserId, "2026-12-10")).toBeNull();
+    });
+
     test("candidates reports the latest run date", async () => {
       const { store, connectedUserId } = await create();
       await store.claim(connectedUserId, "2026-12-10", NOW);
@@ -45,7 +60,11 @@ export function scheduledRunStoreContract(name: string, create: CreateScheduledR
       const { store, connectedUserId } = await create();
       await store.claim(connectedUserId, "2026-12-10", NOW);
       await store.finish(connectedUserId, "2026-12-10", { status: "done" }, LATER);
-      expect(await store.failedToday(connectedUserId, "2026-12-10")).toBeNull();
+      expect(await store.runOn(connectedUserId, "2026-12-10")).toMatchObject({
+        status: "done",
+        failureKind: null,
+        finishedAt: LATER,
+      });
 
       await store.claim(connectedUserId, "2026-12-11", NOW);
       await store.finish(
@@ -54,7 +73,10 @@ export function scheduledRunStoreContract(name: string, create: CreateScheduledR
         { status: "failed", failureKind: "config" },
         LATER,
       );
-      expect(await store.failedToday(connectedUserId, "2026-12-11")).toBe("config");
+      expect(await store.runOn(connectedUserId, "2026-12-11")).toMatchObject({
+        status: "failed",
+        failureKind: "config",
+      });
     });
 
     test("failStuck fails only running rows started before the cut", async () => {
@@ -66,22 +88,33 @@ export function scheduledRunStoreContract(name: string, create: CreateScheduledR
 
       const cut = new Date("2026-12-11T11:00:00Z");
       expect(await store.failStuck(cut, LATER)).toBe(1);
-      expect(await store.failedToday(connectedUserId, "2026-12-09")).toBe("generic");
-      expect(await store.failedToday(connectedUserId, "2026-12-10")).toBeNull();
+      expect(await store.runOn(connectedUserId, "2026-12-09")).toMatchObject({
+        status: "failed",
+        failureKind: "generic",
+      });
+      expect((await store.runOn(connectedUserId, "2026-12-10"))?.status).toBe("done");
       // Started after the cut: still running, not failed.
-      expect(await store.failedToday(connectedUserId, "2026-12-11")).toBeNull();
+      expect((await store.runOn(connectedUserId, "2026-12-11"))?.status).toBe("running");
     });
 
-    test("resolveToday turns today's failed run into done and leaves other days alone", async () => {
+    test("resolveToday turns today's failed run into done at `now` and leaves other days alone", async () => {
       const { store, connectedUserId } = await create();
       const failed = { status: "failed", failureKind: "generic" } as const;
       for (const date of ["2026-12-10", "2026-12-11"]) {
         await store.claim(connectedUserId, date, NOW);
         await store.finish(connectedUserId, date, failed, LATER);
       }
-      await store.resolveToday(connectedUserId, "2026-12-11");
-      expect(await store.failedToday(connectedUserId, "2026-12-11")).toBeNull();
-      expect(await store.failedToday(connectedUserId, "2026-12-10")).toBe("generic");
+      await store.resolveToday(connectedUserId, "2026-12-11", RESOLVED);
+      expect(await store.runOn(connectedUserId, "2026-12-11")).toMatchObject({
+        status: "done",
+        failureKind: null,
+        finishedAt: RESOLVED,
+      });
+      expect(await store.runOn(connectedUserId, "2026-12-10")).toMatchObject({
+        status: "failed",
+        failureKind: "generic",
+        finishedAt: LATER,
+      });
     });
   });
 }

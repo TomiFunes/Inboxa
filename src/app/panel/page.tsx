@@ -5,13 +5,9 @@ import { mailsFromLast24Hours } from "@/lib/mail/recent";
 import type { Language } from "@/lib/i18n/languages";
 import { getLanguage, getTexts } from "@/lib/i18n/server";
 import type { Texts } from "@/lib/i18n/texts";
-import { PrismaSenderStore } from "@/lib/senders/prisma-store";
 import { latestSummaries } from "@/lib/summary/queries";
 import { Skeleton } from "../skeleton";
 import { processNow } from "./actions";
-import { addSender, removeSender } from "./sender-actions";
-import { saveSchedule } from "./schedule-actions";
-import { ScheduleView } from "./schedule-view";
 import { PrismaScheduledRunStore } from "@/lib/schedule/prisma-store";
 import { localDate } from "@/lib/summary/content";
 import { isValidTimeZone } from "@/lib/schedule/clock";
@@ -19,7 +15,6 @@ import { runState } from "@/lib/schedule/run-state";
 import { RunStatus } from "./run-status";
 import { ProcessButton } from "./process-button";
 import { PanelView } from "./panel-view";
-import { SendersView } from "./senders-view";
 import { SummariesView } from "./summaries-view";
 import { ConnectGmail, MailList } from "./mail-view";
 
@@ -55,17 +50,6 @@ async function Panel({ searchParams }: Pick<PageProps<"/panel">, "searchParams">
           texts={texts}
         />
       </Suspense>
-      <Suspense fallback={<Skeleton variant="block" />}>
-        <SendersSection userId={user.id} texts={texts} />
-      </Suspense>
-      {/* Only needs the session user, already read: no Suspense of its own. */}
-      <ScheduleView
-        workStartTime={user.workStartTime}
-        timeZone={user.timeZone}
-        zones={Intl.supportedValuesOf("timeZone")}
-        texts={texts.schedule}
-        save={saveSchedule}
-      />
     </PanelView>
   );
 }
@@ -130,17 +114,6 @@ async function SummariesSection({
   return <SummariesView summaries={summaries} language={language} texts={texts} />;
 }
 
-async function SendersSection({ userId, texts }: { userId: string; texts: Texts }) {
-  const senders = await new PrismaSenderStore().list(userId);
-  return (
-    <SendersView
-      senders={senders}
-      texts={texts.senders}
-      add={addSender}
-      remove={removeSender}
-    />
-  );
-}
 
 /** Today's automatic run: the row of the user's LOCAL date, told in one sentence. */
 async function RunStatusSection({ user, texts }: { user: PanelUser; texts: Texts["runStatus"] }) {

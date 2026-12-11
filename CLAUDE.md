@@ -5,7 +5,8 @@ emails, sorts them into folders and writes a summary.
 
 ## Stack
 - Next.js (App Router) + strict TypeScript
-- Tailwind CSS + shadcn/ui
+- Tailwind CSS + shadcn/ui-style components, written by hand in `src/components/ui/` (`cn` + `cva`;
+  the shadcn CLI is not used: it is interactive and would switch dark mode to a class)
 - PostgreSQL + Prisma
 - Claude API (classification and summaries)
 - A separate worker for the scheduled run
@@ -57,9 +58,20 @@ emails, sorts them into folders and writes a summary.
   budget and records `done` / `failed` + kind. Store with a contract
   (`InMemoryScheduledRunStore` / `PrismaScheduledRunStore`); `create.ts` wires the real ones.
   Production: cron-job.org calls the route every 15 min (Vercel Hobby has no frequent cron).
+  The panel reads a day's run with `runOn(userId, localDate)`; `runState` (pure) turns it into
+  the Today page's sentence. `zones.ts` builds the time-zone options (`zoneOptions`,
+  `matchZone`, `zoneChoice`): offsets in the labels, today's city names, UTC, and the stored
+  zone matched to its equivalent id (engines name some zones differently).
 - ESLint checks these rules (`no-restricted-imports` in `eslint.config.mjs`): do not turn them off.
 - `cacheComponents` is on: whatever reads the session or the request goes inside `<Suspense>`.
   Pages are split into page (async, reads the session) + a synchronous, testable view.
+- UI (Phase 5a, see `docs/superpowers/specs/2026-12-11-panel-redesign-design.md`): semantic color
+  tokens in `src/app/globals.css` (light and dark; dark follows the OS), one type family (Schibsted
+  Grotesk), primitives in `src/components/ui/` (`Button` / `buttonVariants`, `Input`, `Select`,
+  `Notice`). The panel has two pages: `/panel` (Today: run status, summaries, inbox) and
+  `/panel/settings`. `src/app/panel/layout.tsx` draws the header; it is NOT an auth check: every
+  page calls `verifySession()`. Visual rules: no ALL-CAPS eyebrow labels, no " · " meta strings,
+  the dawn accent only marks Inboxa's window on the morning track.
 
 ## Languages (English by default, Spanish optional)
 - All visible text comes from `src/lib/i18n/texts/`: `en.ts` is the source of truth and `es.ts`

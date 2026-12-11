@@ -18,5 +18,5 @@ export default function Home() {
 
 async function HomeContent() {
   const texts = await getTexts();
-  return <HomeView texts={texts.home} />;
+  return <HomeView texts={texts.home} trackStart={texts.runStatus.trackStart} />;
 }

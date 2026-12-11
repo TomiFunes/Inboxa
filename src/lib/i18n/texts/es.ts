@@ -4,7 +4,9 @@ import type { Texts } from "./en";
 // with data gets other parameters, TypeScript gives an error and the build fails.
 export const es = {
   home: {
-    tagline: "Tu correo leído, ordenado y resumido antes de que empiece tu día.",
+    headline: "Tu correo, ordenado y resumido antes de que empiece tu día.",
+    explainer:
+      "Inboxa lee tus mails nuevos, los ordena en carpetas y te deja un resumen 30 minutos antes de tu hora de entrada. Nunca envía nada en tu nombre.",
     signIn: "Entrar",
   },
   login: {

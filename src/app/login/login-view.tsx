@@ -1,14 +1,11 @@
 import type { ReactNode } from "react";
 import type { Texts } from "@/lib/i18n/texts";
+import { Notice } from "@/components/ui/notice";
 import { GoogleButton } from "./google-button";
 
 /** Notice shown when Google returned an error after login. */
 export function LoginErrorNotice({ text }: { text: string }) {
-  return (
-    <p role="alert" className="text-sm text-red-600">
-      {text}
-    </p>
-  );
+  return <Notice tone="error">{text}</Notice>;
 }
 
 /**
@@ -22,13 +19,11 @@ export function LoginView({
   children?: ReactNode;
 }) {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-6 bg-zinc-50 px-6 font-sans dark:bg-black">
-      <h1 className="text-3xl font-semibold tracking-tight text-black dark:text-zinc-50">
-        {texts.title}
-      </h1>
-      <p className="max-w-sm text-center text-zinc-600 dark:text-zinc-400">
-        {texts.subtitle}
-      </p>
+    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 px-6 py-16">
+      <div className="flex flex-col gap-2">
+        <h1 className="text-3xl font-bold tracking-tight">{texts.title}</h1>
+        <p className="text-muted-foreground">{texts.subtitle}</p>
+      </div>
       {children}
       <GoogleButton texts={texts} />
     </main>

@@ -6,7 +6,9 @@ import type { FolderKey } from "@/lib/processing/folders";
 
 export const en = {
   home: {
-    tagline: "Your email read, sorted and summarized before your day begins.",
+    headline: "Your email, sorted and summarized before your day begins.",
+    explainer:
+      "Inboxa reads your new email, sorts it into folders and leaves you a summary 30 minutes before you start work. It never sends anything on your behalf.",
     signIn: "Sign in",
   },
   login: {

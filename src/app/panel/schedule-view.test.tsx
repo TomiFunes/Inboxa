@@ -3,7 +3,12 @@ import { describe, expect, test, vi } from "vitest";
 import { textsFor } from "@/lib/i18n/texts";
 import { ScheduleView } from "./schedule-view";
 
-const ZONES = ["America/Argentina/Buenos_Aires", "Europe/Madrid", "UTC"];
+// Built on the server by zoneChoice (tested in src/lib/schedule/zones.test.ts).
+const OPTIONS = [
+  { value: "America/Buenos_Aires", label: "(UTC−03:00) Buenos Aires" },
+  { value: "UTC", label: "(UTC+00:00) UTC" },
+  { value: "Europe/Madrid", label: "(UTC+01:00) Madrid" },
+];
 const save = vi.fn();
 
 describe("ScheduleView", () => {
@@ -12,8 +17,8 @@ describe("ScheduleView", () => {
     render(
       <ScheduleView
         workStartTime="08:15"
-        timeZone="Europe/Madrid"
-        zones={ZONES}
+        options={OPTIONS}
+        selected="Europe/Madrid"
         texts={texts}
         save={save}
       />,
@@ -25,18 +30,18 @@ describe("ScheduleView", () => {
     expect(screen.getByRole("button", { name: texts.save })).toBeTruthy();
   });
 
-  test("keeps a stored zone that is not in the list selectable", () => {
+  test("labels each zone with its offset", () => {
     const texts = textsFor("en").schedule;
     render(
-      <ScheduleView workStartTime="09:00" timeZone="Etc/GMT+3" zones={ZONES} texts={texts} save={save} />,
+      <ScheduleView workStartTime="09:00" options={OPTIONS} selected="UTC" texts={texts} save={save} />,
     );
-    expect((screen.getByLabelText(texts.timeZone) as HTMLSelectElement).value).toBe("Etc/GMT+3");
+    expect(screen.getByRole("option", { name: "(UTC−03:00) Buenos Aires" })).toBeTruthy();
   });
 
   test("in Spanish", () => {
     const texts = textsFor("es").schedule;
     render(
-      <ScheduleView workStartTime="09:00" timeZone="UTC" zones={ZONES} texts={texts} save={save} />,
+      <ScheduleView workStartTime="09:00" options={OPTIONS} selected="UTC" texts={texts} save={save} />,
     );
     expect(screen.getByRole("heading", { name: texts.title })).toBeTruthy();
     expect(screen.getByRole("button", { name: texts.save })).toBeTruthy();

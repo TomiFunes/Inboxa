@@ -112,6 +112,8 @@ export const en = {
     save: "Save",
     saving: "Saving…",
     saved: "Saved.",
+    browserZone: "Your browser's time zone:",
+    useBrowserZone: "Use it",
     invalidTime: "Enter a time like 09:00.",
     invalidZone: "Choose a time zone from the list.",
   },

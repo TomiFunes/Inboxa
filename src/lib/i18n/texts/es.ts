@@ -106,6 +106,8 @@ export const es = {
     save: "Guardar",
     saving: "Guardando…",
     saved: "Guardado.",
+    browserZone: "La zona horaria de tu navegador:",
+    useBrowserZone: "Usarla",
     invalidTime: "Escribí una hora como 09:00.",
     invalidZone: "Elegí una zona horaria de la lista.",
   },

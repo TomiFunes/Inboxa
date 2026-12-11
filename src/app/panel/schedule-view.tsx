@@ -9,14 +9,15 @@ import { SettingsSection } from "./settings-section";
  */
 export function ScheduleView({
   workStartTime,
-  timeZone,
-  zones,
+  options,
+  selected,
   texts,
   save,
 }: {
   workStartTime: string;
-  timeZone: string;
-  zones: string[];
+  /** Built on the server (zoneChoice): labels with offsets, the stored zone matched. */
+  options: { value: string; label: string }[];
+  selected: string;
   texts: Texts["schedule"];
   save: (previous: ScheduleState, form: FormData) => Promise<ScheduleState>;
 }) {
@@ -25,14 +26,16 @@ export function ScheduleView({
       <ScheduleForm
           action={save}
           workStartTime={workStartTime}
-          timeZone={timeZone}
-          zones={zones}
+          options={options}
+          selected={selected}
           texts={{
             workStartTime: texts.workStartTime,
             timeZone: texts.timeZone,
             save: texts.save,
             saving: texts.saving,
             saved: texts.saved,
+            browserZone: texts.browserZone,
+            useBrowserZone: texts.useBrowserZone,
           }}
         />
     </SettingsSection>

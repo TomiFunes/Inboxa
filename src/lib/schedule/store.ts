@@ -59,11 +59,14 @@ export class InMemoryScheduledRunStore implements ScheduledRunStore {
   async candidates() {
     return this.users
       .filter((u) => u.gmailConnected)
-      .map(({ gmailConnected: _, ...user }) => ({
-        ...user,
+      .map(({ id, workStartTime, timeZone, language }) => ({
+        id,
+        workStartTime,
+        timeZone,
+        language,
         lastRunDate:
           this.runs
-            .filter((r) => r.userId === user.id)
+            .filter((r) => r.userId === id)
             .map((r) => r.date)
             .sort()
             .at(-1) ?? null,

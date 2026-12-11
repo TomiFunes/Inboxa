@@ -83,6 +83,17 @@ export const es = {
     invalidEmail: "Eso no parece una dirección de correo.",
     limit: "Llegaste al límite de 200 direcciones.",
   },
+  schedule: {
+    title: "Corrida automática",
+    workStartTime: "Hora de entrada",
+    timeZone: "Zona horaria",
+    help: "Inboxa ordena tu bandeja y deja el resumen 30 minutos antes de esta hora, todos los días. Si la cambiás después de la corrida de hoy, vale desde mañana.",
+    save: "Guardar",
+    saving: "Guardando…",
+    saved: "Guardado.",
+    invalidTime: "Escribí una hora como 09:00.",
+    invalidZone: "Elegí una zona horaria de la lista.",
+  },
   selector: {
     label: "Idioma",
     names: { en: "English", es: "Español" },

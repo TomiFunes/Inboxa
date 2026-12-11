@@ -10,6 +10,8 @@ import { latestSummaries } from "@/lib/summary/queries";
 import { Skeleton } from "../skeleton";
 import { processNow } from "./actions";
 import { addSender, removeSender } from "./sender-actions";
+import { saveSchedule } from "./schedule-actions";
+import { ScheduleView } from "./schedule-view";
 import { ProcessButton } from "./process-button";
 import { PanelView } from "./panel-view";
 import { SendersView } from "./senders-view";
@@ -52,6 +54,14 @@ async function Panel({ searchParams }: Pick<PageProps<"/panel">, "searchParams">
       <Suspense fallback={<Skeleton variant="block" />}>
         <SendersSection userId={user.id} texts={texts} />
       </Suspense>
+      {/* Only needs the session user, already read: no Suspense of its own. */}
+      <ScheduleView
+        workStartTime={user.workStartTime}
+        timeZone={user.timeZone}
+        zones={Intl.supportedValuesOf("timeZone")}
+        texts={texts.schedule}
+        save={saveSchedule}
+      />
     </PanelView>
   );
 }

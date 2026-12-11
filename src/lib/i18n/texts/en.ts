@@ -88,6 +88,17 @@ export const en = {
     invalidEmail: "That doesn't look like an email address.",
     limit: "You've reached the limit of 200 addresses.",
   },
+  schedule: {
+    title: "Automatic run",
+    workStartTime: "Work start time",
+    timeZone: "Time zone",
+    help: "Inboxa sorts your inbox and leaves the summary 30 minutes before this time, every day. A change made after today's run applies from tomorrow.",
+    save: "Save",
+    saving: "Saving…",
+    saved: "Saved.",
+    invalidTime: "Enter a time like 09:00.",
+    invalidZone: "Choose a time zone from the list.",
+  },
   selector: {
     label: "Language",
     // Each language is named in its own language: not translated.

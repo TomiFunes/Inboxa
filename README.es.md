@@ -21,7 +21,7 @@ alta; lo dudoso queda en la bandeja de entrada.
 | 2 | Conector de Gmail: leer, etiquetar y mover mails | ✅ |
 | — | Interfaz en inglés y español | ✅ |
 | 3 | Clasificación con IA, resumen de la mañana y evaluación de modelos con la API de Claude | ✅ |
-| 4 | Proceso programado antes de la hora de entrada | ⏳ |
+| 4 | Proceso programado antes de la hora de entrada | ✅ |
 | 5 | Panel: historial y configuración de carpetas | ⏳ |
 | 6 | Varias empresas, Outlook y facturación | ⏳ |
 
@@ -41,6 +41,7 @@ src/
 │   ├── processing/      Ordena la bandeja: carpetas, clasificación, mover conversaciones
 │   ├── summary/         El mail de resumen y su historial
 │   ├── senders/         Direcciones que el usuario marca como personales
+│   ├── schedule/        La corrida automática diaria: a quién le toca, reclamar el día, el secreto del cron
 │   ├── evaluation/      Lógica de los scripts de evaluación del clasificador
 │   ├── i18n/            Diccionarios tipados de inglés y español, y el selector de idioma
 │   └── db.ts            Cliente de Prisma
@@ -70,10 +71,14 @@ de `src/lib/auth/` o el SDK de Anthropic fuera de `src/lib/ai/` hace fallar el l
 - **Los tokens de OAuth se guardan cifrados** en la base (`encryptOAuthTokens`): acceder a la
   base no alcanza para leer el correo de nadie.
 - **Servidor y base en la misma región** (São Paulo), para bajar la latencia.
+- **Un reloj gratis.** La app corre en Vercel Hobby, cuyo cron propio corre una sola vez por
+  día. En su lugar, cron-job.org llama a `/api/cron/run` cada 15 minutos con un secreto. Cada
+  usuario corre una vez por día local, 30 minutos antes de su hora de entrada. Una fila única
+  `(usuario, fecha)` hace que dos llamadas simultáneas no procesen dos veces.
 - **Traducciones verificadas por TypeScript.** `en.ts` es la fuente de verdad y `es.ts` tiene
   que cumplir su tipo: si falta una traducción, el build falla. Una regla de ESLint
   (`react/jsx-no-literals`) bloquea el texto suelto escrito directo en el JSX.
-- **Tests sin red.** El núcleo se testea con un conector en memoria (`ConectorEnMemoria`); el
+- **Tests sin red.** El núcleo se testea con un conector en memoria (`InMemoryConnector`); el
   conector de Gmail, con un `fetch` falso inyectado. Los tests de integración corren contra
   una base real.
 

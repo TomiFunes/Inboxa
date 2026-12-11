@@ -180,4 +180,51 @@ describe("runScheduled", () => {
 
     expect(ran).toEqual([]);
   });
+
+  test("a database error for one user does not stop the next", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { store, ran, deps } = setup([user("a", "08:00"), user("b")]);
+    const finish = store.finish.bind(store);
+    vi.spyOn(store, "finish").mockImplementation(async (userId, ...rest) => {
+      if (userId === "a") throw new Error("db down");
+      return finish(userId, ...rest);
+    });
+
+    const report = await runScheduled(deps);
+
+    expect(ran).toEqual(["a", "b"]);
+    expect(report).toMatchObject({ processed: 1, failed: 1 });
+    expect(store.rows().find((r) => r.userId === "b")?.status).toBe("done");
+  });
+
+  test("a claim that fails with a database error does not stop the next", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { store, ran, deps } = setup([user("a", "08:00"), user("b")]);
+    const claim = store.claim.bind(store);
+    vi.spyOn(store, "claim").mockImplementation(async (userId, ...rest) => {
+      if (userId === "a") throw new Error("db down");
+      return claim(userId, ...rest);
+    });
+
+    const report = await runScheduled(deps);
+
+    expect(ran).toEqual(["b"]);
+    expect(report).toMatchObject({ processed: 1, failed: 1 });
+  });
+
+  test("logs a user whose stored time or zone is invalid", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { ran, deps } = setup([
+      { ...user("bad-zone"), timeZone: "Mars/Base" },
+      { ...user("bad-time"), workStartTime: "nine" },
+      user("ok"),
+    ]);
+
+    await runScheduled(deps);
+
+    expect(ran).toEqual(["ok"]);
+    const logged = warn.mock.calls.map((call) => call.join(" "));
+    expect(logged.some((line) => line.includes("[schedule]") && line.includes("bad-zone"))).toBe(true);
+    expect(logged.some((line) => line.includes("[schedule]") && line.includes("bad-time"))).toBe(true);
+  });
 });

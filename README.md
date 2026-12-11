@@ -74,6 +74,9 @@ outside `src/lib/auth/`, or the Anthropic SDK outside `src/lib/ai/`, fails the l
   cron-job.org calls `/api/cron/run` every 15 minutes with a bearer secret instead. Each user
   runs once per local day, 30 minutes before their work start time. A unique
   `(user, date)` row makes overlapping calls safe.
+- **Two database branches.** The Neon project (São Paulo) has a `production` branch for
+  Vercel and a `dev` branch for local work. Vercel deploys `main` on every merge, so a
+  migration is applied to `production` before merging the code that needs it.
 - **Translations checked by TypeScript.** `en.ts` is the source of truth and `es.ts` must
   satisfy its type, so a missing translation fails the build. An ESLint rule
   (`react/jsx-no-literals`) blocks bare text written directly into the JSX.

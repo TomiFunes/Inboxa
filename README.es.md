@@ -75,6 +75,9 @@ de `src/lib/auth/` o el SDK de Anthropic fuera de `src/lib/ai/` hace fallar el l
   día. En su lugar, cron-job.org llama a `/api/cron/run` cada 15 minutos con un secreto. Cada
   usuario corre una vez por día local, 30 minutos antes de su hora de entrada. Una fila única
   `(usuario, fecha)` hace que dos llamadas simultáneas no procesen dos veces.
+- **Dos ramas de base.** El proyecto de Neon (São Paulo) tiene una rama `production` para
+  Vercel y una `dev` para trabajar en local. Vercel despliega `main` en cada merge, así que una
+  migración se aplica en `production` antes de mergear el código que la necesita.
 - **Traducciones verificadas por TypeScript.** `en.ts` es la fuente de verdad y `es.ts` tiene
   que cumplir su tipo: si falta una traducción, el build falla. Una regla de ESLint
   (`react/jsx-no-literals`) bloquea el texto suelto escrito directo en el JSX.

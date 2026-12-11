@@ -1,7 +1,7 @@
 import { AiConfigurationError } from "@/lib/ai/classifier";
 import { MailConnectionError } from "@/lib/mail/types";
 import type { RunResult } from "@/lib/summary/process-and-summarize";
-import { dueAt, isDue, localClock } from "./clock";
+import { dueAt, isDue, isValidTimeZone, localClock, parseWorkStartTime } from "./clock";
 import type { RunOutcome, ScheduleCandidate, ScheduledRunStore } from "./store";
 
 /** No new user is started after this long: one run can take minutes, and the platform cuts at 300 s. */
@@ -39,7 +39,14 @@ export async function runScheduled(deps: ScheduleDeps): Promise<ScheduleReport> 
   const stuck = await store.failStuck(new Date(start.getTime() - STUCK_AFTER_MS), start);
   if (stuck > 0) console.warn("[schedule]", stuck, "stuck runs marked failed");
 
-  const due = (await store.candidates())
+  const candidates = await store.candidates();
+  for (const c of candidates) {
+    if (parseWorkStartTime(c.workStartTime) === null || !isValidTimeZone(c.timeZone)) {
+      // The settings form prevents it; if it is in the database anyway, someone has to know.
+      console.warn("[schedule] skipped user", c.id, "with an invalid work start time or time zone");
+    }
+  }
+  const due = candidates
     .filter((c) => isDue(start, c, c.lastRunDate))
     .sort((a, b) => dueAt(a) - dueAt(b));
 
@@ -57,12 +64,26 @@ export async function runScheduled(deps: ScheduleDeps): Promise<ScheduleReport> 
       continue;
     }
     const { date } = localClock(start, user.timeZone);
-    if (!(await store.claim(user.id, date, clock()))) {
-      report.skipped++;
+    try {
+      if (!(await store.claim(user.id, date, clock()))) {
+        report.skipped++;
+        continue;
+      }
+    } catch (error) {
+      // A database error is this user's failure, not the whole tick's: the next user still runs.
+      console.error("[schedule] could not claim the day for user", user.id, error);
+      report.failed++;
       continue;
     }
     const outcome = await runOne(user, runUser);
-    await store.finish(user.id, date, outcome, clock());
+    try {
+      await store.finish(user.id, date, outcome, clock());
+    } catch (error) {
+      // The row stays "running" and a later tick marks it failed: count it as failed now.
+      console.error("[schedule] could not record the run for user", user.id, error);
+      report.failed++;
+      continue;
+    }
     if (outcome.status === "done") report.processed++;
     else report.failed++;
   }

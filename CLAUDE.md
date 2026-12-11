@@ -106,8 +106,9 @@ emails, sorts them into folders and writes a summary.
   Do not use `npm run db:migrate -- --name …`: npm hands `--name` to `prisma generate`, and
   `migrate dev` hangs waiting for a name. Plain `npm run db:migrate` (it asks the name) is fine.
 - Environments: Neon project in São Paulo, branch `production` for Vercel and `dev` for the local
-  `.env`. Apply migrations to production with `npx prisma migrate deploy` and its `DIRECT_URL`,
-  in the same step as deploying the code.
+  `.env`. Vercel deploys `main` on every merge, so apply a migration to production
+  (`npx prisma migrate deploy` with the production `DIRECT_URL`) BEFORE merging the PR that needs it;
+  write migrations so the old code still works with them (add tables or columns, do not drop them).
 - `npm run db:studio` — browse the database
 - `npm run eval:export -- --email <email> [--count 50] [--days 30] [--replace]` — downloads real emails to
   `evals/classification/mails.local.json` (in `.gitignore`) to label them by hand

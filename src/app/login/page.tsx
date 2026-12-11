@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
 import { getTexts } from "@/lib/i18n/server";
+import { SiteHeader } from "../site-header";
 import { Skeleton } from "../skeleton";
 import { LoginErrorNotice, LoginView } from "./login-view";
 
@@ -9,9 +10,12 @@ import { LoginErrorNotice, LoginView } from "./login-view";
 // goes inside <Suspense>; meanwhile the skeleton shows, with no words.
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
-    <Suspense fallback={<Skeleton />}>
-      <Login searchParams={searchParams} />
-    </Suspense>
+    <>
+      <SiteHeader />
+      <Suspense fallback={<Skeleton />}>
+        <Login searchParams={searchParams} />
+      </Suspense>
+    </>
   );
 }
 

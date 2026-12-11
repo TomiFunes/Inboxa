@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import type { Texts } from "@/lib/i18n/texts";
-import { SignOutButton } from "./sign-out-button";
 
 type Props = {
   name: string;
@@ -20,7 +19,6 @@ export function PanelView({ name, workStartTime, texts, children }: Props) {
         <p className="text-zinc-600 dark:text-zinc-400">{texts.summaryReady(workStartTime)}</p>
       </div>
       {children}
-      <SignOutButton text={texts.signOut} signingOutText={texts.signingOut} />
     </main>
   );
 }

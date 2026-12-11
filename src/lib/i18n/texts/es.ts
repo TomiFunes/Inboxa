@@ -21,6 +21,11 @@ export const es = {
     signOut: "Cerrar sesión",
     signingOut: "Cerrando sesión…",
   },
+  nav: {
+    label: "Secciones",
+    today: "Hoy",
+    settings: "Ajustes",
+  },
   mail: {
     connectNotice: "Conectá tu Gmail para que Inboxa pueda ordenar tu correo cada mañana.",
     reconnectNotice: "Perdimos el acceso a tu Gmail. Volvé a conectarlo para seguir.",

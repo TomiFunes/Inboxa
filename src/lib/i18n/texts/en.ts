@@ -23,6 +23,11 @@ export const en = {
     signOut: "Sign out",
     signingOut: "Signing out…",
   },
+  nav: {
+    label: "Sections",
+    today: "Today",
+    settings: "Settings",
+  },
   mail: {
     connectNotice: "Connect your Gmail so Inboxa can sort your email every morning.",
     reconnectNotice: "We lost access to your Gmail. Reconnect it to continue.",

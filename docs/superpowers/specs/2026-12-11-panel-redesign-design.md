@@ -97,6 +97,7 @@ time. The visual vernacular is the hour before work: first light, the blue hour,
 | `card` | `#FFFFFF` | `#161E36` | the summary sheet, inputs |
 | `muted` | `#E9ECF4` | `#1C2540` | skeletons, hover |
 | `border` | `#DCE1EC` | `#2A3452` | hairlines |
+| `input` | `#848EA3` | `#64729A` | edges of form fields (≥ 3:1 on the page and the card); added by the final review |
 | `primary` | `#3A4BB5` blue hour | `#9AABFF` | buttons, links, focus ring |
 | `primary-foreground` | `#FFFFFF` | `#10162A` | text on primary |
 | `accent` | `#B7791A` dawn | `#F2BE5C` | only Inboxa's window on the track (≥ 3:1) |

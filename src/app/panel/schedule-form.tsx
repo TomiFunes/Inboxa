@@ -1,6 +1,13 @@
 "use client";
 
-import { useActionState, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  useActionState,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
@@ -45,6 +52,15 @@ export function ScheduleForm({
     status: "idle",
   });
   const [zone, setZone] = useState(selected);
+  // After an action finishes, React resets the form (form.reset()). A controlled
+  // <select> has no default option to go back to, so the browser would show
+  // another zone while `zone` still holds the saved one, and the next Save would
+  // send what is shown. The reset runs after React writes the DOM and before
+  // layout effects: putting `zone` back here wins, before anything is painted.
+  const zoneSelect = useRef<HTMLSelectElement>(null);
+  useLayoutEffect(() => {
+    if (zoneSelect.current) zoneSelect.current.value = zone;
+  }, [state, zone]);
   // On the server (and while hydrating) the visitor's zone is unknown: null, so
   // the server HTML and the browser's first render match. Then it is read.
   const detected = useSyncExternalStore(subscribe, detectZone, () => null);
@@ -67,7 +83,12 @@ export function ScheduleForm({
       </label>
       <label className="flex flex-col gap-1.5 text-sm">
         <span className="font-medium">{texts.timeZone}</span>
-        <Select name="timeZone" value={zone} onChange={(event) => setZone(event.target.value)}>
+        <Select
+          ref={zoneSelect}
+          name="timeZone"
+          value={zone}
+          onChange={(event) => setZone(event.target.value)}
+        >
           {options.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}

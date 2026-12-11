@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { Button, buttonVariants } from "./button";
+import { Input, Select } from "./field";
 import { Notice } from "./notice";
 
 describe("Button", () => {
@@ -33,5 +34,18 @@ describe("Notice", () => {
   ] as const)("%s has role %s", (tone, role) => {
     render(<Notice tone={tone}>Hi</Notice>);
     expect(screen.getByRole(role).textContent).toBe("Hi");
+  });
+});
+
+describe("Input and Select", () => {
+  test("draw their edge with the input token (3:1 against the page, WCAG 1.4.11)", () => {
+    render(
+      <>
+        <Input aria-label="email" />
+        <Select aria-label="zone" />
+      </>,
+    );
+    expect(screen.getByLabelText("email").className).toContain("border-input");
+    expect(screen.getByLabelText("zone").className).toContain("border-input");
   });
 });

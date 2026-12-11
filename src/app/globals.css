@@ -13,7 +13,8 @@
   --muted-foreground: #5e6a82;
   --card: #ffffff; /* the summary sheet, inputs */
   --muted: #e9ecf4;
-  --border: #dce1ec;
+  --border: #dce1ec; /* dividers: decoration, so they may stay faint */
+  --input: #848ea3; /* edge of a form field: 3:1 against the page and the card (WCAG 1.4.11) */
   --primary: #3a4bb5; /* blue hour */
   --primary-foreground: #ffffff;
   --accent: #b7791a; /* dawn: only Inboxa's window on the morning track */
@@ -32,6 +33,7 @@
     --card: #161e36;
     --muted: #1c2540;
     --border: #2a3452;
+    --input: #64729a;
     --primary: #9aabff;
     --primary-foreground: #10162a;
     --accent: #f2be5c;
@@ -49,6 +51,7 @@
   --color-card: var(--card);
   --color-muted: var(--muted);
   --color-border: var(--border);
+  --color-input: var(--input);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-accent: var(--accent);

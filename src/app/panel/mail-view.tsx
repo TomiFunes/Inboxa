@@ -1,6 +1,8 @@
 import type { Mail } from "@/lib/mail/types";
 import { dateLocale, type Language } from "@/lib/i18n/languages";
 import type { Texts } from "@/lib/i18n/texts";
+import { isValidTimeZone } from "@/lib/schedule/clock";
+import { Notice } from "@/components/ui/notice";
 import { ConnectGmailButton } from "./connect-gmail-button";
 
 /**
@@ -28,19 +30,20 @@ export function ConnectGmail({
     error: mail.errorNotice,
   };
   return (
-    <section className="flex max-w-md flex-col items-center gap-3 text-center">
-      <p
-        role={reason === "new" ? undefined : "alert"}
-        className={reason === "new" ? "text-zinc-600 dark:text-zinc-400" : "text-sm text-red-600"}
-      >
-        {messages[reason]}
-      </p>
+    <section className="flex max-w-xl flex-col items-start gap-4">
+      {reason === "new" ? (
+        <p className="text-lg">{messages.new}</p>
+      ) : (
+        <Notice tone="error" className="text-base">
+          {messages[reason]}
+        </Notice>
+      )}
       <ConnectGmailButton
         text={reason === "new" ? mail.connectGmail : mail.reconnectGmail}
         redirecting={login.redirecting}
         couldNotConnect={login.couldNotConnect}
       />
-      <p className="text-xs text-zinc-500">{mail.permissions}</p>
+      <p className="text-sm text-muted-foreground">{mail.permissions}</p>
     </section>
   );
 }
@@ -58,31 +61,29 @@ export function MailList({
   texts: Texts["mail"];
 }) {
   if (mails.length === 0) {
-    return <p className="text-zinc-600 dark:text-zinc-400">{texts.noMails}</p>;
+    return <p className="text-muted-foreground">{texts.noMails}</p>;
   }
   const time = new Intl.DateTimeFormat(dateLocale(language), {
-    timeZone: timeZone,
+    // A zone Intl rejects (stored before validation) falls back to the server's
+    // instead of breaking the page.
+    timeZone: isValidTimeZone(timeZone) ? timeZone : undefined,
     weekday: "short",
     hour: "2-digit",
     minute: "2-digit",
   });
   return (
-    <section className="w-full max-w-xl">
-      <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-zinc-500">
-        {texts.latestMails}
-      </h2>
-      <ul className="divide-y divide-black/5 rounded-xl bg-white dark:divide-white/10 dark:bg-zinc-900">
+    <section className="flex flex-col gap-3">
+      <h2 className="text-xl font-semibold tracking-tight">{texts.latestMails}</h2>
+      <ul className="divide-y divide-border border-y border-border">
         {mails.map((mail) => (
-          <li key={mail.id} className="flex items-baseline gap-3 px-4 py-3">
-            <span className="w-40 shrink-0 truncate font-medium">
+          <li key={mail.id} className="flex items-baseline gap-3 py-2.5">
+            <span className="w-32 shrink-0 truncate font-medium sm:w-44">
               {displaySender(mail.from, texts.unknownSender)}
             </span>
-            <span className="flex-1 truncate text-zinc-700 dark:text-zinc-300">
-              {mail.subject}
-            </span>
+            <span className="min-w-0 flex-1 truncate text-muted-foreground">{mail.subject}</span>
             <time
               dateTime={mail.date.toISOString()}
-              className="shrink-0 text-xs text-zinc-500"
+              className="shrink-0 text-sm tabular-nums text-muted-foreground"
             >
               {time.format(mail.date)}
             </time>

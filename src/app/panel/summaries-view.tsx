@@ -21,40 +21,41 @@ export function SummariesView({
 }) {
   const t = texts.summary;
   if (summaries.length === 0) {
-    return <p className="text-zinc-600 dark:text-zinc-400">{t.noSummaries}</p>;
+    return <p className="text-muted-foreground">{t.noSummaries}</p>;
   }
   const [latest, ...older] = summaries;
   return (
     <>
-      <section aria-labelledby="summary-latest" className="w-full max-w-xl">
-        <h2
-          id="summary-latest"
-          className="mb-2 text-sm font-semibold uppercase tracking-wide text-zinc-500"
-        >
+      <section aria-labelledby="summary-latest" className="flex flex-col gap-3">
+        <h2 id="summary-latest" className="text-xl font-semibold tracking-tight">
           {t.latest}
         </h2>
-        <div className="rounded-xl bg-white px-4 py-3 dark:bg-zinc-900">
-          <p className="text-xs text-zinc-500">{shortDate(latest.date, language)}</p>
+        {/* The only "sheet" on the page: the summary is a document. */}
+        <div className="rounded-[14px] border border-border bg-card px-5 py-4">
+          <p className="text-sm text-muted-foreground">{shortDate(latest.date, language)}</p>
           <Sections content={latest.content} language={language} texts={texts} />
         </div>
       </section>
       {older.length > 0 && (
-        <section aria-labelledby="summary-history" className="w-full max-w-xl">
-          <h2
-            id="summary-history"
-            className="mb-2 text-sm font-semibold uppercase tracking-wide text-zinc-500"
-          >
+        <section aria-labelledby="summary-history" className="flex flex-col gap-3">
+          <h2 id="summary-history" className="text-xl font-semibold tracking-tight">
             {t.history}
           </h2>
-          <ul className="divide-y divide-black/5 rounded-xl bg-white dark:divide-white/10 dark:bg-zinc-900">
+          <ul className="divide-y divide-border border-y border-border">
             {older.map((r) => (
               <li key={r.id}>
                 {/* <details> opens without JavaScript. */}
-                <details className="px-4 py-3">
-                  <summary className="cursor-pointer">
-                    {`${shortDate(r.date, language)} · ${t.shortSummary(r.content.actionRequired.length)}`}
+                <details className="group py-3">
+                  <summary className="flex cursor-pointer list-none items-baseline gap-3 [&::-webkit-details-marker]:hidden">
+                    <Chevron />
+                    <span className="flex-1">{shortDate(r.date, language)}</span>
+                    <span className="text-sm text-muted-foreground">
+                      {t.shortSummary(r.content.actionRequired.length)}
+                    </span>
                   </summary>
-                  <Sections content={r.content} language={language} texts={texts} />
+                  <div className="pl-6">
+                    <Sections content={r.content} language={language} texts={texts} />
+                  </div>
                 </details>
               </li>
             ))}
@@ -86,9 +87,7 @@ function Sections({
       <SummaryList title={t.toReply} lines={content.toReply} open={t.open} />
       {sorted && (
         <div>
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
-            {t.sorted}
-          </h3>
+          <h3 className="text-sm font-semibold">{t.sorted}</h3>
           <p>{sorted}</p>
         </div>
       )}
@@ -101,7 +100,7 @@ function SummaryList({ title, lines, open }: { title: string; lines: SummaryLine
   if (lines.length === 0) return null;
   return (
     <div>
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{title}</h3>
+      <h3 className="text-sm font-semibold">{title}</h3>
       <ul className="flex flex-col gap-1">
         {lines.map((l) => (
           <li key={l.mailId} className="flex items-baseline gap-2">
@@ -110,7 +109,7 @@ function SummaryList({ title, lines, open }: { title: string; lines: SummaryLine
               href={l.link}
               target="_blank"
               rel="noopener noreferrer"
-              className="shrink-0 text-sm text-blue-600 hover:underline dark:text-blue-400"
+              className="shrink-0 text-sm text-primary underline-offset-4 hover:underline"
             >
               {open}
             </a>
@@ -118,5 +117,18 @@ function SummaryList({ title, lines, open }: { title: string; lines: SummaryLine
         ))}
       </ul>
     </div>
+  );
+}
+
+/** Points right when closed and down when open (the <details> is the "group"). */
+function Chevron() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      className="size-3.5 shrink-0 self-center text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none"
+    >
+      <path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.75" />
+    </svg>
   );
 }

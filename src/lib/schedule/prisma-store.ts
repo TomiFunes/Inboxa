@@ -2,7 +2,14 @@ import "server-only";
 import { getDb } from "@/lib/db";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { includesGmailScope } from "@/lib/auth/scopes";
-import type { FailureKind, RunOutcome, ScheduleCandidate, ScheduledRunStore } from "./store";
+import type {
+  FailureKind,
+  RunOutcome,
+  RunStatus,
+  ScheduleCandidate,
+  ScheduledRunRecord,
+  ScheduledRunStore,
+} from "./store";
 
 const FAILURE_KINDS: readonly string[] = ["reconnect", "config", "generic"] satisfies FailureKind[];
 
@@ -69,21 +76,31 @@ export class PrismaScheduledRunStore implements ScheduledRunStore {
     return count;
   }
 
-  async failedToday(userId: string, date: string): Promise<FailureKind | null> {
+  async runOn(userId: string, date: string): Promise<ScheduledRunRecord | null> {
     const run = await this.db.scheduledRun.findUnique({
       where: { userId_date: { userId, date } },
-      select: { status: true, failureKind: true },
+      select: { status: true, failureKind: true, startedAt: true, finishedAt: true },
     });
-    if (run?.status !== "failed") return null;
-    return FAILURE_KINDS.includes(run.failureKind ?? "")
-      ? (run.failureKind as FailureKind)
-      : "generic";
+    if (!run) return null;
+    const failed = run.status === "failed";
+    return {
+      // Only this store writes the column, always one of RunStatus.
+      status: run.status as RunStatus,
+      // A kind this code does not know (written by a newer version) reads as generic.
+      failureKind: !failed
+        ? null
+        : FAILURE_KINDS.includes(run.failureKind ?? "")
+          ? (run.failureKind as FailureKind)
+          : "generic",
+      startedAt: run.startedAt,
+      finishedAt: run.finishedAt,
+    };
   }
 
-  async resolveToday(userId: string, date: string) {
+  async resolveToday(userId: string, date: string, now: Date) {
     await this.db.scheduledRun.updateMany({
       where: { userId, date, status: "failed" },
-      data: { status: "done", failureKind: null },
+      data: { status: "done", failureKind: null, finishedAt: now },
     });
   }
 }

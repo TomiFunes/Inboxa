@@ -64,7 +64,8 @@ export async function processNow(): Promise<ProcessingState> {
  */
 async function resolveTodaysFailedRun(userId: string, timeZone: string) {
   try {
-    await new PrismaScheduledRunStore().resolveToday(userId, localDate(new Date(), timeZone));
+    const now = new Date();
+    await new PrismaScheduledRunStore().resolveToday(userId, localDate(now, timeZone), now);
   } catch (error) {
     console.error("[schedule] could not resolve today's failed run for user", userId, error);
   }

@@ -1,75 +1,120 @@
 "use client";
 
-import { useActionState } from "react";
+import {
+  useActionState,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { Button } from "@/components/ui/button";
+import { Input, Select } from "@/components/ui/field";
+import { Notice } from "@/components/ui/notice";
+import { matchZone } from "@/lib/schedule/zones";
 import type { ScheduleState } from "./schedule-actions";
+
+type ZoneOption = { value: string; label: string };
+
+function browserZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
+// The browser's zone never changes while the page is open: nothing to subscribe to.
+const subscribe = () => () => {};
 
 /** Work start time and time zone. It receives only its texts. */
 export function ScheduleForm({
   action,
   workStartTime,
-  timeZone,
-  zones,
+  options,
+  selected,
   texts,
+  detectZone = browserZone,
 }: {
   action: (previous: ScheduleState, form: FormData) => Promise<ScheduleState>;
   workStartTime: string;
-  timeZone: string;
-  zones: string[];
+  options: ZoneOption[];
+  selected: string;
   texts: {
     workStartTime: string;
     timeZone: string;
     save: string;
     saving: string;
     saved: string;
+    browserZone: string;
+    useBrowserZone: string;
   };
+  /** Only for tests: the browser's zone. */
+  detectZone?: () => string;
 }) {
   const [state, save, saving] = useActionState<ScheduleState, FormData>(action, {
     status: "idle",
   });
-  // A zone saved before (or by another browser) stays selectable even if this list lacks it.
-  const options = zones.includes(timeZone) ? zones : [timeZone, ...zones];
+  const [zone, setZone] = useState(selected);
+  // After an action finishes, React resets the form (form.reset()). A controlled
+  // <select> has no default option to go back to, so the browser would show
+  // another zone while `zone` still holds the saved one, and the next Save would
+  // send what is shown. The reset runs after React writes the DOM and before
+  // layout effects: putting `zone` back here wins, before anything is painted.
+  const zoneSelect = useRef<HTMLSelectElement>(null);
+  useLayoutEffect(() => {
+    if (zoneSelect.current) zoneSelect.current.value = zone;
+  }, [state, zone]);
+  // On the server (and while hydrating) the visitor's zone is unknown: null, so
+  // the server HTML and the browser's first render match. Then it is read.
+  const detected = useSyncExternalStore(subscribe, detectZone, () => null);
+  const suggestion = useMemo(() => {
+    const value = detected ? matchZone(detected, options) : null;
+    return options.find((o) => o.value === value);
+  }, [detected, options]);
 
   return (
-    <form action={save} className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-sm">
-          {texts.workStartTime}
-          <input
-            type="time"
-            name="workStartTime"
-            required
-            defaultValue={workStartTime}
-            className="rounded-full border border-black/10 bg-white px-4 py-2 text-sm dark:border-white/15 dark:bg-zinc-900"
-          />
-        </label>
-        <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
-          {texts.timeZone}
-          <select
-            name="timeZone"
-            defaultValue={timeZone}
-            className="rounded-full border border-black/10 bg-white px-4 py-2 text-sm dark:border-white/15 dark:bg-zinc-900"
-          >
-            {options.map((zone) => (
-              <option key={zone} value={zone}>
-                {zone}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button
-          type="submit"
-          disabled={saving}
-          className="rounded-full bg-black px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-800 disabled:opacity-60 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
+    <form action={save} className="flex flex-col gap-4">
+      <label className="flex flex-col gap-1.5 text-sm">
+        <span className="font-medium">{texts.workStartTime}</span>
+        <Input
+          type="time"
+          name="workStartTime"
+          required
+          defaultValue={workStartTime}
+          className="w-36 tabular-nums"
+        />
+      </label>
+      <label className="flex flex-col gap-1.5 text-sm">
+        <span className="font-medium">{texts.timeZone}</span>
+        <Select
+          ref={zoneSelect}
+          name="timeZone"
+          value={zone}
+          onChange={(event) => setZone(event.target.value)}
         >
-          {saving ? texts.saving : texts.save}
-        </button>
-      </div>
-      {state.status === "ok" && <p className="text-sm text-green-700">{texts.saved}</p>}
-      {state.status === "error" && (
-        <p role="alert" className="text-sm text-red-600">
-          {state.message}
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </Select>
+      </label>
+      {suggestion && suggestion.value !== zone && (
+        <p className="flex flex-wrap items-baseline gap-x-2 text-sm text-muted-foreground">
+          <span>
+            {texts.browserZone}{" "}
+            <strong className="font-medium text-foreground">{suggestion.label}</strong>
+          </span>
+          {/* It only selects it: saving is still the user's click. */}
+          <Button variant="link" size="sm" onClick={() => setZone(suggestion.value)}>
+            {texts.useBrowserZone}
+          </Button>
         </p>
       )}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" disabled={saving}>
+          {saving ? texts.saving : texts.save}
+        </Button>
+        {state.status === "ok" && <Notice tone="success">{texts.saved}</Notice>}
+      </div>
+      {state.status === "error" && <Notice tone="error">{state.message}</Notice>}
     </form>
   );
 }

@@ -11,6 +11,14 @@ export type ScheduleCandidate = {
   lastRunDate: string | null;
 };
 
+/** A user's scheduled run on one local date, as the panel reads it. */
+export type ScheduledRunRecord = {
+  status: RunStatus;
+  failureKind: FailureKind | null;
+  startedAt: Date;
+  finishedAt: Date | null;
+};
+
 /** One scheduled run per user and local day (`date` is the user's "YYYY-MM-DD"). */
 export interface ScheduledRunStore {
   /** Only users with Gmail connected. */
@@ -20,10 +28,10 @@ export interface ScheduledRunStore {
   finish(userId: string, date: string, outcome: RunOutcome, now: Date): Promise<void>;
   /** `running` rows started before the cut become failed/generic. Returns how many. */
   failStuck(startedBefore: Date, now: Date): Promise<number>;
-  /** The failure kind of that day's run, or null if it did not fail. */
-  failedToday(userId: string, date: string): Promise<FailureKind | null>;
-  /** That day's failed run becomes done (a manual run made up for it). */
-  resolveToday(userId: string, date: string): Promise<void>;
+  /** That local day's run, or null if there was none. */
+  runOn(userId: string, date: string): Promise<ScheduledRunRecord | null>;
+  /** That day's failed run becomes done at `now` (a manual run made up for it). */
+  resolveToday(userId: string, date: string, now: Date): Promise<void>;
 }
 
 type Row = {
@@ -97,16 +105,19 @@ export class InMemoryScheduledRunStore implements ScheduledRunStore {
     return stuck.length;
   }
 
-  async failedToday(userId: string, date: string) {
+  async runOn(userId: string, date: string): Promise<ScheduledRunRecord | null> {
     const row = this.find(userId, date);
-    return row?.status === "failed" ? row.failureKind : null;
+    if (!row) return null;
+    const { status, failureKind, startedAt, finishedAt } = row;
+    return { status, failureKind, startedAt, finishedAt };
   }
 
-  async resolveToday(userId: string, date: string) {
+  async resolveToday(userId: string, date: string, now: Date) {
     const row = this.find(userId, date);
     if (row?.status !== "failed") return;
     row.status = "done";
     row.failureKind = null;
+    row.finishedAt = now;
   }
 
   private find(userId: string, date: string) {

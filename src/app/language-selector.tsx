@@ -41,7 +41,7 @@ export function LanguageSelector({ current, label, names, action }: Props) {
             onClick={() => choose(language)}
             disabled={isCurrent || pending}
             aria-current={isCurrent ? "true" : undefined}
-            className="rounded-full px-3 py-1 text-zinc-600 transition-colors hover:bg-black/5 disabled:cursor-default aria-[current=true]:font-semibold aria-[current=true]:text-black dark:text-zinc-400 dark:hover:bg-white/10 dark:aria-[current=true]:text-white"
+            className="rounded-lg px-2.5 py-1 text-muted-foreground transition-colors hover:bg-muted disabled:cursor-default disabled:hover:bg-transparent aria-[current=true]:text-foreground aria-[current=true]:underline aria-[current=true]:decoration-primary aria-[current=true]:decoration-2 aria-[current=true]:underline-offset-4"
           >
             {names[language]}
           </button>

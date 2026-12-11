@@ -22,7 +22,8 @@ alta; lo dudoso queda en la bandeja de entrada.
 | — | Interfaz en inglés y español | ✅ |
 | 3 | Clasificación con IA, resumen de la mañana y evaluación de modelos con la API de Claude | ✅ |
 | 4 | Proceso programado antes de la hora de entrada | ✅ |
-| 5 | Panel: historial y configuración de carpetas | ⏳ |
+| 5a | Rediseño del panel: Hoy (estado de la corrida automática, resúmenes) y Ajustes | ✅ |
+| 5b | Historial por mail y configuración de carpetas | ⏳ |
 | 6 | Varias empresas, Outlook y facturación | ⏳ |
 
 ## Arquitectura
@@ -33,6 +34,7 @@ sola interfaz, `MailConnector`, así que Outlook se puede sumar después sin toc
 ```
 src/
 ├── app/                 Páginas (App Router de Next.js): página async + vista síncrona testeable
+├── components/ui/       Componentes de interfaz compartidos al estilo shadcn/ui (cn + cva), escritos a mano
 ├── lib/
 │   ├── auth/            El único lugar que importa Better Auth (login, sesiones, tokens)
 │   ├── mail/            Contrato MailConnector, conector falso en memoria e implementación de Gmail

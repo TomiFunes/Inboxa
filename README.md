@@ -22,7 +22,8 @@ anything uncertain stays in the inbox.
 | — | English / Spanish interface | ✅ |
 | 3 | AI classification, morning summary and model evaluation with the Claude API | ✅ |
 | 4 | Scheduled processing before each user's start time | ✅ |
-| 5 | Dashboard: history, folder settings | ⏳ |
+| 5a | Panel redesign: Today (automatic-run status, summaries) and Settings | ✅ |
+| 5b | Per-email history and folder settings | ⏳ |
 | 6 | Multi-company, Outlook, billing | ⏳ |
 
 ## Architecture
@@ -33,6 +34,7 @@ interface, `MailConnector`, so Outlook can be added later without touching the c
 ```
 src/
 ├── app/                 Pages (Next.js App Router): async page + synchronous, testable view
+├── components/ui/       Shared UI primitives in the shadcn/ui style (cn + cva), written by hand
 ├── lib/
 │   ├── auth/            The only place that imports Better Auth (sign-in, sessions, tokens)
 │   ├── mail/            MailConnector contract, in-memory fake, and the Gmail implementation

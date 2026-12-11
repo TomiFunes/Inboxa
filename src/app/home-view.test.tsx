@@ -4,17 +4,26 @@ import { textsFor } from "@/lib/i18n/texts";
 import { HomeView } from "./home-view";
 
 describe("HomeView", () => {
-  test("in English it shows the tagline and the sign-in link", () => {
-    const { home } = textsFor("en");
-    render(<HomeView texts={home} />);
-    expect(screen.getByRole("heading", { level: 1, name: "Inboxa" })).toBeDefined();
-    expect(screen.getByText(home.tagline)).toBeDefined();
-    expect(screen.getByRole("link", { name: home.signIn }).getAttribute("href")).toBe("/login");
+  test("in English: the headline, the explainer, sign in and a sample morning", () => {
+    const en = textsFor("en");
+    const { container } = render(<HomeView texts={en.home} trackStart={en.runStatus.trackStart} />);
+    expect(screen.getByRole("heading", { level: 1, name: en.home.headline })).toBeDefined();
+    expect(screen.getByText(en.home.explainer)).toBeDefined();
+    expect(screen.getByRole("link", { name: en.home.signIn }).getAttribute("href")).toBe("/login");
+    expect(container.textContent).toContain("Inboxa 08:30");
+    expect(container.textContent).toContain("Your day 09:00");
   });
 
-  test("in Spanish it shows the tagline in Spanish", () => {
-    render(<HomeView texts={textsFor("es").home} />);
-    expect(screen.getByText(/Tu correo leído, ordenado y resumido/)).toBeDefined();
+  test("in Spanish", () => {
+    const es = textsFor("es");
+    const { container } = render(<HomeView texts={es.home} trackStart={es.runStatus.trackStart} />);
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "Tu correo, ordenado y resumido antes de que empiece tu día.",
+      }),
+    ).toBeDefined();
     expect(screen.getByRole("link", { name: "Entrar" })).toBeDefined();
+    expect(container.textContent).toContain("Tu jornada 09:00");
   });
 });

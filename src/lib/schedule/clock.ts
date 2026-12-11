@@ -33,6 +33,12 @@ export function parseWorkStartTime(value: string): number | null {
   return match ? Number(match[1]) * 60 + Number(match[2]) : null;
 }
 
+/** Minutes since midnight to "HH:mm" (24 h, like the rest of the app). */
+export function formatMinutes(minutes: number): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
+}
+
 export function isValidTimeZone(zone: string): boolean {
   if (!zone) return false;
   try {

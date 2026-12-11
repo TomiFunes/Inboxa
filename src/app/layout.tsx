@@ -1,18 +1,11 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { Geist, Geist_Mono } from "next/font/google";
-import { changeLanguage } from "@/lib/i18n/actions";
-import { getLanguage, getTexts } from "@/lib/i18n/server";
-import { LanguageSelector } from "./language-selector";
+import { Schibsted_Grotesk } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+// One family for everything: designed for a news group, it suits a morning
+// briefing (see the Phase 5a design doc). globals.css maps it to font-sans.
+const schibsted = Schibsted_Grotesk({
+  variable: "--font-schibsted",
   subsets: ["latin"],
 });
 
@@ -27,33 +20,16 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // lang="en" is the prerendered value; the selector fixes it in the
-    // browser to the chosen language (see language-selector.tsx).
+    // lang="en" is the prerendered value; the language selector (in each
+    // header) fixes it in the browser to the chosen language.
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${schibsted.variable} h-full antialiased`}
     >
-      <body className="relative min-h-full flex flex-col">
-        <div className="absolute right-4 top-4">
-          {/* Reads the cookie: it goes in Suspense so the whole app does not become dynamic. */}
-          <Suspense fallback={null}>
-            <Selector />
-          </Suspense>
-        </div>
+      <body className="flex min-h-full flex-col bg-background font-sans text-foreground">
         {children}
       </body>
     </html>
   );
 }
 
-async function Selector() {
-  const [language, texts] = await Promise.all([getLanguage(), getTexts()]);
-  return (
-    <LanguageSelector
-      current={language}
-      label={texts.selector.label}
-      names={texts.selector.names}
-      action={changeLanguage}
-    />
-  );
-}

@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { authClient } from "@/lib/auth/client";
 import type { Texts } from "@/lib/i18n/texts";
+import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 
 export function GoogleButton({ texts }: { texts: Texts["login"] }) {
   const [loading, setLoading] = useState(false);
@@ -24,20 +26,11 @@ export function GoogleButton({ texts }: { texts: Texts["login"] }) {
   }
 
   return (
-    <div className="flex flex-col items-center gap-3">
-      <button
-        type="button"
-        onClick={signIn}
-        disabled={loading}
-        className="rounded-full bg-black px-6 py-3 font-medium text-white transition-colors hover:bg-zinc-800 disabled:opacity-60 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
-      >
+    <div className="flex flex-col items-start gap-3">
+      <Button onClick={signIn} disabled={loading}>
         {loading ? texts.redirecting : texts.continueWithGoogle}
-      </button>
-      {error && (
-        <p role="alert" className="text-sm text-red-600">
-          {error}
-        </p>
-      )}
+      </Button>
+      {error && <Notice tone="error">{error}</Notice>}
     </div>
   );
 }

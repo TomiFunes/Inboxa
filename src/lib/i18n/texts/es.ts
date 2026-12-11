@@ -4,7 +4,9 @@ import type { Texts } from "./en";
 // with data gets other parameters, TypeScript gives an error and the build fails.
 export const es = {
   home: {
-    tagline: "Tu correo leído, ordenado y resumido antes de que empiece tu día.",
+    headline: "Tu correo, ordenado y resumido antes de que empiece tu día.",
+    explainer:
+      "Inboxa lee tus mails nuevos, los ordena en carpetas y te deja un resumen 30 minutos antes de tu hora de entrada. Nunca envía nada en tu nombre.",
     signIn: "Entrar",
   },
   login: {
@@ -17,9 +19,24 @@ export const es = {
   },
   panel: {
     greeting: (name: string) => `Hola, ${name}`,
-    summaryReady: (time: string) => `Tu resumen va a estar listo antes de las ${time}.`,
     signOut: "Cerrar sesión",
     signingOut: "Cerrando sesión…",
+  },
+  nav: {
+    label: "Secciones",
+    today: "Hoy",
+    settings: "Ajustes",
+  },
+  runStatus: {
+    doneToday: (time: string) => `Inboxa ordenó tu bandeja hoy a las ${time}.`,
+    running: "Inboxa está ordenando tu bandeja en este momento.",
+    later: (time: string) => `Inboxa va a ordenar tu bandeja hoy desde las ${time}.`,
+    soon: "Inboxa va a ordenar tu bandeja en los próximos minutos.",
+    failed: "La corrida automática de hoy falló. Podés hacerla ahora con Procesar ahora.",
+    failedReconnect: "La corrida automática de hoy no pudo acceder a tu Gmail.",
+    nextTomorrow: (time: string) => `Próxima corrida: mañana desde las ${time}.`,
+    invalid: "Revisá tu hora de entrada y tu zona horaria en Ajustes.",
+    trackStart: "Tu jornada",
   },
   mail: {
     connectNotice: "Conectá tu Gmail para que Inboxa pueda ordenar tu correo cada mañana.",
@@ -28,7 +45,7 @@ export const es = {
     connectGmail: "Conectar Gmail",
     reconnectGmail: "Volver a conectar Gmail",
     permissions: "Inboxa puede leer, etiquetar y mover tus mails. Nunca envía ni borra.",
-    latestMails: "Últimos mails",
+    latestMails: "Recibidos en las últimas 24 horas",
     noMails: "No te llegaron mails en las últimas 24 horas.",
     unknownSender: "(remitente desconocido)",
   },
@@ -91,9 +108,10 @@ export const es = {
     save: "Guardar",
     saving: "Guardando…",
     saved: "Guardado.",
+    browserZone: "La zona horaria de tu navegador:",
+    useBrowserZone: "Usarla",
     invalidTime: "Escribí una hora como 09:00.",
     invalidZone: "Elegí una zona horaria de la lista.",
-    failedToday: "La corrida automática de hoy falló. Podés hacerla ahora con Procesar ahora.",
   },
   selector: {
     label: "Idioma",

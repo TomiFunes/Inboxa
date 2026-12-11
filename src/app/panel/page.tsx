@@ -5,19 +5,16 @@ import { mailsFromLast24Hours } from "@/lib/mail/recent";
 import type { Language } from "@/lib/i18n/languages";
 import { getLanguage, getTexts } from "@/lib/i18n/server";
 import type { Texts } from "@/lib/i18n/texts";
-import { PrismaSenderStore } from "@/lib/senders/prisma-store";
 import { latestSummaries } from "@/lib/summary/queries";
 import { Skeleton } from "../skeleton";
 import { processNow } from "./actions";
-import { addSender, removeSender } from "./sender-actions";
-import { saveSchedule } from "./schedule-actions";
-import { ScheduleView } from "./schedule-view";
-import { FailedRunNotice } from "./failed-run-notice";
 import { PrismaScheduledRunStore } from "@/lib/schedule/prisma-store";
 import { localDate } from "@/lib/summary/content";
+import { isValidTimeZone } from "@/lib/schedule/clock";
+import { runState } from "@/lib/schedule/run-state";
+import { RunStatus } from "./run-status";
 import { ProcessButton } from "./process-button";
 import { PanelView } from "./panel-view";
-import { SendersView } from "./senders-view";
 import { SummariesView } from "./summaries-view";
 import { ConnectGmail, MailList } from "./mail-view";
 
@@ -43,53 +40,34 @@ async function Panel({ searchParams }: Pick<PageProps<"/panel">, "searchParams">
     getTexts(),
   ]);
   return (
-    <PanelView name={user.name} workStartTime={user.workStartTime} texts={texts.panel}>
-      <Suspense fallback={null}>
-        <FailedRunSection
-          userId={user.id}
-          timeZone={user.timeZone}
-          text={texts.schedule.failedToday}
-        />
-      </Suspense>
+    <PanelView name={user.name} texts={texts.panel}>
       {/* Gmail can be slow: the greeting shows right away and the emails arrive later. */}
       <Suspense fallback={<Skeleton variant="block" />}>
         <MailSection
-          userId={user.id}
-          timeZone={user.timeZone}
+          user={user}
           returnedWithError={error === "gmail"}
           language={language}
           texts={texts}
         />
       </Suspense>
-      <Suspense fallback={<Skeleton variant="block" />}>
-        <SendersSection userId={user.id} texts={texts} />
-      </Suspense>
-      {/* Only needs the session user, already read: no Suspense of its own. */}
-      <ScheduleView
-        workStartTime={user.workStartTime}
-        timeZone={user.timeZone}
-        zones={Intl.supportedValuesOf("timeZone")}
-        texts={texts.schedule}
-        save={saveSchedule}
-      />
     </PanelView>
   );
 }
 
+type PanelUser = { id: string; workStartTime: string; timeZone: string };
+
 async function MailSection({
-  userId,
-  timeZone,
+  user,
   returnedWithError,
   language,
   texts,
 }: {
-  userId: string;
-  timeZone: string;
+  user: PanelUser;
   returnedWithError: boolean;
   language: Language;
   texts: Texts;
 }) {
-  const connector = await getMailConnector(userId);
+  const connector = await getMailConnector(user.id);
   if (!connector) {
     return <ConnectGmail reason={returnedWithError ? "error" : "new"} texts={texts} />;
   }
@@ -99,18 +77,23 @@ async function MailSection({
   }
   return (
     <>
-      <ProcessButton
-        action={processNow}
-        text={texts.processNow.button}
-        processingText={texts.processNow.processing}
-        reconnectNotice={<ConnectGmail reason="reconnect" texts={texts} />}
-      />
+      <div className="flex flex-col gap-4">
+        <Suspense fallback={<Skeleton variant="block" />}>
+          <RunStatusSection user={user} texts={texts.runStatus} />
+        </Suspense>
+        <ProcessButton
+          action={processNow}
+          text={texts.processNow.button}
+          processingText={texts.processNow.processing}
+          reconnectNotice={<ConnectGmail reason="reconnect" texts={texts} />}
+        />
+      </div>
       <Suspense fallback={<Skeleton variant="block" />}>
-        <SummariesSection userId={userId} language={language} texts={texts} />
+        <SummariesSection userId={user.id} language={language} texts={texts} />
       </Suspense>
       <MailList
         mails={result.mails}
-        timeZone={timeZone}
+        timeZone={user.timeZone}
         language={language}
         texts={texts.mail}
       />
@@ -131,31 +114,14 @@ async function SummariesSection({
   return <SummariesView summaries={summaries} language={language} texts={texts} />;
 }
 
-async function SendersSection({ userId, texts }: { userId: string; texts: Texts }) {
-  const senders = await new PrismaSenderStore().list(userId);
-  return (
-    <SendersView
-      senders={senders}
-      texts={texts.senders}
-      add={addSender}
-      remove={removeSender}
-    />
-  );
-}
 
-/** Today's automatic run, if it failed (on the user's local date). */
-async function FailedRunSection({
-  userId,
-  timeZone,
-  text,
-}: {
-  userId: string;
-  timeZone: string;
-  text: string;
-}) {
-  const kind = await new PrismaScheduledRunStore().failedToday(
-    userId,
-    localDate(new Date(), timeZone),
-  );
-  return <FailedRunNotice kind={kind} text={text} />;
+/** Today's automatic run: the row of the user's LOCAL date, told in one sentence. */
+async function RunStatusSection({ user, texts }: { user: PanelUser; texts: Texts["runStatus"] }) {
+  const now = new Date();
+  // A zone Intl rejects (stored before validation) must not break the page:
+  // localDate would throw, and runState already answers "invalid".
+  const today = isValidTimeZone(user.timeZone)
+    ? await new PrismaScheduledRunStore().runOn(user.id, localDate(now, user.timeZone))
+    : null;
+  return <RunStatus state={runState(now, user, today)} texts={texts} />;
 }

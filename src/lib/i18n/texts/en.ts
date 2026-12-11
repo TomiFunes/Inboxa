@@ -98,6 +98,7 @@ export const en = {
     saved: "Saved.",
     invalidTime: "Enter a time like 09:00.",
     invalidZone: "Choose a time zone from the list.",
+    failedToday: "Today's automatic run failed. You can run it now with Process now.",
   },
   selector: {
     label: "Language",

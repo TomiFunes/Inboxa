@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MailConnectionError } from "@/lib/mail/types";
 import { AiConfigurationError } from "@/lib/ai/classifier";
 import { textsFor } from "@/lib/i18n/texts";
@@ -7,11 +7,17 @@ const session = vi.hoisted(() => ({ verifySession: vi.fn() }));
 const createMock = vi.hoisted(() => ({ processUserInbox: vi.fn() }));
 const language = vi.hoisted(() => ({ getLanguage: vi.fn() }));
 const cache = vi.hoisted(() => ({ refresh: vi.fn() }));
+const runs = vi.hoisted(() => ({ resolveToday: vi.fn() }));
 
 vi.mock("@/lib/auth/session", () => session);
 vi.mock("@/lib/processing/create", () => createMock);
 vi.mock("@/lib/i18n/server", () => language);
 vi.mock("next/cache", () => cache);
+vi.mock("@/lib/schedule/prisma-store", () => ({
+  PrismaScheduledRunStore: class {
+    resolveToday = runs.resolveToday;
+  },
+}));
 
 const { processNow } = await import("./actions");
 
@@ -93,6 +99,37 @@ describe("processNow", () => {
     expect(await processNow()).toEqual({
       status: "error",
       message: textsFor("en").processNow.genericError,
+    });
+  });
+
+  describe("today's failed automatic run", () => {
+    // 2026-12-11 23:30 in Buenos Aires is already 2026-12-12 in UTC: the date is the user's.
+    const LATE_EVENING = new Date("2026-12-12T02:30:00Z");
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(LATE_EVENING);
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it("a successful run resolves it, on the user's local date", async () => {
+      createMock.processUserInbox.mockResolvedValue(run("delivered"));
+      await processNow();
+      expect(runs.resolveToday).toHaveBeenCalledWith("u1", "2026-12-11");
+    });
+
+    it("is not resolved when the run fails or Gmail is not connected", async () => {
+      createMock.processUserInbox.mockRejectedValue(new Error("boom"));
+      await processNow();
+      createMock.processUserInbox.mockResolvedValue(null);
+      await processNow();
+      expect(runs.resolveToday).not.toHaveBeenCalled();
+    });
+
+    it("if resolving fails, the reply is still the run's result", async () => {
+      createMock.processUserInbox.mockResolvedValue(run("delivered"));
+      runs.resolveToday.mockRejectedValue(new Error("db down"));
+      expect(await processNow()).toEqual({ status: "ok", message: "Sorted 1 email: 1 Admin" });
     });
   });
 });

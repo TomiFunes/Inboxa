@@ -12,6 +12,9 @@ import { processNow } from "./actions";
 import { addSender, removeSender } from "./sender-actions";
 import { saveSchedule } from "./schedule-actions";
 import { ScheduleView } from "./schedule-view";
+import { FailedRunNotice } from "./failed-run-notice";
+import { PrismaScheduledRunStore } from "@/lib/schedule/prisma-store";
+import { localDate } from "@/lib/summary/content";
 import { ProcessButton } from "./process-button";
 import { PanelView } from "./panel-view";
 import { SendersView } from "./senders-view";
@@ -41,6 +44,13 @@ async function Panel({ searchParams }: Pick<PageProps<"/panel">, "searchParams">
   ]);
   return (
     <PanelView name={user.name} workStartTime={user.workStartTime} texts={texts.panel}>
+      <Suspense fallback={null}>
+        <FailedRunSection
+          userId={user.id}
+          timeZone={user.timeZone}
+          text={texts.schedule.failedToday}
+        />
+      </Suspense>
       {/* Gmail can be slow: the greeting shows right away and the emails arrive later. */}
       <Suspense fallback={<Skeleton variant="block" />}>
         <MailSection
@@ -131,4 +141,21 @@ async function SendersSection({ userId, texts }: { userId: string; texts: Texts 
       remove={removeSender}
     />
   );
+}
+
+/** Today's automatic run, if it failed (on the user's local date). */
+async function FailedRunSection({
+  userId,
+  timeZone,
+  text,
+}: {
+  userId: string;
+  timeZone: string;
+  text: string;
+}) {
+  const kind = await new PrismaScheduledRunStore().failedToday(
+    userId,
+    localDate(new Date(), timeZone),
+  );
+  return <FailedRunNotice kind={kind} text={text} />;
 }

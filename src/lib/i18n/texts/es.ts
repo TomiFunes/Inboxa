@@ -93,6 +93,7 @@ export const es = {
     saved: "Guardado.",
     invalidTime: "Escribí una hora como 09:00.",
     invalidZone: "Elegí una zona horaria de la lista.",
+    failedToday: "La corrida automática de hoy falló. Podés hacerla ahora con Procesar ahora.",
   },
   selector: {
     label: "Idioma",

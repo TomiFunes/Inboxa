@@ -36,6 +36,7 @@ model User {
   processedMails  ProcessedMail[]
   summaries       Summary[]
   personalSenders PersonalSender[]
+  scheduledRuns   ScheduledRun[]
 
   @@map("usuarios")
 }
@@ -195,4 +196,24 @@ model PersonalSender {
 
   @@unique([userId, email])
   @@map("remitentes_personales")
+}
+
+// One automatic run per user and local day (Phase 4). The unique key is the
+// claim: two cron calls at once cannot both process the same user that day.
+model ScheduledRun {
+  id          String    @id @default(uuid(7))
+  userId      String    @map("usuario_id")
+  // The user's local day ("YYYY-MM-DD"), in their time zone. Same as Summary.date.
+  date        String    @map("fecha")
+  // "running" | "done" | "failed".
+  status      String    @map("estado")
+  // "reconnect" | "config" | "generic", only when status is "failed".
+  failureKind String?   @map("tipo_fallo")
+  startedAt   DateTime  @map("iniciada_en")
+  finishedAt  DateTime? @map("terminada_en")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@map("corridas_programadas")
 }

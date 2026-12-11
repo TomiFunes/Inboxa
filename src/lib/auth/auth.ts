@@ -84,7 +84,8 @@ export function authConfig() {
         // Always shows the account chooser: useful if you have several.
         prompt: "select_account",
         // "offline" makes Google hand out a refresh token: with it, the
-        // 08:59 run renews the access without the user being there.
+        // scheduled run (at each user's chosen time) renews the access without
+        // the user being there.
         accessType: "offline",
       },
     },

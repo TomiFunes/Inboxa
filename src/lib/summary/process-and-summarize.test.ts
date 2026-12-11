@@ -42,6 +42,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -58,8 +59,12 @@ describe("processAndSummarize", () => {
 
   test("the inserted summary is not processed again on the next run", async () => {
     const { connector, deps } = setup([mail("a")]);
+    // The summary is inserted with the real time and the runs come after it.
+    // The clock is frozen at NOW: with the real date, the sample email (NOW − 1 h)
+    // falls out of the 72 h window a few days later and the test breaks by itself.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
 
-    // The summary is inserted with the real time: the runs come after it.
     await processAndSummarize(USER, "en", { ...deps, now: () => new Date(Date.now() + 60_000) });
     const second = await processAndSummarize(USER, "en", {
       ...deps,

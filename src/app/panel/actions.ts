@@ -9,6 +9,8 @@ import { getLanguage } from "@/lib/i18n/server";
 import { textsFor } from "@/lib/i18n/texts";
 import { processUserInbox } from "@/lib/processing/create";
 import { resultMessage } from "@/lib/processing/result-message";
+import { PrismaScheduledRunStore } from "@/lib/schedule/prisma-store";
+import { localDate } from "@/lib/summary/content";
 
 export type ProcessingState =
   | { status: "ok"; message: string }
@@ -31,6 +33,7 @@ export async function processNow(): Promise<ProcessingState> {
       profileLanguage,
     );
     if (!run) return { status: "reconnect" };
+    await resolveTodaysFailedRun(user.id, user.timeZone);
     // Renders the panel again: the list must not show what was moved,
     // and the new summary has to appear.
     refresh();
@@ -52,5 +55,17 @@ export async function processNow(): Promise<ProcessingState> {
       return { status: "error", message: texts.configError };
     }
     return { status: "error", message: texts.genericError };
+  }
+}
+
+/**
+ * A manual run made up for today's failed automatic run: the panel stops
+ * showing the notice. Its own failure only goes to the log: the user's run worked.
+ */
+async function resolveTodaysFailedRun(userId: string, timeZone: string) {
+  try {
+    await new PrismaScheduledRunStore().resolveToday(userId, localDate(new Date(), timeZone));
+  } catch (error) {
+    console.error("[schedule] could not resolve today's failed run for user", userId, error);
   }
 }

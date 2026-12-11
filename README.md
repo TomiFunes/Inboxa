@@ -21,7 +21,7 @@ anything uncertain stays in the inbox.
 | 2 | Gmail connector: read, label and move emails | ✅ |
 | — | English / Spanish interface | ✅ |
 | 3 | AI classification, morning summary and model evaluation with the Claude API | ✅ |
-| 4 | Scheduled processing before each user's start time | ⏳ |
+| 4 | Scheduled processing before each user's start time | ✅ |
 | 5 | Dashboard: history, folder settings | ⏳ |
 | 6 | Multi-company, Outlook, billing | ⏳ |
 
@@ -41,6 +41,7 @@ src/
 │   ├── processing/      Sorts the inbox: folders, classification, moving threads
 │   ├── summary/         The summary email and its history
 │   ├── senders/         Addresses the user marks as personal
+│   ├── schedule/        The daily automatic run: who is due, claiming the day, the cron secret
 │   ├── evaluation/      Logic of the classifier evaluation scripts
 │   ├── i18n/            Typed English/Spanish dictionaries and the language selector
 │   └── db.ts            Prisma client
@@ -69,11 +70,18 @@ outside `src/lib/auth/`, or the Anthropic SDK outside `src/lib/ai/`, fails the l
 - **OAuth tokens are encrypted** in the database (`encryptOAuthTokens`), so database access
   alone does not give access to anyone's email.
 - **Server and database in the same region** (São Paulo) to keep latency low.
+- **A free scheduler.** The app runs on Vercel Hobby, whose own cron runs only once a day.
+  cron-job.org calls `/api/cron/run` every 15 minutes with a bearer secret instead. Each user
+  runs once per local day, 30 minutes before their work start time. A unique
+  `(user, date)` row makes overlapping calls safe.
+- **Two database branches.** The Neon project (São Paulo) has a `production` branch for
+  Vercel and a `dev` branch for local work. Vercel deploys `main` on every merge, so a
+  migration is applied to `production` before merging the code that needs it.
 - **Translations checked by TypeScript.** `en.ts` is the source of truth and `es.ts` must
   satisfy its type, so a missing translation fails the build. An ESLint rule
   (`react/jsx-no-literals`) blocks bare text written directly into the JSX.
 - **Tests without network.** The core is tested with an in-memory connector
-  (`ConectorEnMemoria`); the Gmail connector with an injected fake `fetch`. Integration
+  (`InMemoryConnector`); the Gmail connector with an injected fake `fetch`. Integration
   tests run against a real database.
 
 ## Getting started

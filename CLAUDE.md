@@ -22,6 +22,9 @@ emails, sorts them into folders and writes a summary.
   imports `better-auth`; everything else uses `verifySession()` / `getSession()` from `src/lib/auth/session.ts`.
 - Every page, Server Action or Route Handler that reads or changes a user's data calls
   `verifySession()` first. The proxy (`src/proxy.ts`) is only an optimistic cookie check.
+  The one exception is `GET /api/cron/run`: no user session exists there. The scheduler
+  authenticates with `CRON_SECRET` (`checkCronAuth`, constant-time), and the route acts for
+  each due user. Without `CRON_SECRET` it never runs. Keep it out of the proxy matcher.
 - The Google login asks only for `openid email profile`; mail access goes through the connector, not the login.
 - Mail in `src/lib/mail/`: `types.ts` (the `MailConnector` contract, `Mail`, `MailConnectionError`),
   `connector.ts` (`getMailConnector(userId)`, the only place that picks the provider) and `gmail/`.
@@ -48,6 +51,12 @@ emails, sorts them into folders and writes a summary.
 - `src/lib/senders/`: addresses the user marks as personal. `applyPersonalSenders`
   overrides the AI (`action_required` wins; everything else goes to `personal`, high); a run reads
   the list only once. Store with a contract (`InMemorySenderStore` / `PrismaSenderStore`).
+- `src/lib/schedule/`: the scheduled run (Phase 4). `isDue` (pure, `Intl` time zones) says who
+  runs, from 30 min before `workStartTime`, once per local day. `runScheduled(deps)` claims the
+  day in `ScheduledRun` (unique `(userId, date)`), runs users one at a time with a 60 s start
+  budget and records `done` / `failed` + kind. Store with a contract
+  (`InMemoryScheduledRunStore` / `PrismaScheduledRunStore`); `create.ts` wires the real ones.
+  Production: cron-job.org calls the route every 15 min (Vercel Hobby has no frequent cron).
 - ESLint checks these rules (`no-restricted-imports` in `eslint.config.mjs`): do not turn them off.
 - `cacheComponents` is on: whatever reads the session or the request goes inside `<Suspense>`.
   Pages are split into page (async, reads the session) + a synchronous, testable view.
@@ -92,8 +101,14 @@ emails, sorts them into folders and writes a summary.
   `InMemoryProcessingStore`, which passes the same battery as `PrismaProcessingStore` (`store-contract.ts`), and
   `InMemorySummaryStore`, which passes the one of `PrismaSummaryStore` (`src/lib/summary/store-contract.ts`).
   `GmailConnector` is tested with an injected fake `fetch`
-- `npm run db:migrate -- --name <description>` — create and apply a migration after changing `prisma/schema.prisma`
-  (Prisma 7 does not regenerate the client on its own; the script runs `prisma generate` afterwards)
+- `npx prisma migrate dev --name <description>` and then `npx prisma generate` — create and apply a
+  migration after changing `prisma/schema.prisma` (Prisma 7 does not regenerate the client on its own).
+  Do not use `npm run db:migrate -- --name …`: npm hands `--name` to `prisma generate`, and
+  `migrate dev` hangs waiting for a name. Plain `npm run db:migrate` (it asks the name) is fine.
+- Environments: Neon project in São Paulo, branch `production` for Vercel and `dev` for the local
+  `.env`. Vercel deploys `main` on every merge, so apply a migration to production
+  (`npx prisma migrate deploy` with the production `DIRECT_URL`) BEFORE merging the PR that needs it;
+  write migrations so the old code still works with them (add tables or columns, do not drop them).
 - `npm run db:studio` — browse the database
 - `npm run eval:export -- --email <email> [--count 50] [--days 30] [--replace]` — downloads real emails to
   `evals/classification/mails.local.json` (in `.gitignore`) to label them by hand

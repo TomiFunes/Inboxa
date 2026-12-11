@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { authClient } from "@/lib/auth/client";
 import { GMAIL_SCOPE } from "@/lib/auth/scopes";
+import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 
 export function ConnectGmailButton({
   text,
@@ -34,20 +36,11 @@ export function ConnectGmailButton({
   }
 
   return (
-    <div className="flex flex-col items-center gap-2">
-      <button
-        type="button"
-        onClick={connect}
-        disabled={loading}
-        className="rounded-full bg-black px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-800 disabled:opacity-60 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
-      >
+    <div className="flex flex-col items-start gap-2">
+      <Button onClick={connect} disabled={loading}>
         {loading ? redirecting : text}
-      </button>
-      {error && (
-        <p role="alert" className="text-sm text-red-600">
-          {error}
-        </p>
-      )}
+      </Button>
+      {error && <Notice tone="error">{error}</Notice>}
     </div>
   );
 }

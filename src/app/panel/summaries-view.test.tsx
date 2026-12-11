@@ -71,6 +71,8 @@ describe("SummariesView", () => {
     expect(within(history).getByText(/Dec 7/)).toBeDefined();
     expect(within(history).getByText(/2 to act on/)).toBeDefined();
     expect(within(history).getByText(/nothing urgent/)).toBeDefined();
+    // Date and count are separate pieces, not one string joined with a middle dot.
+    expect(history.textContent).not.toContain("·");
   });
 
   test("with a single summary it shows no history", () => {

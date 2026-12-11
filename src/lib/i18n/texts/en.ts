@@ -19,7 +19,6 @@ export const en = {
   },
   panel: {
     greeting: (name: string) => `Hello, ${name}`,
-    summaryReady: (time: string) => `Your summary will be ready before ${time}.`,
     signOut: "Sign out",
     signingOut: "Signing out…",
   },
@@ -28,6 +27,18 @@ export const en = {
     today: "Today",
     settings: "Settings",
   },
+  runStatus: {
+    doneToday: (time: string) => `Inboxa sorted your inbox today at ${time}.`,
+    running: "Inboxa is sorting your inbox right now.",
+    later: (time: string) => `Inboxa will sort your inbox today from ${time}.`,
+    soon: "Inboxa will sort your inbox in the next few minutes.",
+    failed: "Today's automatic run failed. You can run it now with Process now.",
+    failedReconnect: "Today's automatic run couldn't access your Gmail.",
+    nextTomorrow: (time: string) => `Next run: tomorrow from ${time}.`,
+    invalid: "Check your work start time and time zone in Settings.",
+    // The run's label on the morning track is the brand ("Inboxa"): not translated.
+    trackStart: "Your day",
+  },
   mail: {
     connectNotice: "Connect your Gmail so Inboxa can sort your email every morning.",
     reconnectNotice: "We lost access to your Gmail. Reconnect it to continue.",
@@ -35,7 +46,7 @@ export const en = {
     connectGmail: "Connect Gmail",
     reconnectGmail: "Reconnect Gmail",
     permissions: "Inboxa can read, label and move your emails. It never sends or deletes.",
-    latestMails: "Latest emails",
+    latestMails: "Received in the last 24 hours",
     noMails: "You didn't get any emails in the last 24 hours.",
     unknownSender: "(unknown sender)",
   },
@@ -103,7 +114,6 @@ export const en = {
     saved: "Saved.",
     invalidTime: "Enter a time like 09:00.",
     invalidZone: "Choose a time zone from the list.",
-    failedToday: "Today's automatic run failed. You can run it now with Process now.",
   },
   selector: {
     label: "Language",

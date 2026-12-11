@@ -117,6 +117,11 @@ describe("MailList", () => {
     expect(expectedTime("es-AR")).not.toBe(expectedTime("en-US"));
   });
 
+  test("a time zone Intl rejects (stored before validation) does not break the list", () => {
+    render(<MailList timeZone="Mars/Base" language="en" texts={en.mail} mails={oneMail} />);
+    expect(screen.getByText("Factura")).toBeDefined();
+  });
+
   test("with no emails it says so instead of showing an empty list", () => {
     render(<MailList mails={[]} timeZone="UTC" language="en" texts={en.mail} />);
     expect(screen.queryByRole("list")).toBeNull();

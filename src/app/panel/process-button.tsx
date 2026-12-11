@@ -1,6 +1,8 @@
 "use client";
 
 import { startTransition, useActionState, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 import type { ProcessingState } from "./actions";
 
 /**
@@ -26,25 +28,12 @@ export function ProcessButton({
   if (state?.status === "reconnect") return reconnectNotice;
 
   return (
-    <div className="flex flex-col items-center gap-2">
-      <button
-        type="button"
-        onClick={() => startTransition(processNow)}
-        disabled={processing}
-        className="rounded-full bg-black px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-800 disabled:opacity-60 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
-      >
+    <div className="flex flex-col items-start gap-2">
+      <Button variant="secondary" onClick={() => startTransition(processNow)} disabled={processing}>
         {processing ? processingText : text}
-      </button>
-      {state?.status === "ok" && (
-        <p role="status" className="max-w-md text-center text-sm text-zinc-600 dark:text-zinc-400">
-          {state.message}
-        </p>
-      )}
-      {state?.status === "error" && (
-        <p role="alert" className="text-sm text-red-600">
-          {state.message}
-        </p>
-      )}
+      </Button>
+      {state?.status === "ok" && <Notice tone="info">{state.message}</Notice>}
+      {state?.status === "error" && <Notice tone="error">{state.message}</Notice>}
     </div>
   );
 }

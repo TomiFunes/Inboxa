@@ -9,7 +9,7 @@ import { PanelHeader } from "./panel-header";
 export default function PanelLayout({ children }: LayoutProps<"/panel">) {
   return (
     <>
-      <Suspense fallback={<div className="h-14 border-b border-border" />}>
+      <Suspense fallback={<div className="h-24 border-b border-border sm:h-14" />}>
         <PanelHeaderSection />
       </Suspense>
       {children}

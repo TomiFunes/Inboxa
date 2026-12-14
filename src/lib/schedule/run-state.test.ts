@@ -64,6 +64,11 @@ describe("runState", () => {
     });
   });
 
+  test("an unknown status reads as no run yet", () => {
+    const weird = row({ status: "weird" as ScheduledRunRecord["status"] });
+    expect(runState(AFTERNOON, user, weird)).toEqual(runState(AFTERNOON, user, null));
+  });
+
   test("running", () => {
     expect(runState(at("2026-12-11T11:40:00Z"), user, row({ status: "running" }))).toEqual({
       kind: "running",

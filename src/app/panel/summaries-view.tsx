@@ -1,7 +1,7 @@
 import type { Language } from "@/lib/i18n/languages";
 import type { Texts } from "@/lib/i18n/texts";
 import type { SummaryContent, SummaryLine, StoredSummary } from "@/lib/summary/store";
-import { shortDate, lineText, sortedText } from "@/lib/summary/build-summary";
+import { shortDate, lineText, sortedParts } from "@/lib/summary/build-summary";
 
 type SummaryTexts = Pick<Texts, "summary" | "folders">;
 
@@ -77,7 +77,8 @@ function Sections({
   texts: SummaryTexts;
 }) {
   const t = texts.summary;
-  const sorted = sortedText(content, language);
+  // The email joins them with " · "; the panel's visual rules want commas.
+  const sorted = sortedParts(content, language).join(", ");
   const nothingUrgent =
     content.actionRequired.length === 0 && content.toReply.length === 0;
   return (

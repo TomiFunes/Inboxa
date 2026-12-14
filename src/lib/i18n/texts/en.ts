@@ -56,7 +56,7 @@ export const en = {
     later: (time: string) => `Inboxa will sort your inbox today from ${time}.`,
     soon: "Inboxa will sort your inbox in the next few minutes.",
     failed: "Today's automatic run failed. You can run it now with Process now.",
-    failedReconnect: "Today's automatic run couldn't access your Gmail.",
+    failedReconnect: "Today's automatic run couldn't access your Gmail. Reconnect it below, then use Process now.",
     nextTomorrow: (time: string) => `Next run: tomorrow from ${time}.`,
     invalid: "Check your work start time and time zone in Settings.",
     // The run's label on the morning track is the brand ("Inboxa"): not translated.

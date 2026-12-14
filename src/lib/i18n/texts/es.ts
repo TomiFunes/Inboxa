@@ -52,7 +52,7 @@ export const es = {
     later: (time: string) => `Inboxa va a ordenar tu bandeja hoy desde las ${time}.`,
     soon: "Inboxa va a ordenar tu bandeja en los próximos minutos.",
     failed: "La corrida automática de hoy falló. Podés hacerla ahora con Procesar ahora.",
-    failedReconnect: "La corrida automática de hoy no pudo acceder a tu Gmail.",
+    failedReconnect: "La corrida automática de hoy no pudo acceder a tu Gmail. Reconectalo abajo y después usá Procesar ahora.",
     nextTomorrow: (time: string) => `Próxima corrida: mañana desde las ${time}.`,
     invalid: "Revisá tu hora de entrada y tu zona horaria en Ajustes.",
     trackStart: "Tu jornada",

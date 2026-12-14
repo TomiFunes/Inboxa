@@ -30,6 +30,14 @@ describe("MorningTrack", () => {
     expect(container.querySelector('[data-mark="start"]')).not.toBeNull();
   });
 
+  test("a run at 00:00 keeps its dot inside the line", () => {
+    const { container } = render(
+      <MorningTrack runMinutes={0} startMinutes={10} state="done" startLabel="Your day" />,
+    );
+    const dot = container.querySelector('[data-mark="run"]') as HTMLElement;
+    expect(dot.getAttribute("style")).toContain("clamp(");
+  });
+
   test("marks now only when it is given", () => {
     const { container, rerender } = render(
       <MorningTrack runMinutes={510} startMinutes={540} state="done" startLabel="Your day" />,

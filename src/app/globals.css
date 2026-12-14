@@ -17,7 +17,7 @@
   --input: #848ea3; /* edge of a form field: 3:1 against the page and the card (WCAG 1.4.11) */
   --primary: #3a4bb5; /* blue hour */
   --primary-foreground: #ffffff;
-  --accent: #b7791a; /* dawn: only Inboxa's window on the morning track */
+  --dawn: #b7791a; /* dawn: only Inboxa's window on the morning track */
   --destructive: #b42318;
   --warning: #fbf0da;
   --warning-foreground: #6b4300;
@@ -36,7 +36,7 @@
     --input: #64729a;
     --primary: #9aabff;
     --primary-foreground: #10162a;
-    --accent: #f2be5c;
+    --dawn: #f2be5c;
     --destructive: #ff9b8f;
     --warning: #33270f;
     --warning-foreground: #f6d48b;
@@ -54,7 +54,7 @@
   --color-input: var(--input);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
-  --color-accent: var(--accent);
+  --color-dawn: var(--dawn);
   --color-destructive: var(--destructive);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);

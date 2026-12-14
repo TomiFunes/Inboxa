@@ -35,6 +35,12 @@ describe("SummariesView", () => {
     expect(screen.getByText(en.summary.noSummaries)).toBeDefined();
   });
 
+  test("the folder counts are separated by commas, not dots", () => {
+    const c = { ...content(), sorted: { notifications: 14, newsletters: 9 } };
+    render(<SummariesView summaries={[summary("r1", "2026-12-08", c)]} language="en" texts={en} />);
+    expect(screen.getByText("14 Notifications, 9 Newsletters & promotions")).toBeDefined();
+  });
+
   test("shows the latest one in full, with its sections and links", () => {
     render(
       <SummariesView

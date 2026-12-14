@@ -42,6 +42,8 @@ export class AiConfigurationError extends Error {
 export class FakeClassifier implements Classifier {
   readonly calls: AiMail[] = [];
   readonly languages: Language[] = [];
+  /** The folder keys each call received, in order. */
+  readonly folderKeys: string[][] = [];
 
   constructor(
     private readonly respond: (
@@ -49,8 +51,9 @@ export class FakeClassifier implements Classifier {
     ) => Classification | Promise<Classification>,
   ) {}
 
-  async classify(mail: AiMail, _folders: AiFolder[], language: Language) {
+  async classify(mail: AiMail, folders: AiFolder[], language: Language) {
     this.calls.push(mail);
+    this.folderKeys.push(folders.map((c) => c.key));
     this.languages.push(language);
     return this.respond(mail);
   }

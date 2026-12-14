@@ -7,9 +7,14 @@ export type StoredFolder = {
   key: FolderKey;
   /** Comes from DEFAULT_FOLDERS by key: not stored in the database. */
   description: string;
+  /** Off = the AI may still pick it, but Inboxa leaves those emails untouched. */
+  active: boolean;
   staysInInbox: boolean;
   externalId: string | null;
 };
+
+/** What the user can change about a folder in Settings. */
+export type FolderSetting = { key: FolderKey; active: boolean; staysInInbox: boolean };
 
 /** What is saved about a classified email. Without the body, on purpose. */
 export type ProcessedRecord = {
@@ -27,7 +32,7 @@ export type ProcessedRecord = {
 
 /** Where the orchestrator stores what it already did (the database, or memory in the tests). */
 export interface ProcessingStore {
-  /** Creates the missing default folders; returns the active ones, in order. */
+  /** Creates the missing default folders; returns all of them (active or not), in order. */
   ensureFolders(userId: string): Promise<StoredFolder[]>;
   saveExternalId(folderId: string, externalId: string): Promise<void>;
   /** Of `mailIds`, the ones already classified before. */
@@ -36,6 +41,10 @@ export interface ProcessingStore {
   protectedThreads(userId: string, threadIds: string[]): Promise<Set<string>>;
   /** Saves the email; if it was already saved, does nothing. */
   saveProcessed(userId: string, record: ProcessedRecord): Promise<void>;
+  /** The 7 folders' settings, in order; folders without a row yet get their defaults. Read-only. */
+  folderSettings(userId: string): Promise<FolderSetting[]>;
+  /** Saves the given settings, creating the folders that do not exist yet. */
+  saveFolderSettings(userId: string, settings: FolderSetting[]): Promise<void>;
 }
 
 export function descriptionOf(key: string): string {
@@ -61,6 +70,7 @@ export class InMemoryProcessingStore implements ProcessingStore {
           userId,
           key: definition.key,
           description: definition.description,
+          active: true,
           staysInInbox: definition.staysInInbox,
           position: definition.position,
           externalId: null,
@@ -70,13 +80,33 @@ export class InMemoryProcessingStore implements ProcessingStore {
     return this.folders
       .filter((c) => c.userId === userId)
       .sort((a, b) => a.position - b.position)
-      .map(({ id, key, description, staysInInbox, externalId }) => ({
+      .map(({ id, key, description, active, staysInInbox, externalId }) => ({
         id,
         key,
         description,
+        active,
         staysInInbox,
         externalId,
       }));
+  }
+
+  async folderSettings(userId: string) {
+    return DEFAULT_FOLDERS.map((definition) => {
+      const stored = this.folders.find((c) => c.userId === userId && c.key === definition.key);
+      return {
+        key: definition.key,
+        active: stored?.active ?? true,
+        staysInInbox: stored?.staysInInbox ?? definition.staysInInbox,
+      };
+    });
+  }
+
+  async saveFolderSettings(userId: string, settings: FolderSetting[]) {
+    await this.ensureFolders(userId);
+    for (const { key, active, staysInInbox } of settings) {
+      const folder = this.folders.find((c) => c.userId === userId && c.key === key);
+      if (folder) Object.assign(folder, { active, staysInInbox });
+    }
   }
 
   async saveExternalId(folderId: string, externalId: string) {

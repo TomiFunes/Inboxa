@@ -212,6 +212,45 @@ describe("processInbox", () => {
     expect(result.byFolder).toEqual({});
   });
 
+  describe("inactive folders", () => {
+    async function withNewslettersOff(mails: Mail[]) {
+      const ctx = setup(mails);
+      await ctx.store.saveFolderSettings(USER, [
+        { key: "newsletters", active: false, staysInInbox: false },
+      ]);
+      return ctx;
+    }
+
+    test("an email classified into an inactive folder is left untouched", async () => {
+      const { connector, store, deps } = await withNewslettersOff([mail("news1")]);
+      await processInbox(USER, "en", deps);
+      expect(connector.foldersOf("news1")).toEqual(["INBOX"]);
+      expect(store.records[0]).toMatchObject({ mailId: "news1", folderId: null, moved: false });
+    });
+
+    test("the AI still receives the 7 folders when one is off", async () => {
+      const { classifier, deps } = await withNewslettersOff([mail("news1")]);
+      await processInbox(USER, "en", deps);
+      expect(classifier.folderKeys[0]).toEqual([
+        "action_required",
+        "to_reply",
+        "fyi",
+        "admin",
+        "notifications",
+        "newsletters",
+        "personal",
+      ]);
+    });
+
+    test("labels are created only for active folders", async () => {
+      const { connector, deps } = await withNewslettersOff([]);
+      await processInbox(USER, "en", deps);
+      const names = connector.folders().map((c) => c.name);
+      expect(names).toHaveLength(6);
+      expect(names).not.toContain("Inboxa/Newsletters & promotions");
+    });
+  });
+
   test("a null folder does not touch Gmail and is saved as uncertain", async () => {
     const { connector, store, deps } = setup(
       [mail("odd")],

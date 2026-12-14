@@ -97,7 +97,10 @@ export async function processInbox(
       mail.from,
       personalSenders,
     );
-    const folder = folders.find((c) => c.key === classification.folder) ?? null;
+    // An inactive folder is offered to the AI (the request stays the same) but
+    // never applied: those emails are left untouched.
+    const folder =
+      folders.find((c) => c.key === classification.folder && c.active) ?? null;
     const action = decideAction(classification, folder, protectedThreads.has(mail.threadId));
     await applyAndSave(userId, mail, classification, folder, action, connector, store);
     return { classification, folder, action };
@@ -162,6 +165,11 @@ async function ensureLabels(
   const result: StoredFolder[] = [];
   // One by one: the provider can clash if two labels are created at once.
   for (const folder of folders) {
+    // Inactive folders keep their label as it is: Inboxa does not use it.
+    if (!folder.active) {
+      result.push(folder);
+      continue;
+    }
     const externalFolder = await connector.ensureFolder({
       id: folder.externalId,
       name: labelName(folder.key, language),

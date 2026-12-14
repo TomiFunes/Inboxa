@@ -57,6 +57,8 @@ function withoutSummaries(
     protectedThreads: (userId, threadIds) =>
       store.protectedThreads(userId, threadIds),
     saveProcessed: (userId, record) => store.saveProcessed(userId, record),
+    folderSettings: (userId) => store.folderSettings(userId),
+    saveFolderSettings: (userId, settings) => store.saveFolderSettings(userId, settings),
     alreadyProcessedIds: async (userId, mailIds) => {
       const [processed, inserted] = await Promise.all([
         store.alreadyProcessedIds(userId, mailIds),

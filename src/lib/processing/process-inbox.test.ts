@@ -228,6 +228,13 @@ describe("processInbox", () => {
       expect(store.records[0]).toMatchObject({ mailId: "news1", folderId: null, moved: false });
     });
 
+    test("an email in an inactive folder is neither uncertain nor in the summary", async () => {
+      const { deps } = await withNewslettersOff([mail("news1"), mail("fyi1")]);
+      const result = await processInbox(USER, "en", deps);
+      expect(result).toMatchObject({ processed: 2, uncertain: 0, moved: 1 });
+      expect(result.mails.map((m) => m.mailId)).toEqual(["fyi1"]);
+    });
+
     test("the AI still receives the 7 folders when one is off", async () => {
       const { classifier, deps } = await withNewslettersOff([mail("news1")]);
       await processInbox(USER, "en", deps);

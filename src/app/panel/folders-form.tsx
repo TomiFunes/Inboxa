@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import type { FolderSetting } from "@/lib/processing/store";
@@ -16,7 +16,12 @@ type FormTexts = {
   saved: string;
 };
 
-/** One row per folder with its two boxes. It receives the folder names already translated. */
+/**
+ * One row per folder with its two boxes. It receives the folder names already
+ * translated. Both boxes are controlled, and the form is submitted by hand:
+ * React 19 resets a form after its `action` finishes, which would make the
+ * boxes show values the user did not save.
+ */
 export function FoldersForm({
   action,
   settings,
@@ -29,14 +34,22 @@ export function FoldersForm({
   texts: FormTexts;
 }) {
   const [state, formAction, saving] = useActionState(action, { status: "idle" });
-  const [active, setActive] = useState(
-    () => new Map(settings.map((s) => [s.key, s.active])),
-  );
+  const [values, setValues] = useState(settings);
+  const update = (key: FolderSetting["key"], change: Partial<FolderSetting>) =>
+    setValues(values.map((v) => (v.key === key ? { ...v, ...change } : v)));
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    startTransition(() => formAction(form));
+  };
+
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form onSubmit={submit} className="flex flex-col gap-4">
       <ul className="divide-y divide-border border-y border-border">
-        {settings.map((s) => {
-          const on = active.get(s.key) ?? true;
+        {values.map((s) => {
+          const hintId = `${s.key}-inbox-hint`;
+          const offId = `${s.key}-off-note`;
           return (
             <li key={s.key}>
               <fieldset className="flex flex-col gap-2 py-3">
@@ -46,8 +59,8 @@ export function FoldersForm({
                     <input
                       type="checkbox"
                       name={`active:${s.key}`}
-                      checked={on}
-                      onChange={(e) => setActive(new Map(active).set(s.key, e.target.checked))}
+                      checked={s.active}
+                      onChange={(e) => update(s.key, { active: e.target.checked })}
                       className="size-4 accent-primary"
                     />
                     {texts.use}
@@ -57,21 +70,28 @@ export function FoldersForm({
                       <input
                         type="checkbox"
                         name={`inbox:${s.key}`}
-                        defaultChecked={s.staysInInbox}
-                        disabled={!on}
-                        aria-describedby={`${s.key}-inbox-hint`}
+                        checked={s.staysInInbox}
+                        onChange={(e) => update(s.key, { staysInInbox: e.target.checked })}
+                        disabled={!s.active}
+                        aria-describedby={s.active ? hintId : `${hintId} ${offId}`}
                         className="size-4 accent-primary"
                       />
                       {texts.keepInInbox}
                     </label>
-                    <span id={`${s.key}-inbox-hint`} className="text-muted-foreground">
+                    <span id={hintId} className="text-muted-foreground">
                       {texts.keepInInboxHint}
                     </span>
                   </span>
-                  {/* A disabled box is not posted: this keeps its saved value. */}
-                  {!on && s.staysInInbox && <input type="hidden" name={`inbox:${s.key}`} value="on" />}
+                  {/* A disabled box is not posted: this carries what the user picked. */}
+                  {!s.active && s.staysInInbox && (
+                    <input type="hidden" name={`inbox:${s.key}`} value="on" />
+                  )}
                 </div>
-                {!on && <p className="text-sm text-muted-foreground">{texts.offNote}</p>}
+                {!s.active && (
+                  <p id={offId} className="text-sm text-muted-foreground">
+                    {texts.offNote}
+                  </p>
+                )}
               </fieldset>
             </li>
           );

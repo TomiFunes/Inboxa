@@ -45,4 +45,30 @@ describe("GET /api/cron/run", () => {
     expect(await response.json()).toEqual(REPORT);
     expect(runScheduledNow).toHaveBeenCalledTimes(1);
   });
+
+  test("503 with a clear log when the database cannot be reached", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubEnv("CRON_SECRET", "s3cret");
+    vi.mocked(runScheduledNow).mockRejectedValue(
+      Object.assign(new Error("Authentication failed against database server"), {
+        name: "PrismaClientKnownRequestError",
+        code: "P1000",
+      }),
+    );
+    const response = await GET(request("Bearer s3cret"));
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: "database_unavailable" });
+    expect(log).toHaveBeenCalledWith(expect.stringContaining("[schedule] database unavailable (P1000)"));
+  });
+
+  test("500 with a log when the tick fails for another reason", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubEnv("CRON_SECRET", "s3cret");
+    const boom = new Error("boom");
+    vi.mocked(runScheduledNow).mockRejectedValue(boom);
+    const response = await GET(request("Bearer s3cret"));
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ error: "tick_failed" });
+    expect(log).toHaveBeenCalledWith("[schedule] tick failed", boom);
+  });
 });

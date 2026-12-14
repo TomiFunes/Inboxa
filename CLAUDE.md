@@ -58,6 +58,9 @@ emails, sorts them into folders and writes a summary.
   budget and records `done` / `failed` + kind. Store with a contract
   (`InMemoryScheduledRunStore` / `PrismaScheduledRunStore`); `create.ts` wires the real ones.
   Production: cron-job.org calls the route every 15 min (Vercel Hobby has no frequent cron).
+  If the database cannot be reached (`isDatabaseUnavailable` in `src/lib/db-errors.ts`, Prisma P1000–P1017), the
+  route answers 503 and logs `[schedule] database unavailable (<code>)` once, never the connection string.
+  Neon branches used every day (`production`, `dev`) must have no expiration.
   The panel reads a day's run with `runOn(userId, localDate)`; `runState` (pure) turns it into
   the Today page's sentence. `zones.ts` builds the time-zone options (`zoneOptions`,
   `matchZone`, `zoneChoice`): offsets in the labels, today's city names, UTC, and the stored

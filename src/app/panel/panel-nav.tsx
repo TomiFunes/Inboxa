@@ -4,19 +4,22 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-/** Today / Settings. The page on screen is marked for screen readers too (aria-current). */
+/** Today / History / Settings. The page on screen is marked for screen readers too (aria-current). */
 export function PanelNav({
   label,
   today,
+  history,
   settings,
 }: {
   label: string;
   today: string;
+  history: string;
   settings: string;
 }) {
   const pathname = usePathname();
   const links = [
     { href: "/panel", name: today },
+    { href: "/panel/history", name: history },
     { href: "/panel/settings", name: settings },
   ];
   return (

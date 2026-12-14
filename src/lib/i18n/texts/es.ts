@@ -25,7 +25,26 @@ export const es = {
   nav: {
     label: "Secciones",
     today: "Hoy",
+    history: "Historial",
     settings: "Ajustes",
+  },
+  history: {
+    title: "Historial",
+    description: "Cada mail que Inboxa ordenó en los últimos 30 días.",
+    filterLabel: "Carpeta",
+    allFolders: "Todas las carpetas",
+    noFolder: "Sin carpeta",
+    filter: "Filtrar",
+    showMore: "Ver más",
+    empty: "Todavía no hay nada. Después de la próxima corrida de Inboxa, acá aparece cada mail que ordenó.",
+    outcome: {
+      moved: "Lo sacó de la bandeja",
+      labeled: "Lo etiquetó y quedó en la bandeja",
+      untouched: "Quedó en la bandeja sin tocar",
+    },
+    confidence: { sure: "Seguro", unsure: "Dudoso" },
+    asks: (ask: string, deadline: string | null) => (deadline ? `Pide: ${ask} (para ${deadline})` : `Pide: ${ask}`),
+    openEmail: "Abrir el mail",
   },
   runStatus: {
     doneToday: (time: string) => `Inboxa ordenó tu bandeja hoy a las ${time}.`,

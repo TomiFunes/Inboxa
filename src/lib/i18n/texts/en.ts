@@ -2,6 +2,7 @@
 // so adding a key here forces translating it in es.ts (otherwise the build
 // fails). Texts with data are functions: TypeScript checks the parameters.
 
+import type { Outcome } from "@/lib/history/group";
 import type { FolderKey } from "@/lib/processing/folders";
 
 export const en = {
@@ -27,7 +28,27 @@ export const en = {
   nav: {
     label: "Sections",
     today: "Today",
+    history: "History",
     settings: "Settings",
+  },
+  // The History page: what Inboxa did with each email.
+  history: {
+    title: "History",
+    description: "Every email Inboxa handled in the last 30 days.",
+    filterLabel: "Folder",
+    allFolders: "All folders",
+    noFolder: "No folder",
+    filter: "Filter",
+    showMore: "Show more",
+    empty: "Nothing here yet. After Inboxa's next run, every email it handled shows up here.",
+    outcome: {
+      moved: "Moved out of the inbox",
+      labeled: "Labeled, stayed in the inbox",
+      untouched: "Left untouched in the inbox",
+    } satisfies Record<Outcome, string>,
+    confidence: { sure: "Sure", unsure: "Unsure" },
+    asks: (ask: string, deadline: string | null) => (deadline ? `Asks: ${ask} (by ${deadline})` : `Asks: ${ask}`),
+    openEmail: "Open email",
   },
   runStatus: {
     doneToday: (time: string) => `Inboxa sorted your inbox today at ${time}.`,

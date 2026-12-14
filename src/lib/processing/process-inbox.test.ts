@@ -277,6 +277,7 @@ describe("processInbox", () => {
       sender: "x",
       subject: "x",
       receivedAt: hoursAgo(100),
+      link: "https://mail.test/old",
     });
 
     const result = await processInbox(USER, "en", deps);
@@ -299,6 +300,7 @@ describe("processInbox", () => {
       sender: "x",
       subject: "x",
       receivedAt: hoursAgo(100),
+      link: "https://mail.test/old",
     });
 
     await processInbox(USER, "en", deps);
@@ -439,6 +441,12 @@ describe("processInbox", () => {
       fyi: 1,
     });
     expect(result).toMatchObject({ processed: 4, moved: 3, uncertain: 0 });
+  });
+
+  test("the saved record keeps the email's link", async () => {
+    const { store, deps } = setup([mail("news1")]);
+    await processInbox(USER, "en", deps);
+    expect(store.records[0].link).toBe("https://mail.test/h-news1");
   });
 
   test("saves sender, subject, date and what it asks, without the body", async () => {

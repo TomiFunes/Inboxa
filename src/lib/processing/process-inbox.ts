@@ -252,6 +252,7 @@ async function applyAndSave(
     sender: mail.from,
     subject: mail.subject,
     receivedAt: mail.date,
+    link: mail.link,
   });
 }
 

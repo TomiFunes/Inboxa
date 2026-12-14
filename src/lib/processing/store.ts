@@ -28,6 +28,8 @@ export type ProcessedRecord = {
   sender: string;
   subject: string;
   receivedAt: Date;
+  /** Where to open the email at the provider (built by the connector). */
+  link: string;
 };
 
 /** Where the orchestrator stores what it already did (the database, or memory in the tests). */

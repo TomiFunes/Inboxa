@@ -25,6 +25,7 @@ const record = (
   sender: "Ana <ana@empresa.com>",
   subject: `Asunto ${mailId}`,
   receivedAt: new Date("2026-12-07T08:00:00Z"),
+  link: `https://mail.test/${threadId}`,
 });
 
 export function processingStoreContract(name: string, create: CreateProcessingStore) {

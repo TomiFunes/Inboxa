@@ -82,6 +82,18 @@ export const es = {
     configError: "La IA no está configurada. Revisá la configuración del servidor.",
     genericError: "No se pudo procesar. Probá de nuevo en unos minutos.",
   },
+  folderSettings: {
+    title: "Carpetas",
+    description: "Elegí qué carpetas usa Inboxa. Inboxa solo saca un mail de tu bandeja cuando está seguro.",
+    use: "Usar esta carpeta",
+    keepInInbox: "Dejar en la bandeja",
+    keepInInboxHint: "Se etiqueta, pero no se mueve",
+    offNote: "Los mails que la IA ponga acá quedan sin tocar.",
+    save: "Guardar",
+    saving: "Guardando…",
+    saved: "Guardado.",
+    error: "No se pudo guardar. Probá de nuevo.",
+  },
   folders: {
     action_required: "Requiere acción",
     to_reply: "Por responder",

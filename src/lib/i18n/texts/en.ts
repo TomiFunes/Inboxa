@@ -88,6 +88,19 @@ export const en = {
     genericError: "Couldn't process right now. Try again in a few minutes.",
   },
   // Folder names (and of the "Inboxa/…" labels in Gmail).
+  // Settings → Folders: which folders Inboxa uses and which keep emails in the inbox.
+  folderSettings: {
+    title: "Folders",
+    description: "Choose which folders Inboxa uses. Inboxa only takes an email out of your inbox when it is sure.",
+    use: "Use this folder",
+    keepInInbox: "Keep in the inbox",
+    keepInInboxHint: "Labeled, but not moved",
+    offNote: "Emails the AI puts here are left untouched.",
+    save: "Save",
+    saving: "Saving…",
+    saved: "Saved.",
+    error: "Couldn't save. Try again.",
+  },
   folders: {
     action_required: "Action required",
     to_reply: "To reply",

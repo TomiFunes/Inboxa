@@ -68,10 +68,19 @@ emails, sorts them into folders and writes a summary.
 - UI (Phase 5a, see `docs/superpowers/specs/2026-12-11-panel-redesign-design.md`): semantic color
   tokens in `src/app/globals.css` (light and dark; dark follows the OS), one type family (Schibsted
   Grotesk), primitives in `src/components/ui/` (`Button` / `buttonVariants`, `Input`, `Select`,
-  `Notice`). The panel has two pages: `/panel` (Today: run status, summaries, inbox) and
-  `/panel/settings`. `src/app/panel/layout.tsx` draws the header; it is NOT an auth check: every
-  page calls `verifySession()`. Visual rules: no ALL-CAPS eyebrow labels, no " · " meta strings,
-  the dawn accent only marks Inboxa's window on the morning track.
+  `Notice`). The panel has three pages: `/panel` (Today: run status, summaries, inbox),
+  `/panel/history` (Phase 5b: what Inboxa did with each email, last 30 days) and
+  `/panel/settings` (schedule, folders, personal senders). `src/app/panel/layout.tsx` draws the
+  header; it is NOT an auth check: every page calls `verifySession()`. Visual rules: no ALL-CAPS
+  eyebrow labels, no " · " meta strings in the panel (the summary email keeps them), the `dawn`
+  color only marks Inboxa's window on the morning track.
+- `src/lib/history/`: `queries.ts` (`historyPage`, Prisma, scoped to the user, cursor = the last
+  id, uuid v7) and `group.ts` (pure: filter, outcome, local days). `ProcessedMail.link` is the
+  provider's address of the email (null before Phase 5b).
+- Folder settings: `Folder.active` and `staysInInbox`, edited in Settings
+  (`folderSettings` / `saveFolderSettings` in the processing store). The AI ALWAYS gets the 7
+  folders (the request to Claude never changes); an email classified into an inactive folder is
+  left untouched (no label, not moved, saved without a folder), and inactive folders get no label.
 
 ## Languages (English by default, Spanish optional)
 - All visible text comes from `src/lib/i18n/texts/`: `en.ts` is the source of truth and `es.ts`

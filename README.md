@@ -12,6 +12,9 @@ anything uncertain stays in the inbox.
 > Work in progress. This is a portfolio project built step by step, one pull request per
 > feature.
 
+**Try it without an account:** the [demo](https://inboxa-six.vercel.app/demo) shows the panel
+with sample data (Today, History and Settings). Nothing is saved.
+
 ## Status
 
 | Phase | What | State |
@@ -24,6 +27,7 @@ anything uncertain stays in the inbox.
 | 4 | Scheduled processing before each user's start time | ✅ |
 | 5a | Panel redesign: Today (automatic-run status, summaries) and Settings | ✅ |
 | 5b | Per-email history and folder settings | ✅ |
+| — | Public demo with sample data | ✅ |
 | 6 | Multi-company, Outlook, billing | ⏳ |
 
 ## Architecture
@@ -82,6 +86,10 @@ outside `src/lib/auth/`, or the Anthropic SDK outside `src/lib/ai/`, fails the l
 - **Translations checked by TypeScript.** `en.ts` is the source of truth and `es.ts` must
   satisfy its type, so a missing translation fails the build. An ESLint rule
   (`react/jsx-no-literals`) blocks bare text written directly into the JSX.
+- **A demo that touches no data.** Google lets an unverified app with the `gmail.modify`
+  scope sign in only its test users, so `/demo` shows the real panel views with sample data
+  and actions that save nothing. An ESLint rule keeps auth, the database and the mail
+  connector out of the demo's code.
 - **Tests without network.** The core is tested with an in-memory connector
   (`InMemoryConnector`); the Gmail connector with an injected fake `fetch`. Integration
   tests run against a real database.

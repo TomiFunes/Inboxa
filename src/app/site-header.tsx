@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { LanguageSwitch } from "./language-switch";
+import { ThemeSwitch } from "./theme-switch";
 
-/** Header of the public pages (home, login): the brand and the language. */
+/** Header of the public pages (home, login): the brand, the theme and the language. */
 export function SiteHeader() {
   return (
     <header>
@@ -12,7 +13,10 @@ export function SiteHeader() {
         </Link>
         {/* Reads the cookie: Suspense keeps the rest of the page static. */}
         <Suspense fallback={null}>
-          <LanguageSwitch />
+          <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+            <ThemeSwitch />
+            <LanguageSwitch />
+          </div>
         </Suspense>
       </div>
     </header>

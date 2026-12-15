@@ -23,7 +23,7 @@ beforeEach(() => {
 describe("PanelHeader", () => {
   test("links Today and Settings and marks the current page", () => {
     pathname.mockReturnValue("/panel/settings");
-    render(<PanelHeader texts={en} languageSelector={null} />);
+    render(<PanelHeader texts={en} controls={null} />);
     const nav = screen.getByRole("navigation", { name: en.nav.label });
     const today = within(nav).getByRole("link", { name: en.nav.today });
     const settings = within(nav).getByRole("link", { name: en.nav.settings });
@@ -34,7 +34,7 @@ describe("PanelHeader", () => {
   });
 
   test("the sections are Today, History and Settings, in that order", () => {
-    render(<PanelHeader texts={en} languageSelector={null} />);
+    render(<PanelHeader texts={en} controls={null} />);
     const nav = screen.getByRole("navigation", { name: en.nav.label });
     const links = within(nav).getAllByRole("link");
     expect(links.map((l) => l.textContent)).toEqual([en.nav.today, en.nav.history, en.nav.settings]);
@@ -42,20 +42,20 @@ describe("PanelHeader", () => {
   });
 
   test("in Spanish", () => {
-    render(<PanelHeader texts={textsFor("es")} languageSelector={null} />);
+    render(<PanelHeader texts={textsFor("es")} controls={null} />);
     const nav = screen.getByRole("navigation", { name: "Secciones" });
     expect(within(nav).getByRole("link", { name: "Hoy" }).getAttribute("aria-current")).toBe("page");
     expect(within(nav).getByRole("link", { name: "Ajustes" })).toBeDefined();
   });
 
   test("shows the language selector it is given", () => {
-    render(<PanelHeader texts={en} languageSelector={<p>selector</p>} />);
+    render(<PanelHeader texts={en} controls={<p>selector</p>} />);
     expect(screen.getByText("selector")).toBeDefined();
   });
 
   test("signing out deletes the session and goes back to /login", async () => {
     signOut.mockResolvedValue({ data: { success: true } });
-    render(<PanelHeader texts={en} languageSelector={null} />);
+    render(<PanelHeader texts={en} controls={null} />);
 
     fireEvent.click(screen.getByRole("button", { name: en.panel.signOut }));
 

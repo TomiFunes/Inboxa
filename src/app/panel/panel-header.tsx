@@ -5,15 +5,16 @@ import { PanelNav } from "./panel-nav";
 import { SignOutButton } from "./sign-out-button";
 
 /**
- * The panel's top bar: brand, Today / Settings, language and sign out. The
- * language selector comes built from the layout, so this view stays testable.
+ * The panel's top bar: brand, Today / History / Settings, theme, language and
+ * sign out. The theme and language selectors come built from the layout, so
+ * this view stays testable.
  */
 export function PanelHeader({
   texts,
-  languageSelector,
+  controls,
 }: {
   texts: Pick<Texts, "nav" | "panel">;
-  languageSelector: ReactNode;
+  controls: ReactNode;
 }) {
   return (
     <header className="border-b border-border">
@@ -26,7 +27,7 @@ export function PanelHeader({
           settings={texts.nav.settings}
         />
         <div className="ml-auto flex items-center gap-2">
-          {languageSelector}
+          {controls}
           <SignOutButton text={texts.panel.signOut} signingOutText={texts.panel.signingOut} />
         </div>
       </div>

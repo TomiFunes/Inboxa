@@ -144,6 +144,10 @@ export const es = {
     invalidTime: "Escribí una hora como 09:00.",
     invalidZone: "Elegí una zona horaria de la lista.",
   },
+  theme: {
+    label: "Tema",
+    names: { system: "Automático", light: "Claro", dark: "Oscuro" },
+  },
   selector: {
     label: "Idioma",
     names: { en: "English", es: "Español" },

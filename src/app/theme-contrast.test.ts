@@ -29,6 +29,11 @@ describe("theme switch", () => {
     expect(css).not.toContain("prefers-color-scheme");
   });
 
+  test("the theme button's moon shows while light and its sun while dark", () => {
+    expect(css).toMatch(/\.theme-moon\s*\{\s*color:\s*light-dark\(currentColor,\s*transparent\);/);
+    expect(css).toMatch(/\.theme-sun\s*\{\s*color:\s*light-dark\(transparent,\s*currentColor\);/);
+  });
+
   test("data-theme forces one side; without it the operating system decides", () => {
     expect(root).toMatch(/color-scheme:\s*light dark/);
     expect(css).toMatch(/\[data-theme="light"\]\s*\{\s*color-scheme:\s*light;/);

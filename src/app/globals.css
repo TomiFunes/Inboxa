@@ -35,6 +35,16 @@
   color-scheme: dark;
 }
 
+/* The theme button (src/app/theme-toggle.tsx): both icons are drawn on top of each
+   other and color-scheme picks which one has a color (a moon while light, a sun while
+   dark). No JavaScript, so the right icon is there on first paint. */
+.theme-moon {
+  color: light-dark(currentColor, transparent);
+}
+.theme-sun {
+  color: light-dark(transparent, currentColor);
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

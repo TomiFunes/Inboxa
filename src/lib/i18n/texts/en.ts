@@ -158,6 +158,12 @@ export const en = {
     label: "Theme",
     names: { system: "Automatic", light: "Light", dark: "Dark" } satisfies Record<Theme, string>,
   },
+  demo: {
+    banner: "You're viewing a demo with sample data.",
+    exit: "Exit demo",
+    cta: "See the demo",
+    notSaved: "Nothing is saved in the demo.",
+  },
   selector: {
     label: "Language",
     // Each language is named in its own language: not translated.

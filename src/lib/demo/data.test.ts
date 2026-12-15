@@ -88,7 +88,7 @@ describe("demo data", () => {
       en.map(({ id, folder, moved, confidence }) => ({ id, folder, moved, confidence })),
     );
     expect(es.map((e) => e.subject)).not.toEqual(en.map((e) => e.subject));
-    expect(demoUser("en").name).toBe(demoUser("es").name);
+    expect(demoUser().name).toBe("Alex Moreno");
   });
 
   test("every address is example.com and every folder key is real", () => {

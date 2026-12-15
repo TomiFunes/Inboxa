@@ -148,6 +148,12 @@ export const es = {
     label: "Tema",
     names: { system: "Automático", light: "Claro", dark: "Oscuro" },
   },
+  demo: {
+    banner: "Estás viendo una demo con datos de ejemplo.",
+    exit: "Salir de la demo",
+    cta: "Ver la demo",
+    notSaved: "En la demo no se guarda nada.",
+  },
   selector: {
     label: "Idioma",
     names: { en: "English", es: "Español" },

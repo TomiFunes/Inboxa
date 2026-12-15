@@ -120,7 +120,7 @@ export function demoNow(real: Date): Date {
   return new Date(`${localDate(real, DEMO_TIME_ZONE)}T10:00:00${OFFSET}`);
 }
 
-export function demoUser(_language: Language): { name: string } {
+export function demoUser(): { name: string } {
   return { name: "Alex Moreno" };
 }
 

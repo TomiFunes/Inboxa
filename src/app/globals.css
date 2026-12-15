@@ -4,44 +4,35 @@
  * "First light" palette: the hour before work, when Inboxa does its job.
  * See docs/superpowers/specs/2026-12-11-panel-redesign-design.md.
  * The names are semantic and the same ones shadcn/ui components use, so a
- * component added later fits. Dark mode follows the operating system.
+ * component added later fits. Each color is `light-dark(light, dark)`:
+ * `color-scheme` picks the side (the OS, or the theme chosen in the header).
  */
 :root {
   color-scheme: light dark;
-  --background: #f6f7fb; /* paper */
-  --foreground: #1d2433; /* ink */
-  --muted-foreground: #5e6a82;
-  --card: #ffffff; /* the summary sheet, inputs */
-  --muted: #e9ecf4;
-  --border: #dce1ec; /* dividers: decoration, so they may stay faint */
-  --input: #848ea3; /* edge of a form field: 3:1 against the page and the card (WCAG 1.4.11) */
-  --primary: #3a4bb5; /* blue hour */
-  --primary-foreground: #ffffff;
-  --dawn: #b7791a; /* dawn: only Inboxa's window on the morning track */
-  --destructive: #b42318;
-  --warning: #fbf0da;
-  --warning-foreground: #6b4300;
-  --success: #2f7a4b;
+  --background: light-dark(#f6f7fb, #10162a); /* paper */
+  --foreground: light-dark(#1d2433, #e4e8f3); /* ink */
+  --muted-foreground: light-dark(#5e6a82, #9aa5bd);
+  --card: light-dark(#ffffff, #161e36); /* the summary sheet, inputs */
+  --muted: light-dark(#e9ecf4, #1c2540);
+  --border: light-dark(#dce1ec, #2a3452); /* dividers: decoration, so they may stay faint */
+  --input: light-dark(#848ea3, #64729a); /* edge of a form field: 3:1 against the page and the card (WCAG 1.4.11) */
+  --primary: light-dark(#3a4bb5, #9aabff); /* blue hour */
+  --primary-foreground: light-dark(#ffffff, #10162a);
+  --dawn: light-dark(#b7791a, #f2be5c); /* dawn: only Inboxa's window on the morning track */
+  --destructive: light-dark(#b42318, #ff9b8f);
+  --warning: light-dark(#fbf0da, #33270f);
+  --warning-foreground: light-dark(#6b4300, #f6d48b);
+  --success: light-dark(#2f7a4b, #7fd1a0);
   --ring: var(--primary);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #10162a; /* before dawn */
-    --foreground: #e4e8f3;
-    --muted-foreground: #9aa5bd;
-    --card: #161e36;
-    --muted: #1c2540;
-    --border: #2a3452;
-    --input: #64729a;
-    --primary: #9aabff;
-    --primary-foreground: #10162a;
-    --dawn: #f2be5c;
-    --destructive: #ff9b8f;
-    --warning: #33270f;
-    --warning-foreground: #f6d48b;
-    --success: #7fd1a0;
-  }
+/* A theme forced on this device (see src/lib/theme.ts); without it, the OS decides. */
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 @theme inline {

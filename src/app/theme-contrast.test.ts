@@ -4,17 +4,37 @@ import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 
 const css = readFileSync("src/app/globals.css", "utf8");
-const blocks = [...css.matchAll(/:root\s*\{([^}]*)\}/g)].map((m) => m[1]);
+const root = /:root\s*\{([^}]*)\}/.exec(css)![1];
 
-function tokens(block: string): Record<string, string> {
-  return Object.fromEntries(
-    [...block.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})/g)].map((m) => [m[1], m[2]]),
-  );
+const HEX = "#[0-9a-fA-F]{6}";
+/** `--x: light-dark(#light, #dark)` gives both sides; `--x: #hex` is the same in both themes. */
+function tokens(side: 0 | 1): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const m of root.matchAll(new RegExp(`--([\\w-]+):\\s*light-dark\\((${HEX}),\\s*(${HEX})\\)`, "g"))) {
+    result[m[1]] = m[2 + side];
+  }
+  for (const m of root.matchAll(new RegExp(`--([\\w-]+):\\s*(${HEX})`, "g"))) {
+    result[m[1]] ??= m[2];
+  }
+  return result;
 }
 
-const light = tokens(blocks[0]);
-// Dark overrides the light values it redefines.
-const dark = { ...light, ...tokens(blocks[1]) };
+const light = tokens(0);
+const dark = tokens(1);
+
+describe("theme switch", () => {
+  test("each color is written once, with its dark side, and no media query copies them", () => {
+    expect(light.background).toBe("#f6f7fb");
+    expect(dark.background).toBe("#10162a");
+    expect(css).not.toContain("prefers-color-scheme");
+  });
+
+  test("data-theme forces one side; without it the operating system decides", () => {
+    expect(root).toMatch(/color-scheme:\s*light dark/);
+    expect(css).toMatch(/\[data-theme="light"\]\s*\{\s*color-scheme:\s*light;/);
+    expect(css).toMatch(/\[data-theme="dark"\]\s*\{\s*color-scheme:\s*dark;/);
+  });
+});
 
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => {

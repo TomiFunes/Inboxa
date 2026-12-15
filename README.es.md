@@ -6,11 +6,11 @@
 
 Inboxa es un asistente de correo con IA para empresas. Antes de la hora de entrada de cada
 persona, lee sus mails nuevos, los ordena en carpetas y escribe un resumen corto de lo que
-necesita atención hoy. Diseño previsto (Fase 3): solo mueve los mails que clasificó con confianza
-alta; lo dudoso queda en la bandeja de entrada.
+necesita atención hoy. Solo mueve los mails que clasificó con confianza alta; lo dudoso queda en
+la bandeja de entrada.
 
-> En construcción. Es un proyecto de portfolio hecho paso a paso, con un pull request por
-> funcionalidad.
+> Un proyecto de portfolio, hecho paso a paso con un pull request por funcionalidad. Las fases 0
+> a 5 están terminadas y funcionando en producción; la Fase 6 es el próximo paso planeado.
 
 **Probalo sin cuenta:** la [demo](https://inboxa-six.vercel.app/demo) muestra el panel con
 datos de ejemplo (Hoy, Historial y Ajustes). No se guarda nada.
@@ -28,7 +28,13 @@ datos de ejemplo (Hoy, Historial y Ajustes). No se guarda nada.
 | 5a | Rediseño del panel: Hoy (estado de la corrida automática, resúmenes) y Ajustes | ✅ |
 | 5b | Historial por mail y configuración de carpetas | ✅ |
 | — | Demo pública con datos de ejemplo | ✅ |
-| 6 | Varias empresas, Outlook y facturación | ⏳ |
+| 6 | Varias empresas, Outlook y facturación | Próximos pasos |
+
+**Próximos pasos (Fase 6).** Empresas con un administrador que invita a su equipo, un
+`OutlookConnector` detrás de la misma interfaz `MailConnector`, facturación y la verificación de
+Google del permiso `gmail.modify` para que cualquiera pueda conectar su Gmail. Además, cosas más
+chicas: que el historial de un día no se parta cerca de medianoche, poder volver después de "Ver
+más" y proteger los hilos guardados mientras su carpeta estaba apagada.
 
 ## Arquitectura
 

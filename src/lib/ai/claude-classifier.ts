@@ -10,12 +10,6 @@ import {
 } from "./classifier";
 import { instructions, mailAsText } from "./instructions";
 import type { AiMail } from "./prepare-mail";
-import {
-  WIRE_CONFIDENCES,
-  fromWireConfidence,
-  fromWireFolderKey,
-  toWireFolderKey,
-} from "./wire";
 
 /** Tokens used, split by how they are billed. */
 export type TokenUsage = {
@@ -56,18 +50,15 @@ export class ClaudeClassifier implements Classifier {
     folders: AiFolder[],
     language: Language,
   ): Promise<Classification> {
-    // Claude sees the folders with their wire keys (see wire.ts).
-    const wireFolders = folders.map((c) => ({ ...c, key: toWireFolderKey(c.key) }));
-    const wireKeys = wireFolders.map((c) => c.key);
+    const keys = folders.map((c) => c.key);
     // The enum is built from this call's folders: that way the API can only
-    // return keys that exist.
-    // The schema keys are strings on purpose: they are part of what Claude
-    // sees, so renaming the code must not rename them.
+    // return keys that exist. The schema is part of what Claude sees: changing
+    // it changes the request (see test/golden/claude-request.test.ts).
     const schema = z.object({
-      "carpeta": z.enum(wireKeys as [string, ...string[]]),
-      "confianza": z.enum(WIRE_CONFIDENCES),
-      "quePide": z.string(),
-      "plazo": z.string().nullable(),
+      folder: z.enum(keys as [string, ...string[]]),
+      confidence: z.enum(["high", "medium", "low"]),
+      ask: z.string(),
+      deadline: z.string().nullable(),
     });
 
     let response;
@@ -78,7 +69,7 @@ export class ClaudeClassifier implements Classifier {
         system: [
           {
             type: "text",
-            text: instructions(wireFolders, language),
+            text: instructions(folders, language),
             // The instructions are the same for every email: with the cache,
             // from the second email on they are billed at a fraction of the price.
             cache_control: { type: "ephemeral" },
@@ -122,12 +113,12 @@ export class ClaudeClassifier implements Classifier {
       return { ...UNCERTAIN };
     }
     const output = response.parsed_output;
-    if (!output || !wireKeys.includes(output["carpeta"])) return { ...UNCERTAIN };
+    if (!output || !keys.includes(output.folder)) return { ...UNCERTAIN };
     return {
-      folder: fromWireFolderKey(output["carpeta"]),
-      confidence: fromWireConfidence(output["confianza"]),
-      ask: output["quePide"],
-      deadline: output["plazo"],
+      folder: output.folder,
+      confidence: output.confidence,
+      ask: output.ask,
+      deadline: output.deadline,
     };
   }
 }

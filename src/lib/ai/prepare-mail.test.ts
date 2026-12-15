@@ -44,17 +44,17 @@ describe("prepareMail", () => {
 
   test("cuts at 4000 characters and marks it", () => {
     expect(MAX_BODY_LENGTH).toBe(4000);
-    expect(body("a".repeat(5000))).toBe(`${"a".repeat(4000)}\n[…recortado]`);
+    expect(body("a".repeat(5000))).toBe(`${"a".repeat(4000)}\n[…truncated]`);
   });
 
   test("a body of exactly 4000 characters is not marked", () => {
     expect(body("a".repeat(4000))).toBe("a".repeat(4000));
   });
 
-  test("an email with no useful text becomes '(sin texto)'", () => {
-    expect(body("")).toBe("(sin texto)");
-    expect(body("> solo cita")).toBe("(sin texto)");
-    expect(body("-- \nAna")).toBe("(sin texto)");
+  test("an email with no useful text becomes '(no text)'", () => {
+    expect(body("")).toBe("(no text)");
+    expect(body("> solo cita")).toBe("(no text)");
+    expect(body("-- \nAna")).toBe("(no text)");
   });
 
   test("keeps from, subject and date", () => {

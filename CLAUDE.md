@@ -38,8 +38,11 @@ emails, sorts them into folders and writes a summary.
 - AI in `src/lib/ai/`: the only place that imports `@anthropic-ai/sdk` (checked by ESLint). The model comes from
   `CLAUDE_CLASSIFICATION_MODEL` (never a model ID in the code); the SDK reads `ANTHROPIC_API_KEY`.
   The fixed instructions go in `system`, cached: never put email data in them.
-  Folder keys and confidence are English in the app (`action_required`, `high`...); Claude sees the
-  Spanish vocabulary of the prompt, translated at the edge by `src/lib/ai/wire.ts`.
+  The prompt (`instructions.ts`, the folder descriptions in `DEFAULT_FOLDERS`, the labels in
+  `mailAsText` and `prepare-mail.ts`) is in English, with the same folder keys and confidence values
+  the app uses (`action_required`, `high`...). `ask` and `deadline` come back in the profile language
+  (`User.language`). The prompt only changes after an evaluation (`npm run eval:classification`,
+  before and after); then the request to Claude is pinned again by `test/golden/claude-request.test.ts`.
 - `src/lib/processing/`: `processInbox(userId, language, deps)` runs everything with injected
   dependencies; `create.ts` builds the real ones. An email body is never stored in the database
   (see `docs/privacy.md`). `ensureFolders` refuses folder keys from before the English rename:
@@ -105,10 +108,8 @@ emails, sorts them into folders and writes a summary.
 ## Deliberately not English
 - The database: tables and columns keep their Spanish names through `@map` / `@@map`
   (renaming them would be a schema migration for no gain).
-- The classifier prompt and what feeds it: `src/lib/ai/instructions.ts`, the folder descriptions in
-  `DEFAULT_FOLDERS`, the markers in `prepare-mail.ts` and `src/lib/ai/wire.ts`. The prompt only
-  changes after an evaluation; until then the request to Claude stays byte for byte the same
-  (checked by `test/golden/claude-request.test.ts`).
+- The patterns `prepare-mail.ts` uses to cut quoted replies match Spanish and English email
+  clients ("El lun, … escribió:", "-----Mensaje original-----"): they read emails, they are not prompt.
 - The legacy summary reader in `src/lib/summary/stored-content.ts`: summaries saved before the
   rename keep their Spanish JSON shape.
 

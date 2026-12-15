@@ -58,7 +58,7 @@ describe("buildEvalFile", () => {
       "newsletters",
       "personal",
     ]);
-    expect(evalFile.folders[3].description).toContain("facturas");
+    expect(evalFile.folders[3].description).toContain("invoices");
     expect(evalFile.mails).toEqual([
       {
         id: "a",

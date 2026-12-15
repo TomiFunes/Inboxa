@@ -9,8 +9,8 @@ export type AiMail = { from: string; subject: string; date: Date; body: string }
  */
 export const MAX_BODY_LENGTH = 4000;
 
-const NO_TEXT = "(sin texto)";
-const TRUNCATED_MARK = "\n[…recortado]";
+const NO_TEXT = "(no text)";
+const TRUNCATED_MARK = "\n[…truncated]";
 
 /**
  * Lines where the quoted previous message or the signature starts: from there on,

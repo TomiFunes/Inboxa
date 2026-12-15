@@ -48,6 +48,10 @@ describe("ConnectGmail", () => {
     render(<ConnectGmail reason="reconnect" texts={en} />);
     expect(screen.getByRole("alert").textContent).toBe(en.mail.reconnectNotice);
     expect(screen.getByRole("button", { name: en.mail.reconnectGmail })).toBeDefined();
+    // Why it happens: in Google's testing mode the access lasts 7 days.
+    expect(
+      screen.getByText("While Inboxa is in Google's testing mode, Gmail access expires after 7 days."),
+    ).toBeDefined();
   });
 
   test("makes clear that Inboxa never sends or deletes", () => {
@@ -59,6 +63,7 @@ describe("ConnectGmail", () => {
     render(<ConnectGmail reason="reconnect" texts={es} />);
     expect(screen.getByRole("alert").textContent).toMatch(/Perdimos el acceso/);
     expect(screen.getByRole("button", { name: "Volver a conectar Gmail" })).toBeDefined();
+    expect(screen.getByText(/vence a los 7 días/)).toBeDefined();
   });
 });
 

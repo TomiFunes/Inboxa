@@ -123,6 +123,7 @@ function Row({ entry, texts }: { entry: HistoryEntry; texts: HistoryTexts }) {
             href={entry.link}
             target="_blank"
             rel="noreferrer"
+            aria-label={t.openEmailLabel(entry.subject)}
             className="text-primary underline-offset-4 hover:underline"
           >
             {t.openEmail}

@@ -43,6 +43,7 @@ export function ConnectGmail({
         redirecting={login.redirecting}
         couldNotConnect={login.couldNotConnect}
       />
+      {reason === "reconnect" && <p className="text-sm text-muted-foreground">{mail.reconnectWhy}</p>}
       <p className="text-sm text-muted-foreground">{mail.permissions}</p>
     </section>
   );

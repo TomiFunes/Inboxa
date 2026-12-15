@@ -28,6 +28,11 @@ export class InMemoryConnector implements MailConnector {
     }));
   }
 
+  /** A new email arrives in the inbox (for tests that run more than once). */
+  receive(mail: Omit<Mail, "link"> & { link?: string }) {
+    this.mails.push({ ...mail, link: mail.link ?? `https://mail.test/${mail.threadId}`, folders: [...mail.folders] });
+  }
+
   async listMailsSince(since: Date, { limit, includeArchived = false }: ListOptions = {}) {
     const result = this.mails
       .filter(

@@ -46,6 +46,7 @@ export const es = {
     confidence: { sure: "Seguro", unsure: "Dudoso" },
     asks: (ask: string, deadline: string | null) => (deadline ? `Pide: ${ask} (para ${deadline})` : `Pide: ${ask}`),
     openEmail: "Abrir el mail",
+    openEmailLabel: (subject: string) => `Abrir el mail "${subject}" (se abre en otra pestaña)`,
   },
   runStatus: {
     doneToday: (time: string) => `Inboxa ordenó tu bandeja hoy a las ${time}.`,
@@ -61,6 +62,7 @@ export const es = {
   mail: {
     connectNotice: "Conectá tu Gmail para que Inboxa pueda ordenar tu correo cada mañana.",
     reconnectNotice: "Perdimos el acceso a tu Gmail. Volvé a conectarlo para seguir.",
+    reconnectWhy: "Mientras Inboxa esté en el modo de prueba de Google, el acceso a Gmail vence a los 7 días.",
     errorNotice: "No se completó la conexión con Gmail. Probá de nuevo.",
     connectGmail: "Conectar Gmail",
     reconnectGmail: "Volver a conectar Gmail",

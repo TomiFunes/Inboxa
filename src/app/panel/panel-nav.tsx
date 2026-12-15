@@ -6,11 +6,13 @@ import { cn } from "@/lib/utils";
 
 /** Today / History / Settings. The page on screen is marked for screen readers too (aria-current). */
 export function PanelNav({
+  basePath = "/panel",
   label,
   today,
   history,
   settings,
 }: {
+  basePath?: string;
   label: string;
   today: string;
   history: string;
@@ -18,9 +20,9 @@ export function PanelNav({
 }) {
   const pathname = usePathname();
   const links = [
-    { href: "/panel", name: today },
-    { href: "/panel/history", name: history },
-    { href: "/panel/settings", name: settings },
+    { href: basePath, name: today },
+    { href: `${basePath}/history`, name: history },
+    { href: `${basePath}/settings`, name: settings },
   ];
   return (
     <nav aria-label={label} className="flex gap-1">

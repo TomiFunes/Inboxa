@@ -85,6 +85,13 @@ describe("HistoryView", () => {
     expect(more.getAttribute("href")).toBe("/panel/history?before=0190-cursor&folder=newsletters");
   });
 
+  test("in the demo, Show more stays under /demo", () => {
+    renderView({ nextCursor: "c1", basePath: "/demo" });
+    expect(screen.getByRole("link", { name: en.history.showMore }).getAttribute("href")).toBe(
+      "/demo/history?before=c1",
+    );
+  });
+
   test("the filter is a GET form with every folder and No folder", () => {
     renderView({ filter: "none" });
     const select = screen.getByLabelText(en.history.filterLabel) as HTMLSelectElement;

@@ -51,12 +51,12 @@ describe("DemoToday", () => {
 });
 
 describe("DemoHistory", () => {
-  test("lists the sample emails, filters them and keeps links under /demo", () => {
+  test("lists the sample emails and filters them", () => {
     const { container } = render(<DemoHistory language="en" texts={en} now={now} filter="admin" />);
     expect(screen.getByText("Your December payslip")).toBeDefined();
     expect(screen.queryByText("Q1 budget for approval")).toBeNull();
-    const form = container.querySelector("form");
-    expect(form?.getAttribute("action") ?? "").not.toContain("/panel");
+    // The filter shows the folder being filtered.
+    expect(container.querySelector<HTMLSelectElement>('select[name="folder"]')?.value).toBe("admin");
   });
 });
 

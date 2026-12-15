@@ -45,7 +45,9 @@ describe("HistoryView", () => {
     expect(within(row).getByText(en.folders.newsletters)).toBeDefined();
     expect(within(row).getByText(en.history.outcome.moved)).toBeDefined();
     expect(within(row).getByText(en.history.confidence.sure)).toBeDefined();
-    const open = within(row).getByRole("link", { name: en.history.openEmail });
+    // Each link says which email it opens and that it opens in a new tab.
+    const open = within(row).getByRole("link", { name: 'Open email "Subject a" (opens in a new tab)' });
+    expect(open.textContent).toBe(en.history.openEmail);
     expect(open.getAttribute("href")).toBe("https://mail.test/a");
     expect(open.getAttribute("rel")).toContain("noreferrer");
   });
@@ -104,6 +106,6 @@ describe("HistoryView", () => {
   test("in Spanish", () => {
     renderView({ language: "es", texts: textsFor("es") });
     expect(screen.getByRole("heading", { name: "lunes, 14 de diciembre" })).toBeDefined();
-    expect(screen.getByRole("link", { name: "Abrir el mail" })).toBeDefined();
+    expect(screen.getByRole("link", { name: 'Abrir el mail "Subject a" (se abre en otra pestaña)' })).toBeDefined();
   });
 });

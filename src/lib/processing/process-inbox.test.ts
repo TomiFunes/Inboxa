@@ -249,6 +249,19 @@ describe("processInbox", () => {
       ]);
     });
 
+    test("turning a folder back on reuses its label and sorts into it again", async () => {
+      const { connector, store, deps } = setup([]);
+      await processInbox(USER, "en", deps);
+      const label = labelIdOf(connector, "Inboxa/Newsletters & promotions");
+      await store.saveFolderSettings(USER, [{ key: "newsletters", active: false, staysInInbox: false }]);
+      await processInbox(USER, "en", deps);
+      await store.saveFolderSettings(USER, [{ key: "newsletters", active: true, staysInInbox: false }]);
+      connector.receive(mail("news1"));
+      await processInbox(USER, "en", deps);
+      expect(connector.folders().filter((c) => c.name === "Inboxa/Newsletters & promotions")).toHaveLength(1);
+      expect(connector.foldersOf("news1")).toEqual([label]);
+    });
+
     test("labels are created only for active folders", async () => {
       const { connector, deps } = await withNewslettersOff([]);
       await processInbox(USER, "en", deps);

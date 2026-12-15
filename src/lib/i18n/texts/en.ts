@@ -51,6 +51,8 @@ export const en = {
     confidence: { sure: "Sure", unsure: "Unsure" },
     asks: (ask: string, deadline: string | null) => (deadline ? `Asks: ${ask} (by ${deadline})` : `Asks: ${ask}`),
     openEmail: "Open email",
+    /** Accessible name of the link: which email, and that it opens a new tab. */
+    openEmailLabel: (subject: string) => `Open email "${subject}" (opens in a new tab)`,
   },
   runStatus: {
     doneToday: (time: string) => `Inboxa sorted your inbox today at ${time}.`,
@@ -67,6 +69,7 @@ export const en = {
   mail: {
     connectNotice: "Connect your Gmail so Inboxa can sort your email every morning.",
     reconnectNotice: "We lost access to your Gmail. Reconnect it to continue.",
+    reconnectWhy: "While Inboxa is in Google's testing mode, Gmail access expires after 7 days.",
     errorNotice: "The Gmail connection didn't finish. Please try again.",
     connectGmail: "Connect Gmail",
     reconnectGmail: "Reconnect Gmail",

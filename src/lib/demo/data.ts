@@ -1,4 +1,5 @@
 import type { Confidence } from "@/lib/ai/classifier";
+import type { HistoryFilter } from "@/lib/history/group";
 import type { HistoryEntry } from "@/lib/history/queries";
 import type { Language } from "@/lib/i18n/languages";
 import type { Mail } from "@/lib/mail/types";
@@ -168,9 +169,10 @@ function outcome(sample: Sample): { folder: FolderKey | null; moved: boolean } {
   return { folder: sample.folder, moved: sample.confidence === "high" && !setting.staysInInbox };
 }
 
-export function demoHistory(language: Language, now: Date): HistoryEntry[] {
+/** The History page's entries, with its folder filter applied. */
+export function demoHistory(language: Language, now: Date, filter: HistoryFilter = null): HistoryEntry[] {
   // Within a run, the samples are listed newest first: later ones were processed first.
-  return processed.map((sample) => {
+  const entries = processed.map((sample): HistoryEntry => {
     const index = processed.filter((s) => s.day === sample.day).indexOf(sample);
     return {
       id: idOf(sample),
@@ -184,6 +186,8 @@ export function demoHistory(language: Language, now: Date): HistoryEntry[] {
       link: null,
     };
   });
+  if (filter === null) return entries;
+  return entries.filter((e) => (filter === "none" ? e.folder === null : e.folder === filter));
 }
 
 export function demoSummaries(language: Language, now: Date): StoredSummary[] {

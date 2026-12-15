@@ -109,4 +109,14 @@ describe("demo data", () => {
     const run = new Date("2026-12-15T11:31:00Z").getTime();
     expect(mails.filter((m) => m.date.getTime() > run)).toHaveLength(2);
   });
+
+  test("the history filter works like the real one", () => {
+    const all = demoHistory("en", now);
+    expect(demoHistory("en", now, null)).toEqual(all);
+    expect(demoHistory("en", now, "none").every((e) => e.folder === null)).toBe(true);
+    expect(demoHistory("en", now, "none").length).toBeGreaterThan(0);
+    const admin = demoHistory("en", now, "admin");
+    expect(admin.length).toBeGreaterThan(0);
+    expect(admin.every((e) => e.folder === "admin")).toBe(true);
+  });
 });

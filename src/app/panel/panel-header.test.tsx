@@ -51,14 +51,14 @@ describe("PanelHeader", () => {
   test("in the demo, links stay under /demo and the exit replaces sign out", () => {
     pathname.mockReturnValue("/demo/history");
     render(
-      <PanelHeader texts={en} controls={null} basePath="/demo" exit={<a href="/">{"Exit demo"}</a>} />,
+      <PanelHeader texts={en} controls={null} basePath="/demo" exit={<button type="button">{"Exit demo"}</button>} />,
     );
     const nav = screen.getByRole("navigation", { name: en.nav.label });
     const hrefs = within(nav).getAllByRole("link").map((l) => l.getAttribute("href"));
     expect(hrefs).toEqual(["/demo", "/demo/history", "/demo/settings"]);
     expect(within(nav).getByRole("link", { name: en.nav.history }).getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("link", { name: "Inboxa" }).getAttribute("href")).toBe("/demo");
-    expect(screen.getByRole("link", { name: "Exit demo" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Exit demo" })).toBeDefined();
     expect(screen.queryByRole("button", { name: en.panel.signOut })).toBeNull();
   });
 

@@ -1,0 +1,68 @@
+import { describe, expect, test, vi } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import { textsFor } from "@/lib/i18n/texts";
+import { demoNow } from "@/lib/demo/data";
+import { DemoHeader, DemoHistory, DemoSettings, DemoToday } from "./demo-views";
+
+vi.mock("next/navigation", () => ({ usePathname: () => "/demo", useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("./actions", () => ({
+  processDemo: vi.fn(),
+  saveDemoSchedule: vi.fn(),
+  saveDemoFolders: vi.fn(),
+  addDemoSender: vi.fn(),
+  removeDemoSender: vi.fn(),
+}));
+
+const en = textsFor("en");
+const es = textsFor("es");
+const now = demoNow(new Date("2026-12-15T15:00:00Z"));
+
+describe("DemoHeader", () => {
+  test("says it is a demo, links under /demo and exits to the home page", () => {
+    render(<DemoHeader texts={en} controls={null} />);
+    expect(screen.getByText(en.demo.banner)).toBeDefined();
+    const nav = screen.getByRole("navigation", { name: en.nav.label });
+    expect(within(nav).getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual([
+      "/demo",
+      "/demo/history",
+      "/demo/settings",
+    ]);
+    expect(screen.getByRole("link", { name: en.demo.exit }).getAttribute("href")).toBe("/");
+    expect(screen.queryByRole("button", { name: en.panel.signOut })).toBeNull();
+  });
+});
+
+describe("DemoToday", () => {
+  test("greets the sample person, shows the run done and the summary", () => {
+    render(<DemoToday language="en" texts={en} now={now} />);
+    expect(screen.getByRole("heading", { level: 1, name: en.panel.greeting("Alex Moreno") })).toBeDefined();
+    expect(screen.getAllByText(/08:31/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Q1 budget for approval").length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: en.processNow.button })).toBeDefined();
+  });
+
+  test("in Spanish", () => {
+    render(<DemoToday language="es" texts={es} now={now} />);
+    expect(screen.getByRole("heading", { level: 1, name: es.panel.greeting("Alex Moreno") })).toBeDefined();
+    expect(screen.getAllByText("Presupuesto del Q1 para aprobar").length).toBeGreaterThan(0);
+  });
+});
+
+describe("DemoHistory", () => {
+  test("lists the sample emails, filters them and keeps links under /demo", () => {
+    const { container } = render(<DemoHistory language="en" texts={en} now={now} filter="admin" />);
+    expect(screen.getByText("Your December payslip")).toBeDefined();
+    expect(screen.queryByText("Q1 budget for approval")).toBeNull();
+    const form = container.querySelector("form");
+    expect(form?.getAttribute("action") ?? "").not.toContain("/panel");
+  });
+});
+
+describe("DemoSettings", () => {
+  test("shows the schedule, folders with Newsletters off and the personal sender", () => {
+    render(<DemoSettings texts={en} now={now} />);
+    expect(screen.getByRole("heading", { level: 1, name: en.nav.settings })).toBeDefined();
+    expect(screen.getByText("priya.nair@example.com")).toBeDefined();
+    expect(screen.getByDisplayValue("09:00")).toBeDefined();
+  });
+});

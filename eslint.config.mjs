@@ -18,6 +18,21 @@ const onlyAnthropicInAi = {
   group: ["@anthropic-ai/sdk", "@anthropic-ai/sdk/*"],
   message: "The Anthropic SDK is only imported in src/lib/ai/. Use a Classifier.",
 };
+// The public demo reads and writes nobody's data: no session, no database, no
+// mailbox. Types are allowed (they disappear when compiled).
+const demoTouchesNoData = {
+  group: [
+    "@/lib/auth/*",
+    "@/lib/db",
+    "@/lib/**/prisma-store",
+    "@/lib/**/queries",
+    "@/lib/mail/connector",
+    "@/lib/processing/create",
+    "@/lib/schedule/create",
+  ],
+  allowTypeImports: true,
+  message: "The demo touches no real data: use the sample data in @/lib/demo/.",
+};
 const forbid = (...patterns) => ({
   "no-restricted-imports": ["error", { patterns }],
 });
@@ -44,6 +59,14 @@ const eslintConfig = defineConfig([
   {
     files: ["src/lib/ai/**/*.{ts,tsx}"],
     rules: forbid(onlyGmailInMail, onlyBetterAuthInAuth),
+  },
+  {
+    files: ["src/app/demo/**/*.{ts,tsx}", "src/lib/demo/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}"],
+    rules: {
+      ...forbid(onlyGmailInMail, onlyBetterAuthInAuth, onlyAnthropicInAi),
+      "@typescript-eslint/no-restricted-imports": ["error", { patterns: [demoTouchesNoData] }],
+    },
   },
   // All visible text comes from the dictionaries (src/lib/i18n/texts): text
   // written directly in the JSX would stay untranslated. Its own block: it does

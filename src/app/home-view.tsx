@@ -11,9 +11,13 @@ export function HomeView({ texts, trackStart }: { texts: Texts["home"]; trackSta
         {texts.headline}
       </h1>
       <p className="max-w-[60ch] text-lg text-muted-foreground">{texts.explainer}</p>
-      <div>
+      <div className="flex flex-wrap gap-3">
         <Link href="/login" className={buttonVariants()}>
           {texts.signIn}
+        </Link>
+        {/* No sign-in needed: the panel with sample data. */}
+        <Link href="/demo" className={buttonVariants({ variant: "secondary" })}>
+          {texts.seeDemo}
         </Link>
       </div>
       {/* A sample morning: the same line the panel draws with each user's own times. */}

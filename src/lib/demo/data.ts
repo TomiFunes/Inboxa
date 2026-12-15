@@ -214,9 +214,12 @@ export function demoSummaries(language: Language, now: Date): StoredSummary[] {
   });
 }
 
-/** Today's inbox, newest first, including what arrived after the run. */
+/**
+ * Today's inbox, newest first: what arrived after the run, and what the run left
+ * in it (an email moved out of the inbox is not listed, as in the real panel).
+ */
 export function demoMails(language: Language, now: Date): Mail[] {
-  return SAMPLES.filter((s) => s.day === 0).map((sample) => ({
+  return SAMPLES.filter((s) => s.day === 0 && (s.afterRun || !outcome(s).moved)).map((sample) => ({
     id: idOf(sample),
     threadId: idOf(sample),
     from: from(sample),

@@ -8,7 +8,7 @@ vi.mock("next/headers", () => ({ cookies: async () => fakeCookies }));
 vi.mock("@/lib/auth/session", () => session);
 vi.mock("@/lib/i18n/profile", () => profile);
 
-const { changeLanguage } = await import("./actions");
+const { changeCookieLanguage, changeLanguage } = await import("./actions");
 
 describe("changeLanguage", () => {
   beforeEach(() => {
@@ -58,5 +58,30 @@ describe("changeLanguage", () => {
 
     expect(fakeCookies.set).not.toHaveBeenCalled();
     expect(profile.saveUserLanguage).not.toHaveBeenCalled();
+  });
+});
+
+describe("changeCookieLanguage", () => {
+  beforeEach(() => {
+    fakeCookies.set.mockReset();
+    session.getSession.mockReset();
+    profile.saveUserLanguage.mockReset();
+    session.getSession.mockResolvedValue({ user: { id: "u1" } });
+  });
+
+  it("writes only the cookie, even with a session (the demo never touches the profile)", async () => {
+    await changeCookieLanguage("es");
+    expect(fakeCookies.set).toHaveBeenCalledWith("inboxa-language", "es", {
+      maxAge: 31536000,
+      sameSite: "lax",
+      path: "/",
+    });
+    expect(session.getSession).not.toHaveBeenCalled();
+    expect(profile.saveUserLanguage).not.toHaveBeenCalled();
+  });
+
+  it("ignores an invalid value", async () => {
+    await changeCookieLanguage("fr");
+    expect(fakeCookies.set).not.toHaveBeenCalled();
   });
 });

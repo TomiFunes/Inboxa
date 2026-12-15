@@ -1,10 +1,12 @@
 import { describe, expect, test, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { textsFor } from "@/lib/i18n/texts";
 import { demoNow } from "@/lib/demo/data";
-import { DemoHeader, DemoHistory, DemoSettings, DemoToday } from "./demo-views";
+import { DemoControls, DemoHeader, DemoHistory, DemoSettings, DemoToday } from "./demo-views";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/demo", useRouter: () => ({ refresh: vi.fn() }) }));
+const i18nActions = vi.hoisted(() => ({ changeLanguage: vi.fn(), changeCookieLanguage: vi.fn() }));
+vi.mock("@/lib/i18n/actions", () => i18nActions);
 vi.mock("./actions", () => ({
   processDemo: vi.fn(),
   saveDemoSchedule: vi.fn(),
@@ -66,3 +68,15 @@ describe("DemoSettings", () => {
     expect(screen.getByDisplayValue("09:00")).toBeDefined();
   });
 });
+
+describe("DemoControls", () => {
+  test("uses the cookie language and changes only the cookie, never the profile", async () => {
+    render(<DemoControls language="es" texts={es} />);
+    // The theme labels and the current language come from the given (cookie) language.
+    expect(screen.getByRole("group", { name: es.theme.label })).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "English" }));
+    await waitFor(() => expect(i18nActions.changeCookieLanguage).toHaveBeenCalledWith("en"));
+    expect(i18nActions.changeLanguage).not.toHaveBeenCalled();
+  });
+});
+

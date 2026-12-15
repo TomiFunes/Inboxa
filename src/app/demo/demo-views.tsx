@@ -13,10 +13,12 @@ import {
   demoUser,
 } from "@/lib/demo/data";
 import { groupByDay, type HistoryFilter } from "@/lib/history/group";
+import { changeCookieLanguage } from "@/lib/i18n/actions";
 import type { Language } from "@/lib/i18n/languages";
 import type { Texts } from "@/lib/i18n/texts";
 import { FOLDER_KEYS } from "@/lib/processing/folders";
 import { zoneChoice, zoneOptions } from "@/lib/schedule/zones";
+import { LanguageSelector } from "../language-selector";
 import { FoldersView } from "../panel/folders-view";
 import { HistoryView } from "../panel/history/history-view";
 import { MailList } from "../panel/mail-view";
@@ -28,6 +30,7 @@ import { ScheduleView } from "../panel/schedule-view";
 import { SendersView } from "../panel/senders-view";
 import { SettingsView } from "../panel/settings/settings-view";
 import { SummariesView } from "../panel/summaries-view";
+import { ThemeSelector } from "../theme-selector";
 import { addDemoSender, processDemo, removeDemoSender, saveDemoFolders, saveDemoSchedule } from "./actions";
 
 /*
@@ -51,6 +54,25 @@ export function DemoHeader({ texts, controls }: { texts: Texts; controls: ReactN
             {texts.demo.exit}
           </Link>
         }
+      />
+    </>
+  );
+}
+
+/**
+ * Theme and language for the demo header, in the cookie's language. Not the
+ * shared switches: those read the session, and the language one also saves a
+ * signed-in visitor's profile. Here a change goes only to the cookie.
+ */
+export function DemoControls({ language, texts }: { language: Language; texts: Texts }) {
+  return (
+    <>
+      <ThemeSelector label={texts.theme.label} names={texts.theme.names} />
+      <LanguageSelector
+        current={language}
+        label={texts.selector.label}
+        names={texts.selector.names}
+        action={changeCookieLanguage}
       />
     </>
   );

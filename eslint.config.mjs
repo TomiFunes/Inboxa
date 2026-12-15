@@ -29,6 +29,12 @@ const demoTouchesNoData = {
     "@/lib/mail/connector",
     "@/lib/processing/create",
     "@/lib/schedule/create",
+    "@/lib/i18n/profile",
+    // The real Server Actions, and the header switches that read the session.
+    "**/panel/actions",
+    "**/panel/*-actions",
+    "**/language-switch",
+    "**/theme-switch",
   ],
   allowTypeImports: true,
   message: "The demo touches no real data: use the sample data in @/lib/demo/.",
@@ -65,7 +71,17 @@ const eslintConfig = defineConfig([
     ignores: ["**/*.test.{ts,tsx}"],
     rules: {
       ...forbid(onlyGmailInMail, onlyBetterAuthInAuth, onlyAnthropicInAi),
-      "@typescript-eslint/no-restricted-imports": ["error", { patterns: [demoTouchesNoData] }],
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          patterns: [demoTouchesNoData],
+          // Allowed modules, but not these names: they read the session or save the profile.
+          paths: [
+            { name: "@/lib/i18n/actions", importNames: ["changeLanguage"], allowTypeImports: true, message: "In the demo, use changeCookieLanguage." },
+            { name: "@/lib/i18n/server", importNames: ["getLanguage", "getTexts"], allowTypeImports: true, message: "In the demo, use getCookieLanguage." },
+          ],
+        },
+      ],
     },
   },
   // All visible text comes from the dictionaries (src/lib/i18n/texts): text

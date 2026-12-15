@@ -91,9 +91,11 @@ emails, sorts them into folders and writes a summary.
 - Demo (`/demo`, `/demo/history`, `/demo/settings`, outside the proxy): the panel's own views
   with the sample data of `src/lib/demo/data.ts` (pure, dates relative to `demoNow`, a fictional
   person, `example.com` addresses) and `src/app/demo/actions.ts`, whose actions save nothing and
-  answer `texts.demo.notSaved`. The language comes only from the cookie (`getCookieLanguage`).
+  answer `texts.demo.notSaved`. The language comes only from the cookie (`getCookieLanguage`), and the
+  header uses `DemoControls`, whose language change is `changeCookieLanguage` (never the profile).
   ESLint forbids the demo from importing auth, `@/lib/db`, the Prisma stores, the queries and
-  the mail connector (types are allowed). `PanelHeader`, `PanelNav` and `HistoryView` take a
+  the mail connector, the real Server Actions and the shared header switches (types are allowed;
+  `src/app/demo/eslint-rule.test.ts` pins the rule). `PanelHeader`, `PanelNav` and `HistoryView` take a
   `basePath` (`/panel` by default). A demo page calls `await io()` before reading the clock.
 - Folder settings: `Folder.active` and `staysInInbox`, edited in Settings
   (`folderSettings` / `saveFolderSettings` in the processing store). The AI ALWAYS gets the 7

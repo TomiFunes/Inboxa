@@ -1,9 +1,7 @@
 import { Suspense } from "react";
 import { getCookieLanguage } from "@/lib/i18n/server";
 import { textsFor } from "@/lib/i18n/texts";
-import { LanguageSwitch } from "../language-switch";
-import { ThemeSwitch } from "../theme-switch";
-import { DemoHeader } from "./demo-views";
+import { DemoControls, DemoHeader } from "./demo-views";
 
 // The public demo: the panel with sample data, no session. The header reads the
 // language cookie, so it goes in Suspense with a wordless fallback.
@@ -19,16 +17,7 @@ export default function DemoLayout({ children }: LayoutProps<"/demo">) {
 }
 
 async function DemoHeaderSection() {
-  const texts = textsFor(await getCookieLanguage());
-  return (
-    <DemoHeader
-      texts={texts}
-      controls={
-        <>
-          <ThemeSwitch />
-          <LanguageSwitch />
-        </>
-      }
-    />
-  );
+  const language = await getCookieLanguage();
+  const texts = textsFor(language);
+  return <DemoHeader texts={texts} controls={<DemoControls language={language} texts={texts} />} />;
 }

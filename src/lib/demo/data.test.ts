@@ -119,4 +119,10 @@ describe("demo data", () => {
     expect(admin.length).toBeGreaterThan(0);
     expect(admin.every((e) => e.folder === "admin")).toBe(true);
   });
+
+  test("the inbox does not list an email the history says was moved out of it", () => {
+    const moved = new Set(demoHistory("en", now).filter((e) => e.moved).map((e) => e.id));
+    expect(moved.size).toBeGreaterThan(0);
+    for (const mail of demoMails("en", now)) expect(moved.has(mail.id)).toBe(false);
+  });
 });

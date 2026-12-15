@@ -26,6 +26,8 @@ emails, sorts them into folders and writes a summary.
   The one exception is `GET /api/cron/run`: no user session exists there. The scheduler
   authenticates with `CRON_SECRET` (`checkCronAuth`, constant-time), and the route acts for
   each due user. Without `CRON_SECRET` it never runs. Keep it out of the proxy matcher.
+  The second exception is the public demo (`src/app/demo/`): its pages and Server Actions read
+  and write nobody's data (see the demo bullet below).
 - The Google login asks only for `openid email profile`; mail access goes through the connector, not the login.
 - Mail in `src/lib/mail/`: `types.ts` (the `MailConnector` contract, `Mail`, `MailConnectionError`),
   `connector.ts` (`getMailConnector(userId)`, the only place that picks the provider) and `gmail/`.
@@ -86,6 +88,15 @@ emails, sorts them into folders and writes a summary.
 - `src/lib/history/`: `queries.ts` (`historyPage`, Prisma, scoped to the user, cursor = the last
   id, uuid v7) and `group.ts` (pure: filter, outcome, local days). `ProcessedMail.link` is the
   provider's address of the email (null before Phase 5b).
+- Demo (`/demo`, `/demo/history`, `/demo/settings`, outside the proxy): the panel's own views
+  with the sample data of `src/lib/demo/data.ts` (pure, dates relative to `demoNow`, a fictional
+  person, `example.com` addresses) and `src/app/demo/actions.ts`, whose actions save nothing and
+  answer `texts.demo.notSaved`. The language comes only from the cookie (`getCookieLanguage`), and the
+  header uses `DemoControls`, whose language change is `changeCookieLanguage` (never the profile).
+  ESLint forbids the demo from importing auth, `@/lib/db`, the Prisma stores, the queries and
+  the mail connector, the real Server Actions and the shared header switches (types are allowed;
+  `src/app/demo/eslint-rule.test.ts` pins the rule). `PanelHeader`, `PanelNav` and `HistoryView` take a
+  `basePath` (`/panel` by default). A demo page calls `await io()` before reading the clock.
 - Folder settings: `Folder.active` and `staysInInbox`, edited in Settings
   (`folderSettings` / `saveFolderSettings` in the processing store). The AI ALWAYS gets the 7
   folders (the request to Claude never changes); an email classified into an inactive folder is

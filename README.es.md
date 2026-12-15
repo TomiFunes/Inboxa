@@ -12,6 +12,9 @@ alta; lo dudoso queda en la bandeja de entrada.
 > En construcción. Es un proyecto de portfolio hecho paso a paso, con un pull request por
 > funcionalidad.
 
+**Probalo sin cuenta:** la [demo](https://inboxa-six.vercel.app/demo) muestra el panel con
+datos de ejemplo (Hoy, Historial y Ajustes). No se guarda nada.
+
 ## Estado
 
 | Fase | Qué | Estado |
@@ -24,6 +27,7 @@ alta; lo dudoso queda en la bandeja de entrada.
 | 4 | Proceso programado antes de la hora de entrada | ✅ |
 | 5a | Rediseño del panel: Hoy (estado de la corrida automática, resúmenes) y Ajustes | ✅ |
 | 5b | Historial por mail y configuración de carpetas | ✅ |
+| — | Demo pública con datos de ejemplo | ✅ |
 | 6 | Varias empresas, Outlook y facturación | ⏳ |
 
 ## Arquitectura
@@ -83,6 +87,10 @@ de `src/lib/auth/` o el SDK de Anthropic fuera de `src/lib/ai/` hace fallar el l
 - **Traducciones verificadas por TypeScript.** `en.ts` es la fuente de verdad y `es.ts` tiene
   que cumplir su tipo: si falta una traducción, el build falla. Una regla de ESLint
   (`react/jsx-no-literals`) bloquea el texto suelto escrito directo en el JSX.
+- **Una demo que no toca datos.** Google solo deja entrar a los usuarios de prueba de una app
+  sin verificar que pide `gmail.modify`, así que `/demo` muestra las vistas reales del panel con
+  datos de ejemplo y acciones que no guardan nada. Una regla de ESLint deja la sesión, la base y
+  el conector de correo fuera del código de la demo.
 - **Tests sin red.** El núcleo se testea con un conector en memoria (`InMemoryConnector`); el
   conector de Gmail, con un `fetch` falso inyectado. Los tests de integración corren contra
   una base real.

@@ -12,6 +12,7 @@ export const en = {
     explainer:
       "Inboxa reads your new email, sorts it into folders and leaves you a summary 30 minutes before you start work. It never sends anything on your behalf.",
     signIn: "Sign in",
+    seeDemo: "See the demo",
   },
   login: {
     title: "Sign in to Inboxa",
@@ -157,6 +158,11 @@ export const en = {
   theme: {
     label: "Theme",
     names: { system: "Automatic", light: "Light", dark: "Dark" } satisfies Record<Theme, string>,
+  },
+  demo: {
+    banner: "You're viewing a demo with sample data.",
+    exit: "Exit demo",
+    notSaved: "Nothing is saved in the demo.",
   },
   selector: {
     label: "Language",

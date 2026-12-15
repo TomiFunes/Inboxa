@@ -10,6 +10,7 @@ describe("HomeView", () => {
     expect(screen.getByRole("heading", { level: 1, name: en.home.headline })).toBeDefined();
     expect(screen.getByText(en.home.explainer)).toBeDefined();
     expect(screen.getByRole("link", { name: en.home.signIn }).getAttribute("href")).toBe("/login");
+    expect(screen.getByRole("link", { name: "See the demo" }).getAttribute("href")).toBe("/demo");
     expect(container.textContent).toContain("Inboxa 08:30");
     expect(container.textContent).toContain("Your day 09:00");
   });
@@ -24,6 +25,7 @@ describe("HomeView", () => {
       }),
     ).toBeDefined();
     expect(screen.getByRole("link", { name: "Entrar" })).toBeDefined();
+    expect(screen.getByRole("link", { name: "Ver la demo" })).toBeDefined();
     expect(container.textContent).toContain("Tu jornada 09:00");
   });
 });

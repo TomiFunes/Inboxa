@@ -13,7 +13,7 @@ vi.mock("next/headers", () => ({
 }));
 vi.mock("@/lib/auth/session", () => session);
 
-const { getLanguage } = await import("./server");
+const { getCookieLanguage, getLanguage } = await import("./server");
 
 describe("getLanguage", () => {
   beforeEach(() => {
@@ -41,5 +41,24 @@ describe("getLanguage", () => {
     jar.set("inboxa-idioma", "es");
     session.getSession.mockResolvedValue({ user: { language: "en" } });
     expect(await getLanguage()).toBe("en");
+  });
+});
+
+describe("getCookieLanguage", () => {
+  beforeEach(() => {
+    jar.clear();
+    session.getSession.mockReset();
+    session.getSession.mockRejectedValue(new Error("no session in the demo"));
+  });
+
+  it("uses the cookie and never the session", async () => {
+    jar.set("inboxa-language", "es");
+    expect(await getCookieLanguage()).toBe("es");
+    expect(session.getSession).not.toHaveBeenCalled();
+  });
+
+  it("without a cookie, English, still without the session", async () => {
+    expect(await getCookieLanguage()).toBe("en");
+    expect(session.getSession).not.toHaveBeenCalled();
   });
 });

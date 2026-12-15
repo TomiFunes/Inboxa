@@ -17,6 +17,14 @@ export const getLanguage = cache(async (): Promise<Language> => {
   return pickLanguage(null, session?.user.language);
 });
 
+/**
+ * The cookie's language, or English. Never reads the session: for what runs
+ * without one (the demo).
+ */
+export async function getCookieLanguage(): Promise<Language> {
+  return pickLanguage((await cookies()).get(LANGUAGE_COOKIE)?.value, null);
+}
+
 /** Dictionary for the interface language. */
 export async function getTexts(): Promise<Texts> {
   return textsFor(await getLanguage());

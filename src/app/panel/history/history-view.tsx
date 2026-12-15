@@ -33,6 +33,7 @@ export function HistoryView({
   folders,
   language,
   texts,
+  basePath = "/panel",
 }: {
   days: { date: string; entries: HistoryEntry[] }[];
   filter: HistoryFilter;
@@ -40,6 +41,7 @@ export function HistoryView({
   folders: FolderKey[];
   language: Language;
   texts: HistoryTexts;
+  basePath?: string;
 }) {
   const t = texts.history;
   const more = new URLSearchParams();
@@ -89,7 +91,7 @@ export function HistoryView({
 
       {nextCursor && (
         <Link
-          href={`/panel/history?${more.toString()}`}
+          href={`${basePath}/history?${more.toString()}`}
           className={cn(buttonVariants({ variant: "secondary" }), "self-start")}
         >
           {t.showMore}

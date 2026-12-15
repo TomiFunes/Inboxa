@@ -8,6 +8,7 @@ export const es = {
     explainer:
       "Inboxa lee tus mails nuevos, los ordena en carpetas y te deja un resumen 30 minutos antes de tu hora de entrada. Nunca envía nada en tu nombre.",
     signIn: "Entrar",
+    seeDemo: "Ver la demo",
   },
   login: {
     title: "Entrar a Inboxa",
@@ -147,6 +148,11 @@ export const es = {
   theme: {
     label: "Tema",
     names: { system: "Automático", light: "Claro", dark: "Oscuro" },
+  },
+  demo: {
+    banner: "Estás viendo una demo con datos de ejemplo.",
+    exit: "Salir de la demo",
+    notSaved: "En la demo no se guarda nada.",
   },
   selector: {
     label: "Idioma",

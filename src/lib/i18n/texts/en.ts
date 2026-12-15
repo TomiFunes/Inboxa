@@ -2,6 +2,7 @@
 // so adding a key here forces translating it in es.ts (otherwise the build
 // fails). Texts with data are functions: TypeScript checks the parameters.
 
+import type { Outcome } from "@/lib/history/group";
 import type { FolderKey } from "@/lib/processing/folders";
 
 export const en = {
@@ -27,7 +28,27 @@ export const en = {
   nav: {
     label: "Sections",
     today: "Today",
+    history: "History",
     settings: "Settings",
+  },
+  // The History page: what Inboxa did with each email.
+  history: {
+    title: "History",
+    description: "Every email Inboxa handled in the last 30 days.",
+    filterLabel: "Folder",
+    allFolders: "All folders",
+    noFolder: "No folder",
+    filter: "Filter",
+    showMore: "Show more",
+    empty: "Nothing here yet. After Inboxa's next run, every email it handled shows up here.",
+    outcome: {
+      moved: "Moved out of the inbox",
+      labeled: "Labeled, stayed in the inbox",
+      untouched: "Left untouched in the inbox",
+    } satisfies Record<Outcome, string>,
+    confidence: { sure: "Sure", unsure: "Unsure" },
+    asks: (ask: string, deadline: string | null) => (deadline ? `Asks: ${ask} (by ${deadline})` : `Asks: ${ask}`),
+    openEmail: "Open email",
   },
   runStatus: {
     doneToday: (time: string) => `Inboxa sorted your inbox today at ${time}.`,
@@ -35,7 +56,7 @@ export const en = {
     later: (time: string) => `Inboxa will sort your inbox today from ${time}.`,
     soon: "Inboxa will sort your inbox in the next few minutes.",
     failed: "Today's automatic run failed. You can run it now with Process now.",
-    failedReconnect: "Today's automatic run couldn't access your Gmail.",
+    failedReconnect: "Today's automatic run couldn't access your Gmail. Reconnect it below, then use Process now.",
     nextTomorrow: (time: string) => `Next run: tomorrow from ${time}.`,
     invalid: "Check your work start time and time zone in Settings.",
     // The run's label on the morning track is the brand ("Inboxa"): not translated.
@@ -67,6 +88,19 @@ export const en = {
     genericError: "Couldn't process right now. Try again in a few minutes.",
   },
   // Folder names (and of the "Inboxa/…" labels in Gmail).
+  // Settings → Folders: which folders Inboxa uses and which keep emails in the inbox.
+  folderSettings: {
+    title: "Folders",
+    description: "Choose which folders Inboxa uses. Inboxa only takes an email out of your inbox when it is sure.",
+    use: "Use this folder",
+    keepInInbox: "Keep in the inbox",
+    keepInInboxHint: "Labeled, but not moved",
+    offNote: "Emails the AI puts here are left untouched.",
+    save: "Save",
+    saving: "Saving…",
+    saved: "Saved.",
+    error: "Couldn't save. Try again.",
+  },
   folders: {
     action_required: "Action required",
     to_reply: "To reply",

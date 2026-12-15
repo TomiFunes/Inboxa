@@ -33,6 +33,14 @@ describe("PanelHeader", () => {
     expect(today.getAttribute("aria-current")).toBeNull();
   });
 
+  test("the sections are Today, History and Settings, in that order", () => {
+    render(<PanelHeader texts={en} languageSelector={null} />);
+    const nav = screen.getByRole("navigation", { name: en.nav.label });
+    const links = within(nav).getAllByRole("link");
+    expect(links.map((l) => l.textContent)).toEqual([en.nav.today, en.nav.history, en.nav.settings]);
+    expect(links[1].getAttribute("href")).toBe("/panel/history");
+  });
+
   test("in Spanish", () => {
     render(<PanelHeader texts={textsFor("es")} languageSelector={null} />);
     const nav = screen.getByRole("navigation", { name: "Secciones" });

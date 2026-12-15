@@ -150,6 +150,9 @@ model ProcessedMail {
   processedAt DateTime @default(now()) @map("procesado_en")
   // Summary it was included in (null if the run could not leave a summary).
   summaryId   String?  @map("resumen_id")
+  // Address of the email at the provider, built by the connector (not its content).
+  // Null for emails processed before Phase 5b.
+  link        String?  @map("enlace")
 
   user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   folder  Folder?  @relation(fields: [folderId], references: [id], onDelete: SetNull)

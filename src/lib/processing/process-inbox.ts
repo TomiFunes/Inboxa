@@ -34,13 +34,14 @@ export type ProcessingResult = {
   processed: number;
   /** Threads that left the inbox. */
   moved: number;
-  /** Classified without high confidence or without a folder: they stayed in the inbox. */
+  /** Classified without high confidence or without a folder: they stayed in the inbox.
+   *  Emails sent to a folder the user turned off are not counted here. */
   uncertain: number;
   /** Failed (for example, the AI did not answer): retried on the next run. */
   failed: number;
   /** Emails classified with high confidence, by folder. The interface translates the key. */
   byFolder: Partial<Record<FolderKey, number>>;
-  /** The emails saved in this run, newest first. */
+  /** The emails saved in this run, newest first, except those in a folder that is off. */
   mails: RunMail[];
 };
 
@@ -97,10 +98,15 @@ export async function processInbox(
       mail.from,
       personalSenders,
     );
-    const folder = folders.find((c) => c.key === classification.folder) ?? null;
+    // An inactive folder is offered to the AI (the request stays the same) but
+    // never applied: those emails are left untouched.
+    const folder =
+      folders.find((c) => c.key === classification.folder && c.active) ?? null;
+    // The user turned this folder off: the email is left alone and kept out of the summary.
+    const folderOff = folder === null && folders.some((c) => c.key === classification.folder);
     const action = decideAction(classification, folder, protectedThreads.has(mail.threadId));
     await applyAndSave(userId, mail, classification, folder, action, connector, store);
-    return { classification, folder, action };
+    return { classification, folder, action, folderOff };
   };
 
   // The first one goes alone: it writes the instructions cache, so the others
@@ -124,8 +130,11 @@ export async function processInbox(
       console.warn("[processing] failed", pending[i].id, r.reason);
       return;
     }
-    const { classification, folder, action } = r.value;
+    const { classification, folder, action, folderOff } = r.value;
     const mail = pending[i];
+    result.processed++;
+    // Not uncertain and not in the summary: the user asked Inboxa to leave these alone.
+    if (folderOff) return;
     result.mails.push({
       mailId: mail.id,
       sender: mail.from,
@@ -136,7 +145,6 @@ export async function processInbox(
       deadline: classification.deadline,
       link: mail.link,
     });
-    result.processed++;
     if (action === "move") result.moved++;
     if (folder === null || classification.confidence !== "high") {
       result.uncertain++;
@@ -162,6 +170,11 @@ async function ensureLabels(
   const result: StoredFolder[] = [];
   // One by one: the provider can clash if two labels are created at once.
   for (const folder of folders) {
+    // Inactive folders keep their label as it is: Inboxa does not use it.
+    if (!folder.active) {
+      result.push(folder);
+      continue;
+    }
     const externalFolder = await connector.ensureFolder({
       id: folder.externalId,
       name: labelName(folder.key, language),
@@ -244,6 +257,7 @@ async function applyAndSave(
     sender: mail.from,
     subject: mail.subject,
     receivedAt: mail.date,
+    link: mail.link,
   });
 }
 

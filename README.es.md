@@ -23,7 +23,7 @@ alta; lo dudoso queda en la bandeja de entrada.
 | 3 | Clasificación con IA, resumen de la mañana y evaluación de modelos con la API de Claude | ✅ |
 | 4 | Proceso programado antes de la hora de entrada | ✅ |
 | 5a | Rediseño del panel: Hoy (estado de la corrida automática, resúmenes) y Ajustes | ✅ |
-| 5b | Historial por mail y configuración de carpetas | ⏳ |
+| 5b | Historial por mail y configuración de carpetas | ✅ |
 | 6 | Varias empresas, Outlook y facturación | ⏳ |
 
 ## Arquitectura

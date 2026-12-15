@@ -21,10 +21,10 @@ function anchorAt(percent: number): CSSProperties {
 }
 
 const runDot: Record<TrackState, string> = {
-  done: "border-accent bg-accent",
-  running: "border-accent bg-accent animate-pulse",
+  done: "border-dawn bg-dawn",
+  running: "border-dawn bg-dawn animate-pulse",
   failed: "border-destructive bg-destructive",
-  pending: "border-accent bg-background",
+  pending: "border-dawn bg-background",
 };
 
 /**
@@ -58,7 +58,7 @@ export function MorningTrack({
       </span>
       <div className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-border" />
       <div
-        className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-accent"
+        className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-dawn"
         style={{ left: `${run}%`, width: `${Math.max(start - run, 0)}%` }}
       />
       {nowMinutes !== undefined && (
@@ -79,7 +79,8 @@ export function MorningTrack({
           "absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2",
           runDot[state],
         )}
-        style={{ left: `${run}%` }}
+        // Half the dot's width from each edge: at 00:00 it stays inside the line.
+        style={{ left: `clamp(0.375rem, ${run}%, calc(100% - 0.375rem))` }}
       />
       <span
         data-label="start"

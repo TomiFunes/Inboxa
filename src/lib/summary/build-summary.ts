@@ -29,10 +29,15 @@ export function lineText(line: SummaryLine): string {
 
 /** "14 Notifications · 9 Newsletters", in folder order. */
 export function sortedText(content: SummaryContent, language: Language): string {
+  return sortedParts(content, language).join(" · ");
+}
+
+/** "14 Notifications", one per folder with emails, in folder order. The caller joins them. */
+export function sortedParts(content: SummaryContent, language: Language): string[] {
   const names = textsFor(language).folders;
-  return DEFAULT_FOLDERS.filter((c) => content.sorted[c.key])
-    .map((c) => `${content.sorted[c.key]} ${names[c.key]}`)
-    .join(" · ");
+  return DEFAULT_FOLDERS.filter((c) => content.sorted[c.key]).map(
+    (c) => `${content.sorted[c.key]} ${names[c.key]}`,
+  );
 }
 
 type Section = { title: string; lines: SummaryLine[] } | { title: string; summary: string };

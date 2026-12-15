@@ -34,6 +34,8 @@ For each classified email (table `mails_procesados`):
 - Sender, subject and date received.
 - The folder, the confidence, whether it was moved, and what the AI summarized the email
   asks for ("Approve the budget"), with its deadline if it mentions one.
+- The link to open the email in Gmail, for the panel's history. It is an address that
+  contains the message id, not any of its content.
 
 For each summary (table `resumenes`): the day, the id of the summary email in Gmail,
 the label used and its sections with, for each email, the sender's name, the

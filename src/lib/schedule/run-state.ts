@@ -35,7 +35,8 @@ export function runState(
     startMinutes,
     nowMinutes: localClock(now, user.timeZone).minutes,
   };
-  if (!today) return { kind: clock.nowMinutes < clock.runMinutes ? "later" : "soon", ...clock };
+  const noRun: RunState = { kind: clock.nowMinutes < clock.runMinutes ? "later" : "soon", ...clock };
+  if (!today) return noRun;
   switch (today.status) {
     case "done": {
       const finished = today.finishedAt ?? today.startedAt;
@@ -45,5 +46,9 @@ export function runState(
       return { kind: "failed", failureKind: today.failureKind ?? "generic", ...clock };
     case "running":
       return { kind: "running", ...clock };
+    default:
+      // A status this code does not know (a newer version wrote it): as if
+      // there were no run yet, rather than breaking the page.
+      return noRun;
   }
 }

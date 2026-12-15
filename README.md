@@ -23,7 +23,7 @@ anything uncertain stays in the inbox.
 | 3 | AI classification, morning summary and model evaluation with the Claude API | ✅ |
 | 4 | Scheduled processing before each user's start time | ✅ |
 | 5a | Panel redesign: Today (automatic-run status, summaries) and Settings | ✅ |
-| 5b | Per-email history and folder settings | ⏳ |
+| 5b | Per-email history and folder settings | ✅ |
 | 6 | Multi-company, Outlook, billing | ⏳ |
 
 ## Architecture

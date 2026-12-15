@@ -41,7 +41,7 @@ const PAIRS: [string, string, number][] = [
   ["warning-foreground", "warning", 4.5],
   ["input", "background", 3],
   ["input", "card", 3],
-  ["accent", "background", 3],
+  ["dawn", "background", 3],
 ];
 
 describe.each([

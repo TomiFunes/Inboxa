@@ -11,10 +11,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
-import { matchZone } from "@/lib/schedule/zones";
+import { matchZone, type ZoneOption as FullZoneOption } from "@/lib/schedule/zones";
 import type { ScheduleState } from "./schedule-actions";
 
-type ZoneOption = { value: string; label: string };
+/** The form only needs the value and its label, not the offset. */
+type ZoneOption = Pick<FullZoneOption, "value" | "label">;
 
 function browserZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone;

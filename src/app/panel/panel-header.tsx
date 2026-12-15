@@ -21,7 +21,10 @@ export function PanelHeader({
         <Link href="/panel" className="text-lg font-bold tracking-tight">
           {"Inboxa" /* the brand is not translated */}
         </Link>
-        <PanelNav label={texts.nav.label} today={texts.nav.today} settings={texts.nav.settings} />
+        <PanelNav label={texts.nav.label} today={texts.nav.today}
+          history={texts.nav.history}
+          settings={texts.nav.settings}
+        />
         <div className="ml-auto flex items-center gap-2">
           {languageSelector}
           <SignOutButton text={texts.panel.signOut} signingOutText={texts.panel.signingOut} />

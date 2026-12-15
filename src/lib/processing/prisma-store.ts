@@ -6,6 +6,7 @@ import {
   descriptionOf,
   type ProcessingStore,
   type StoredFolder,
+  type FolderSetting,
   type ProcessedRecord,
 } from "./store";
 
@@ -33,13 +34,14 @@ export class PrismaProcessingStore implements ProcessingStore {
       ),
     );
     const folders = await this.db.folder.findMany({
-      where: { userId, active: true },
+      where: { userId },
       orderBy: { position: "asc" },
     });
     return folders.map((c) => ({
       id: c.id,
       key: parseFolderKey(c.key),
       description: descriptionOf(c.key),
+      active: c.active,
       staysInInbox: c.staysInInbox,
       externalId: c.externalId,
     }));
@@ -86,5 +88,32 @@ export class PrismaProcessingStore implements ProcessingStore {
       throw error;
     }
   }
-}
 
+  async folderSettings(userId: string): Promise<FolderSetting[]> {
+    const rows = await this.db.folder.findMany({
+      where: { userId },
+      select: { key: true, active: true, staysInInbox: true },
+    });
+    return DEFAULT_FOLDERS.map((definition) => {
+      const stored = rows.find((r) => r.key === definition.key);
+      return {
+        key: definition.key,
+        active: stored?.active ?? true,
+        staysInInbox: stored?.staysInInbox ?? definition.staysInInbox,
+      };
+    });
+  }
+
+  async saveFolderSettings(userId: string, settings: FolderSetting[]) {
+    await this.db.$transaction(
+      settings.map(({ key, active, staysInInbox }) => {
+        const definition = DEFAULT_FOLDERS.find((d) => d.key === key)!;
+        return this.db.folder.upsert({
+          where: { userId_key: { userId, key } },
+          create: { userId, key, active, staysInInbox, position: definition.position },
+          update: { active, staysInInbox },
+        });
+      }),
+    );
+  }
+}

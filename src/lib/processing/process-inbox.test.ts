@@ -212,6 +212,52 @@ describe("processInbox", () => {
     expect(result.byFolder).toEqual({});
   });
 
+  describe("inactive folders", () => {
+    async function withNewslettersOff(mails: Mail[]) {
+      const ctx = setup(mails);
+      await ctx.store.saveFolderSettings(USER, [
+        { key: "newsletters", active: false, staysInInbox: false },
+      ]);
+      return ctx;
+    }
+
+    test("an email classified into an inactive folder is left untouched", async () => {
+      const { connector, store, deps } = await withNewslettersOff([mail("news1")]);
+      await processInbox(USER, "en", deps);
+      expect(connector.foldersOf("news1")).toEqual(["INBOX"]);
+      expect(store.records[0]).toMatchObject({ mailId: "news1", folderId: null, moved: false });
+    });
+
+    test("an email in an inactive folder is neither uncertain nor in the summary", async () => {
+      const { deps } = await withNewslettersOff([mail("news1"), mail("fyi1")]);
+      const result = await processInbox(USER, "en", deps);
+      expect(result).toMatchObject({ processed: 2, uncertain: 0, moved: 1 });
+      expect(result.mails.map((m) => m.mailId)).toEqual(["fyi1"]);
+    });
+
+    test("the AI still receives the 7 folders when one is off", async () => {
+      const { classifier, deps } = await withNewslettersOff([mail("news1")]);
+      await processInbox(USER, "en", deps);
+      expect(classifier.folderKeys[0]).toEqual([
+        "action_required",
+        "to_reply",
+        "fyi",
+        "admin",
+        "notifications",
+        "newsletters",
+        "personal",
+      ]);
+    });
+
+    test("labels are created only for active folders", async () => {
+      const { connector, deps } = await withNewslettersOff([]);
+      await processInbox(USER, "en", deps);
+      const names = connector.folders().map((c) => c.name);
+      expect(names).toHaveLength(6);
+      expect(names).not.toContain("Inboxa/Newsletters & promotions");
+    });
+  });
+
   test("a null folder does not touch Gmail and is saved as uncertain", async () => {
     const { connector, store, deps } = setup(
       [mail("odd")],
@@ -238,6 +284,7 @@ describe("processInbox", () => {
       sender: "x",
       subject: "x",
       receivedAt: hoursAgo(100),
+      link: "https://mail.test/old",
     });
 
     const result = await processInbox(USER, "en", deps);
@@ -260,6 +307,7 @@ describe("processInbox", () => {
       sender: "x",
       subject: "x",
       receivedAt: hoursAgo(100),
+      link: "https://mail.test/old",
     });
 
     await processInbox(USER, "en", deps);
@@ -400,6 +448,12 @@ describe("processInbox", () => {
       fyi: 1,
     });
     expect(result).toMatchObject({ processed: 4, moved: 3, uncertain: 0 });
+  });
+
+  test("the saved record keeps the email's link", async () => {
+    const { store, deps } = setup([mail("news1")]);
+    await processInbox(USER, "en", deps);
+    expect(store.records[0].link).toBe("https://mail.test/h-news1");
   });
 
   test("saves sender, subject, date and what it asks, without the body", async () => {

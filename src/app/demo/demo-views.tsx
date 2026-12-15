@@ -30,7 +30,7 @@ import { ScheduleView } from "../panel/schedule-view";
 import { SendersView } from "../panel/senders-view";
 import { SettingsView } from "../panel/settings/settings-view";
 import { SummariesView } from "../panel/summaries-view";
-import { ThemeSelector } from "../theme-selector";
+import { ThemeToggle } from "../theme-toggle";
 import { addDemoSender, processDemo, removeDemoSender, saveDemoFolders, saveDemoSchedule } from "./actions";
 
 /*
@@ -67,7 +67,7 @@ export function DemoHeader({ texts, controls }: { texts: Texts; controls: ReactN
 export function DemoControls({ language, texts }: { language: Language; texts: Texts }) {
   return (
     <>
-      <ThemeSelector label={texts.theme.label} names={texts.theme.names} />
+      <ThemeToggle label={texts.theme.label} />
       <LanguageSelector
         current={language}
         label={texts.selector.label}

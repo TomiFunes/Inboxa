@@ -74,8 +74,8 @@ emails, sorts them into folders and writes a summary.
 - `cacheComponents` is on: whatever reads the session or the request goes inside `<Suspense>`.
   Pages are split into page (async, reads the session) + a synchronous, testable view.
 - UI (Phase 5a, see `docs/superpowers/specs/2026-12-11-panel-redesign-design.md`): semantic color
-  tokens in `src/app/globals.css`, each one `light-dark(light, dark)`; the theme (automatic = the
-  OS, light or dark) is chosen per device in the headers, stored in `localStorage`
+  tokens in `src/app/globals.css`, each one `light-dark(light, dark)`; the theme follows the OS until the
+  moon / sun button in the headers (`ThemeToggle`) switches it; the choice is per device, stored in `localStorage`
   (`src/lib/theme.ts`) and set as `<html data-theme>` by a script in `<head>` before the first
   paint (no server read, pages stay static); one type family (Schibsted
   Grotesk), primitives in `src/components/ui/` (`Button` / `buttonVariants`, `Input`, `Select`,

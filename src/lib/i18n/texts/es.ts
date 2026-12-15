@@ -148,8 +148,7 @@ export const es = {
     invalidZone: "Elegí una zona horaria de la lista.",
   },
   theme: {
-    label: "Tema",
-    names: { system: "Automático", light: "Claro", dark: "Oscuro" },
+    label: "Modo oscuro",
   },
   demo: {
     banner: "Estás viendo una demo con datos de ejemplo.",

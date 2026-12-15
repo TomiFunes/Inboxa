@@ -1,8 +1,8 @@
 import { getTexts } from "@/lib/i18n/server";
-import { ThemeSelector } from "./theme-selector";
+import { ThemeToggle } from "./theme-toggle";
 
-/** The theme selector with its texts in the visitor's language. Reads the cookie: render it inside <Suspense>. */
+/** The moon / sun button with its name in the visitor's language. Reads the cookie: render it inside <Suspense>. */
 export async function ThemeSwitch() {
   const texts = await getTexts();
-  return <ThemeSelector label={texts.theme.label} names={texts.theme.names} />;
+  return <ThemeToggle label={texts.theme.label} />;
 }

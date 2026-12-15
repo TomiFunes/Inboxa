@@ -73,7 +73,7 @@ describe("DemoControls", () => {
   test("uses the cookie language and changes only the cookie, never the profile", async () => {
     render(<DemoControls language="es" texts={es} />);
     // The theme labels and the current language come from the given (cookie) language.
-    expect(screen.getByRole("group", { name: es.theme.label })).toBeDefined();
+    expect(screen.getByRole("button", { name: es.theme.label })).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "English" }));
     await waitFor(() => expect(i18nActions.changeCookieLanguage).toHaveBeenCalledWith("en"));
     expect(i18nActions.changeLanguage).not.toHaveBeenCalled();

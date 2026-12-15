@@ -4,7 +4,6 @@
 
 import type { Outcome } from "@/lib/history/group";
 import type { FolderKey } from "@/lib/processing/folders";
-import type { Theme } from "@/lib/theme";
 
 export const en = {
   home: {
@@ -159,8 +158,8 @@ export const en = {
     invalidZone: "Choose a time zone from the list.",
   },
   theme: {
-    label: "Theme",
-    names: { system: "Automatic", light: "Light", dark: "Dark" } satisfies Record<Theme, string>,
+    /** Accessible name of the moon / sun button. */
+    label: "Dark mode",
   },
   demo: {
     banner: "You're viewing a demo with sample data.",

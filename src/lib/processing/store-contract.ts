@@ -46,7 +46,7 @@ export function processingStoreContract(name: string, create: CreateProcessingSt
       ]);
       expect(second.map((c) => c.id)).toEqual(first.map((c) => c.id));
       expect(first[0]).toMatchObject({ staysInInbox: true, externalId: null });
-      expect(first[3].description).toContain("facturas");
+      expect(first[3].description).toContain("invoices");
     });
 
     test("alreadyProcessedIds returns only the saved ones", async () => {

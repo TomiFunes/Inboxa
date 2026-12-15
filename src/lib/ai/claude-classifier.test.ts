@@ -42,12 +42,12 @@ const response = (parsed_output: unknown, stop_reason = "end_turn") => ({
   usage: { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
 });
 
-// What Claude answers: the wire keys are pinned (see wire.ts).
-const VALID_WIRE = {
-  "carpeta": "administracion",
-  "confianza": "alta",
-  "quePide": "Pagar la factura",
-  "plazo": "15/12",
+// What Claude answers: the same keys the app uses (the schema is pinned by the golden request).
+const VALID_ANSWER = {
+  folder: "admin",
+  confidence: "high",
+  ask: "Pagar la factura",
+  deadline: "15/12",
 };
 // What the classifier returns.
 const VALID = {
@@ -69,27 +69,27 @@ afterEach(() => {
 
 describe("ClaudeClassifier", () => {
   test("uses the model from the environment variable", async () => {
-    const { client, requests } = fakeClient(() => response(VALID_WIRE));
+    const { client, requests } = fakeClient(() => response(VALID_ANSWER));
     await new ClaudeClassifier({ client }).classify(mail("Factura"), folders, "es");
     expect(requests[0].model).toBe("modelo-x");
   });
 
   test("without the environment variable it throws AiConfigurationError", () => {
     vi.stubEnv("CLAUDE_CLASSIFICATION_MODEL", "");
-    const { client } = fakeClient(() => response(VALID_WIRE));
+    const { client } = fakeClient(() => response(VALID_ANSWER));
     expect(() => new ClaudeClassifier({ client })).toThrow(AiConfigurationError);
     expect(() => new ClaudeClassifier({ client })).toThrow(/CLAUDE_CLASSIFICATION_MODEL/);
   });
 
   test("the missing-model error points to .env.example, with no model IDs", () => {
     vi.stubEnv("CLAUDE_CLASSIFICATION_MODEL", "");
-    const { client } = fakeClient(() => response(VALID_WIRE));
+    const { client } = fakeClient(() => response(VALID_ANSWER));
     expect(() => new ClaudeClassifier({ client })).toThrow(/.env.example/);
     expect(() => new ClaudeClassifier({ client })).not.toThrow(/claude-/);
   });
 
   test("asks for low effort and sends neither thinking nor temperature", async () => {
-    const { client, requests } = fakeClient(() => response(VALID_WIRE));
+    const { client, requests } = fakeClient(() => response(VALID_ANSWER));
     await new ClaudeClassifier({ client }).classify(mail("Factura"), folders, "es");
     expect(requests[0].output_config).toMatchObject({ effort: "low" });
     expect(requests[0]).not.toHaveProperty("thinking");
@@ -97,7 +97,7 @@ describe("ClaudeClassifier", () => {
   });
 
   test("the instructions go in system with cache_control and the email in the message", async () => {
-    const { client, requests } = fakeClient(() => response(VALID_WIRE));
+    const { client, requests } = fakeClient(() => response(VALID_ANSWER));
     await new ClaudeClassifier({ client }).classify(
       mail("Factura noviembre", "Cuerpo único 123"),
       folders,
@@ -105,7 +105,7 @@ describe("ClaudeClassifier", () => {
     );
     const { system, messages } = requests[0];
     expect(system[0].cache_control).toEqual({ type: "ephemeral" });
-    expect(system[0].text).toContain("administracion");
+    expect(system[0].text).toContain("`admin`");
     expect(system[0].text).toContain("facturas, pagos, RR. HH.");
     expect(system[0].text).toContain("newsletters");
     expect(messages).toHaveLength(1);
@@ -116,24 +116,24 @@ describe("ClaudeClassifier", () => {
   });
 
   test("the system prompt does not change between emails", async () => {
-    const { client, requests } = fakeClient(() => response(VALID_WIRE));
+    const { client, requests } = fakeClient(() => response(VALID_ANSWER));
     const classifier = new ClaudeClassifier({ client });
     await classifier.classify(mail("Uno", "a"), folders, "en");
     await classifier.classify(mail("Dos", "b"), folders, "en");
     expect(requests[1].system).toEqual(requests[0].system);
   });
 
-  test("asks for quePide and plazo in the user's language", async () => {
-    const { client, requests } = fakeClient(() => response(VALID_WIRE));
+  test("asks for ask and deadline in the user's language", async () => {
+    const { client, requests } = fakeClient(() => response(VALID_ANSWER));
     const classifier = new ClaudeClassifier({ client });
     await classifier.classify(mail("Uno"), folders, "en");
     await classifier.classify(mail("Uno"), folders, "es");
     expect(requests[0].system[0].text).toContain("in English");
-    expect(requests[1].system[0].text).toContain("en español");
+    expect(requests[1].system[0].text).toContain("in Spanish");
   });
 
   test("returns the parsed classification", async () => {
-    const { client } = fakeClient(() => response(VALID_WIRE));
+    const { client } = fakeClient(() => response(VALID_ANSWER));
     expect(
       await new ClaudeClassifier({ client }).classify(mail("Factura"), folders, "es"),
     ).toEqual(VALID);
@@ -141,7 +141,7 @@ describe("ClaudeClassifier", () => {
 
   test("a made-up key is treated as uncertain", async () => {
     const { client } = fakeClient(() =>
-      response({ ...VALID_WIRE, "carpeta": "inventada" }),
+      response({ ...VALID_ANSWER, folder: "inventada" }),
     );
     expect(
       await new ClaudeClassifier({ client }).classify(mail("X"), folders, "es"),
@@ -152,31 +152,19 @@ describe("ClaudeClassifier", () => {
     vi.stubEnv("CLAUDE_CLASSIFICATION_MODEL", "");
     // The old name is not read anymore, even when it is still set.
     vi.stubEnv("CLAUDE_MODELO_CLASIFICACION", "modelo-viejo");
-    const { client } = fakeClient(() => response(VALID_WIRE));
+    const { client } = fakeClient(() => response(VALID_ANSWER));
     expect(() => new ClaudeClassifier({ client })).toThrow(/CLAUDE_CLASSIFICATION_MODEL/);
     expect(() => new ClaudeClassifier({ client })).toThrow(/CLAUDE_MODELO_CLASIFICACION/);
   });
 
-  test("maps every wire answer", async () => {
-    const keys = [
-      ["action_required", "requiere_accion"],
-      ["to_reply", "por_responder"],
-      ["fyi", "informativo"],
-      ["admin", "administracion"],
-      ["notifications", "notificaciones"],
-      ["newsletters", "newsletters"],
-      ["personal", "personal"],
-    ] as const;
-    const confidences = [
-      ["high", "alta"],
-      ["medium", "media"],
-      ["low", "baja"],
-    ] as const;
-    const all: AiFolder[] = keys.map(([key]) => ({ key, description: "d" }));
-    for (const [key, wireKey] of keys) {
-      for (const [confidence, wireConfidence] of confidences) {
+  test("returns every folder and confidence as Claude answered them", async () => {
+    const keys = ["action_required", "to_reply", "fyi", "admin", "notifications", "newsletters", "personal"] as const;
+    const confidences = ["high", "medium", "low"] as const;
+    const all: AiFolder[] = keys.map((key) => ({ key, description: "d" }));
+    for (const key of keys) {
+      for (const confidence of confidences) {
         const { client } = fakeClient(() =>
-          response({ "carpeta": wireKey, "confianza": wireConfidence, "quePide": "a", "plazo": "p" }),
+          response({ folder: key, confidence, ask: "a", deadline: "p" }),
         );
         expect(await new ClaudeClassifier({ client }).classify(mail("X"), all, "es")).toEqual({
           folder: key,
@@ -188,16 +176,16 @@ describe("ClaudeClassifier", () => {
     }
   });
 
-  test("a wire key outside the requested folders is uncertain", async () => {
-    const { client } = fakeClient(() => response({ ...VALID_WIRE, "carpeta": "personal" }));
+  test("a key outside the requested folders is uncertain", async () => {
+    const { client } = fakeClient(() => response({ ...VALID_ANSWER, folder: "personal" }));
     expect(
       await new ClaudeClassifier({ client }).classify(mail("X"), folders, "es"),
     ).toEqual({ folder: null, confidence: "low", ask: "", deadline: null });
   });
 
   test.each([
-    ["refusal", response(VALID_WIRE, "refusal")],
-    ["max_tokens", response(VALID_WIRE, "max_tokens")],
+    ["refusal", response(VALID_ANSWER, "refusal")],
+    ["max_tokens", response(VALID_ANSWER, "max_tokens")],
     ["parsed_output null", response(null)],
   ])("%s → uncertain", async (_evalCase, r) => {
     const { client } = fakeClient(() => r);
@@ -240,7 +228,7 @@ describe("token usage", () => {
     ];
     let call = 0;
     const { client } = fakeClient(() => ({
-      parsed_output: VALID_WIRE,
+      parsed_output: VALID_ANSWER,
       stop_reason: "end_turn",
       usage: uses[call++],
     }));

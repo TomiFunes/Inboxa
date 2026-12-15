@@ -27,7 +27,7 @@ it.each(["es", "en"] as const)("request sent to Claude (%s)", async (language) =
       parse: async (params: unknown) => {
         calls.push(params);
         return {
-          parsed_output: { "carpeta": "requiere_accion", "confianza": "alta", "quePide": "x", "plazo": null },
+          parsed_output: { folder: "action_required", confidence: "high", ask: "x", deadline: null },
           stop_reason: "end_turn",
           usage: { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
         };

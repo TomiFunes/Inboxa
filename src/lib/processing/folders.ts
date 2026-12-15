@@ -49,47 +49,47 @@ export const DEFAULT_FOLDERS: readonly FolderDefinition[] = [
   {
     key: "action_required",
     description:
-      "pide hacer algo hoy o tiene un plazo cercano: aprobar, pagar, firmar, confirmar, entregar, asistir",
+      "asks to do something today or has a close deadline: approve, pay, sign, confirm, deliver, attend",
     staysInInbox: true,
     position: 1,
   },
   {
     key: "to_reply",
     description:
-      "una persona espera una respuesta, pero sin urgencia ni plazo cercano",
+      "a person is waiting for an answer, but with no urgency or close deadline",
     staysInInbox: false,
     position: 2,
   },
   {
     key: "fyi",
     description:
-      "comunicaciones de personas o del equipo que conviene leer pero no piden nada: novedades, minutas, avisos internos",
+      "messages from people or the team worth reading that ask for nothing: news, minutes, internal notices",
     staysInInbox: false,
     position: 3,
   },
   {
     key: "admin",
-    description: "facturas, pagos, recibos, contratos, impuestos y RR. HH.",
+    description: "invoices, payments, receipts, contracts, taxes and HR",
     staysInInbox: false,
     position: 4,
   },
   {
     key: "notifications",
     description:
-      "avisos automáticos de sistemas y alertas: herramientas, servicios, seguridad, envíos, calendario, turnos",
+      "automatic notices and alerts from systems: tools, services, security, shipments, calendar, appointments",
     staysInInbox: false,
     position: 5,
   },
   {
     key: "newsletters",
-    description: "boletines, publicidad, promociones y marketing",
+    description: "bulletins, advertising, promotions and marketing",
     staysInInbox: false,
     position: 6,
   },
   {
     key: "personal",
     description:
-      "escrito por una persona, no por un sistema, sobre la vida personal de quien lo recibe y no sobre su trabajo: pareja, familia, amigos; también las respuestas a sus postulaciones de empleo",
+      "written by a person, not by a system, about the personal life of whoever receives it and not about their work: partner, family, friends; also replies to their job applications",
     staysInInbox: true,
     position: 7,
   },

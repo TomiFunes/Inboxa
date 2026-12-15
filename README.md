@@ -6,11 +6,11 @@ English · [Español](README.es.md)
 
 Inboxa is an AI email assistant for companies. Before each person's start time, it reads
 their new emails, sorts them into folders and writes a short summary of what needs attention
-today. Planned design (Phase 3): only emails it classifies with high confidence are moved;
-anything uncertain stays in the inbox.
+today. It only moves emails it classifies with high confidence; anything uncertain stays in
+the inbox.
 
-> Work in progress. This is a portfolio project built step by step, one pull request per
-> feature.
+> A portfolio project, built step by step with one pull request per feature. Phases 0 to 5
+> are done and running in production; Phase 6 is the planned next step.
 
 **Try it without an account:** the [demo](https://inboxa-six.vercel.app/demo) shows the panel
 with sample data (Today, History and Settings). Nothing is saved.
@@ -28,7 +28,13 @@ with sample data (Today, History and Settings). Nothing is saved.
 | 5a | Panel redesign: Today (automatic-run status, summaries) and Settings | ✅ |
 | 5b | Per-email history and folder settings | ✅ |
 | — | Public demo with sample data | ✅ |
-| 6 | Multi-company, Outlook, billing | ⏳ |
+| 6 | Multi-company, Outlook, billing | Next steps |
+
+**Next steps (Phase 6).** Companies with an admin who invites their team, an `OutlookConnector`
+behind the same `MailConnector` interface, billing, and Google's verification of the
+`gmail.modify` scope so anyone can connect their Gmail. Smaller items: keeping a day's history
+together near midnight, a way back from "Show more", and protecting threads saved while their
+folder was off.
 
 ## Architecture
 
